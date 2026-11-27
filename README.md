@@ -36,9 +36,9 @@ familiar table API while supporting both Vue 2 and Vue 3 applications.
 - **Keep dependencies shared.** Vue, `vue-demi` and Axios are external, not private copies embedded in the bundle.
 - **Use TypeScript.** Portable root declarations work across supported Vue generations; the explicit Vue 3 entry provides richer generated types.
 
-> **Compatibility release:** the work described here targets `1.0.11` and later.
-> The older npm `1.0.10` release does not contain these changes. If `1.0.11` is
-> not yet available in your registry, build and install a local archive below.
+> **Version 1.0.11:** introduces the Vue 2.6 / Vue 2.7 / Vue 3 packaging,
+> public composables and portable declarations described here. The older
+> `1.0.10` release does not contain these compatibility changes.
 
 ## Screenshots
 
@@ -85,10 +85,10 @@ or every possible consumer integration has been exhaustively tested.
 
 ### Install
 
-For a published release that contains this compatibility work:
+Install the compatibility release:
 
 ```sh
-npm install vuetable-next
+npm install vuetable-next@^1.0.11
 ```
 
 For Vue 2.6, also install the Composition API plugin:
@@ -97,7 +97,7 @@ For Vue 2.6, also install the Composition API plugin:
 npm install @vue/composition-api
 ```
 
-**Trying a local revision before publication?** From a checkout of this repository:
+**Developing or testing a local revision?** From a checkout of this repository:
 
 ```sh
 npm install --legacy-peer-deps --package-lock=false
