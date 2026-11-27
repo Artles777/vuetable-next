@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vuetable Next · Vue {{VUE_VERSION}}</title>
+  <link rel="stylesheet" href="{{RUNTIME_PATH}}/browser.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #edf4f0; color: #17382d; font: 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    header { background: #142f29; color: #fff; padding: 38px 48px 58px; }
+    header small { color: #8ed8b5; letter-spacing: 2px; font-size: 11px; font-weight: 700; }
+    h1 { font-size: 38px; letter-spacing: -1px; margin: 12px 0; }
+    header p { color: #bad2c6; margin: 0; font-size: 16px; }
+    .runtime { float: right; padding: 9px 16px; border: 1px solid #4f7666; border-radius: 24px; font-weight: 600; color: #b9f1d4; }
+    main { max-width: 1100px; margin: -28px auto 30px; padding: 0 24px; }
+    .card { background: white; border: 1px solid #dfe9e3; border-radius: 16px; box-shadow: 0 8px 28px #163c3610; padding: 26px; margin-bottom: 18px; }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
+    .top h2 { margin: 0 0 7px; font-size: 21px; }
+    .muted { color: #7c8e83; font-size: 13px; }
+    .tag { background: #e6f5ed; color: #20724d; border-radius: 20px; padding: 8px 13px; font-size: 12px; font-weight: 600; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0; }
+    button { border: 1px solid #d9e6de; border-radius: 8px; background: white; padding: 10px 14px; font: inherit; font-size: 12px; font-weight: 600; color: #365c49; cursor: pointer; }
+    button:first-child { background: #288a60; color: white; border-color: #288a60; }
+    button:hover { filter: brightness(.97); }
+    button:focus-visible, a:focus-visible { outline: 3px solid #66b998; outline-offset: 3px; }
+    .table-scroll { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 0; font-size: 14px; }
+    thead { background: #f3f7f4; color: #7a8d80; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+    td, th { padding: 17px 18px !important; border-bottom: 1px solid #edf1ee; text-align: left !important; }
+    input { accent-color: #288a60; }
+    .vuetable-detail-row td { background: #eff9f3; color: #2b7651; padding: 20px !important; }
+    .bottom { display: grid; grid-template-columns: 1fr 1.2fr; gap: 18px; }
+    .bottom .card { margin: 0; min-width: 0; }
+    #status { color: #24734f; font-size: 12px; line-height: 1.7; }
+    pre { font: 12px/1.65 ui-monospace, monospace; background: #f5f8f6; border-radius: 9px; padding: 14px; margin: 14px 0 0; max-height: 250px; overflow: auto; color: #476454; }
+    .check { font-size: 14px; margin: 15px 0; }
+    .check b { color: #288a60; margin-right: 8px; }
+    footer { text-align: center; color: #7c9183; font-size: 11px; margin: 24px; }
+    .note { font-size: 12px; line-height: 1.7; color: #7c8e83; }
+    nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 23px 0 0; }
+    nav a { color: #bad2c6; text-decoration: none; font-size: 12px; padding: 7px 12px; border: 1px solid #4f7666; border-radius: 20px; }
+    nav a:hover, nav a[aria-current="page"] { color: #142f29; background: #b9f1d4; border-color: #b9f1d4; }
+    @media (max-width: 650px) {
+      header { padding: 26px 26px 52px; }
+      .runtime { float: none; display: inline-block; margin-bottom: 14px; }
+      .bottom { grid-template-columns: 1fr; }
+      .top { display: block; }
+      .tag { display: inline-block; margin-top: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="runtime">Vue {{VUE_VERSION}} · packed build</span>
+    <small>VUETABLE NEXT</small>
+    <h1>One API. Three generations.</h1>
+    <p>A real component, running in its own Vue application.</p>
+    <nav aria-label="Vue runtime">
+      <a href="/vue-2.6/">Vue 2.6</a>
+      <a href="/vue-2.7/">Vue 2.7</a>
+      <a href="/vue-3/">Vue 3</a>
+    </nav>
+  </header>
+  <main>
+    <section class="card" aria-labelledby="orders-title">
+      <div class="top">
+        <div>
+          <h2 id="orders-title">Orders overview</h2>
+          <span class="muted">Local data · selectable rows · expandable details</span>
+        </div>
+        <span class="tag">vuetable-2-compatible API</span>
+      </div>
+      <div class="actions">
+        <button id="replace" type="button">Replace rows</button>
+        <button id="select" type="button">Select first row</button>
+        <button id="clear" type="button">Clear selection</button>
+        <button id="reload" type="button">Reload</button>
+        <button id="detail" type="button">Toggle detail</button>
+      </div>
+      <div class="table-scroll"><div id="table"></div></div>
+    </section>
+    <section class="bottom" aria-label="Live compatibility evidence">
+      <div class="card">
+        <h3>Live runtime</h3>
+        <p id="status" role="status">Loading</p>
+        <div class="check"><b>01</b> Same root import</div>
+        <div class="check"><b>02</b> Framework-specific render build</div>
+        <div class="check"><b>03</b> Public checkbox composable + legacy detail API</div>
+        <p class="note">This is a styled showcase of the packed library.<br>The surrounding layout and theme are example styles.</p>
+      </div>
+      <div class="card">
+        <h3>Component state</h3>
+        <span class="muted">Live rows, selection, custom events and runtime errors</span>
+        <pre id="result" aria-live="polite"></pre>
+      </div>
+    </section>
+  </main>
+  <footer>vuetable-next · Vue {{VUE_VERSION}} compatibility showcase</footer>
+  <script src="{{RUNTIME_PATH}}/browser.js"></script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-import {lang} from "./lang.ts";
+import { lang } from "./lang.ts";
 
 export const fields = [
   {

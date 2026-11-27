@@ -1,48 +1,48 @@
 <template>
-  <div :class="$_css.tableWrapper">
+  <div :class="tableCss.tableWrapper">
     <div
       v-if="isFixedHeader"
       class="vuetable-head-wrapper">
-      <table :class="['vuetable', $_css.tableClass, $_css.tableHeaderClass]">
+      <table :class="['vuetable', tableCss.tableClass, tableCss.tableHeaderClass]">
         <vuetable-col-group is-header>
         </vuetable-col-group>
         <thead>
           <slot
             :fields="tableFields"
             name="tableHeader">
-            <template
+            <component
+              :is="header"
               :key="headerIndex"
-              v-for="(header, headerIndex) in headerRows">
-              <component
-                :is="header"
-                :index="headerIndex"
-                @vuetable:header-event="onHeaderEvent">
-              </component>
-            </template>
+              v-for="(header, headerIndex) in headerRows"
+              :index="headerIndex"
+              :vuetable="tableContext"
+              @vuetable:header-event="onHeaderEvent">
+            </component>
           </slot>
         </thead>
       </table>
     </div>
 
     <div
-      ref="vuetable"
+      ref="bodyWrapper"
       :class="{'fixed-header' : isFixedHeader}"
-      :style="{ height: tableHeight! }"
+      :style="{ height: tableHeight }"
       class="vuetable-body-wrapper">
-      <table :class="['vuetable', isFixedHeader ? 'fixed-header' : '', $_css.tableClass, $_css.tableBodyClass]">
+      <table :class="['vuetable', isFixedHeader ? 'fixed-header' : '', tableCss.tableClass, tableCss.tableBodyClass]">
         <vuetable-col-group>
         </vuetable-col-group>
         <thead v-if="!isFixedHeader">
           <slot
             :fields="tableFields"
             name="tableHeader">
-            <template :key="headerIndex" v-for="(header, headerIndex) in headerRows">
-              <component
-                :is="header"
-                :index="headerIndex"
-                @vuetable:header-event="onHeaderEvent">
-              </component>
-            </template>
+            <component
+              :is="header"
+              :key="headerIndex"
+              v-for="(header, headerIndex) in headerRows"
+              :index="headerIndex"
+              :vuetable="tableContext"
+              @vuetable:header-event="onHeaderEvent">
+            </component>
           </slot>
         </thead>
         <tfoot>
@@ -54,9 +54,7 @@
         <tbody
           v-cloak
           class="vuetable-body">
-          <template
-            :key="itemIndex"
-            v-for="(item, itemIndex) in tableData">
+          <template :key="itemIndex" v-for="(item, itemIndex) in tableData">
             <tr
               :item-index="itemIndex"
               :class="onRowClass(item, itemIndex)"
@@ -72,8 +70,9 @@
                       :row-data="item"
                       :row-index="itemIndex"
                       :row-field="field"
+                      :vuetable="tableContext"
                       :class="bodyClass('vuetable-component', field)"
-                      :style="{ width: field.width }"
+                      :style="{ width: field.width || undefined }"
                       @vuetable:field-event="onFieldEvent">
                     </component>
                   </template>
@@ -81,7 +80,7 @@
                     <td
                       :key="fieldIndex"
                       :class="bodyClass('vuetable-slot', field)"
-                      :style="{ width: field.width! }">
+                      :style="{ width: field.width || undefined }">
                       <slot
                         :name="field.name"
                         :row-data="item"
@@ -94,7 +93,7 @@
                     <td
                       :key="fieldIndex"
                       :class="bodyClass('vuetable-td-'+field.name, field)"
-                      :style="{ width: field.width! }"
+                      :style="{ width: field.width || undefined }"
                       v-html="renderNormalField(field, item)"
                       @click="onCellClicked(item, itemIndex, field, $event)"
                       @dblclick="onCellDoubleClicked(item, itemIndex, field, $event)"
@@ -113,12 +112,12 @@
                   :class="onDetailRowClass(item, itemIndex)"
                   @click="onDetailRowClick(item, itemIndex, $event)">
                   <td :colspan="countVisibleFields">
-                    <component
-                      :is="detailRowComponent"
+                    <vuetable-detail-host
+                      :detail-component="detailRowComponent"
                       :row-data="item"
                       :row-index="itemIndex"
                       :options="detailRowOptions">
-                    </component>
+                    </vuetable-detail-host>
                   </td>
                 </tr>
               </transition>
@@ -151,31 +150,32 @@
   </div>
 </template>
 
-<script setup lang="ts">
+<script lang="ts">
+import { defineComponent } from "vue-demi";
 import type { AxiosPromise, AxiosResponse } from "axios";
 import axios from "axios";
 import VuetableRowHeader from "./VuetableRowHeader.vue";
 import VuetableColGroup from "./VuetableColGroup.vue";
+import VuetableDetailHost from "./VuetableDetailHost.vue";
+import VuetableFieldCheckbox from "./VuetableFieldCheckbox.vue";
+import VuetableFieldHandle from "./VuetableFieldHandle.vue";
+import VuetableFieldSequence from "./VuetableFieldSequence.vue";
 import CssSemanticUI from "./VuetableCssSemanticUI";
 import {
-  defineProps,
-  defineSlots,
-  defineEmits,
-  defineExpose,
-  defineOptions,
   ref,
   reactive,
+  markRaw,
+  toRaw,
   computed,
   getCurrentInstance,
   nextTick,
   onMounted,
-  onUnmounted,
+  onBeforeUnmount,
   watch,
   provide,
-  toRefs,
-  unref
+  toRefs
 } from "vue-demi";
-import type { ComponentPublicInstance, DefineComponent } from "vue-demi";
+import type { DefineComponent, PropType } from "vue-demi";
 
 type SortOrder = { field: string; sortField: string; direction: "asc" | "desc"; };
 
@@ -223,7 +223,7 @@ interface Props {
   fieldPrefix?: string
 }
 
-interface Field {
+export interface Field {
   name: any | DefineComponent
   sortField: string | null
   title: string | ((str?: any) => string)
@@ -246,940 +246,891 @@ interface Pagination {
   first_page: number
 }
 
-const {
-  fields,
-  loadOnStart = true,
-  apiUrl = "",
-  httpMethod = "get",
-  reactiveApiUrl = true,
-  apiMode = true,
-  data = null,
-  dataManager = null,
-  dataPath = "data",
-  paginationPath = "links.pagination",
-  queryParams = () => ({
-    sort: "sort",
-    page: "page",
-    perPage: "per_page"
-  }),
-  appendParams = {},
-  httpOptions = {},
-  httpFetch = null,
-  perPage = 10,
-  initialPage = 1,
-  firstPage = 1,
-  sortOrder = [],
-  multiSort = false,
-  tableHeight = null,
-  multiSortKey = "alt",
-  rowClass = "",
-  detailRowComponent = "",
-  detailRowTransition = "",
-  detailRowClass = "vuetable-detail-row",
-  detailRowOptions = {},
-  trackBy = "id",
-  css = {},
-  minRows = 0,
-  silent = false,
-  noDataTemplate = "No Data Available",
-  headerRows = ["VuetableRowHeader"],
-  transform = null,
-  sortParams = null,
-  fieldPrefix = "vuetable-field-",
-  showSortIcons = true
-} = defineProps<Props>();
+export default defineComponent({
 
-const emit = defineEmits<{
-  "vuetable:load-error": [response?: AxiosResponse],
-  "vuetable:load-success": [response?: AxiosResponse],
-  "vuetable:loaded": [],
-  "vuetable:loading": [],
-  "vuetable:scrollbar-visible": [visible: boolean],
-  "vuetable:pagination-data": [tablePagination: Pagination | null],
-  "vuetable:row-clicked": [args: { data: any; index: number; event: Event }],
-  "vuetable:row-dblclicked": [args: { data: any; index: number; event: Event }],
-  "vuetable:detail-row-clicked": [args: { data: any; index: number; event: Event }],
-  "vuetable:cell-clicked": [args: { data: any; index: number; field: Field; event: Event }],
-  "vuetable:cell-dblclicked": [args: { data: any; index: number; field: Field; event: Event }],
-  "vuetable:cell-rightclicked": [args: { data: any; index: number; field: Field; event: Event }],
-  "vuetable:row-mouseover": [args: { data: any; index: number; event: Event }],
-  "vuetable:field-event": [type: string, payload: any, app?: ComponentPublicInstance | null],
-  "vuetable:header-event": [type: string, payload: any, app?: ComponentPublicInstance | null],
-  "vuetable:checkbox-toggled": [isChecked: boolean, fieldName: string],
-  "vuetable:checkbox-toggled-all": [isChecked: boolean],
-  "vuetable:data-reset": [],
-  "vuetable:initialized": [tableFields: Field[]]
-}>();
-
-const slots = defineSlots<
-{
-  [K in keyof Record<string, string> as K extends string ? `cell:${K}` : never]?: (_: any) => any;
-} & {
-  default?: (_: Record<string, any>) => any;
-  tableHeader?: () => any;
-  tableFooter?: () => any;
-}
->();
-
-defineOptions({
   name: "Vuetable",
   components: {
     VuetableRowHeader,
     VuetableColGroup,
-  }
-});
-const app = getCurrentInstance();
-
-const vuetable = ref();
-const tableFields = ref<Field[]>([]);
-const tableData = ref<any[] | null>(null);
-const tablePagination = ref<Pagination | null>(null);
-const currentPage = ref(initialPage);
-const selectedTo = ref<string[]>([]);
-const visibleDetailRows = ref<any[]>([]);
-const lastScrollPosition = ref(0);
-const scrollBarWidth = ref("17px");
-const scrollVisible = ref(false);
-const order = ref<SortOrder[]>(sortOrder as SortOrder[]);
-const optionsHttp = ref<Record<string, unknown>>(httpOptions);
-const instanceFetch = ref<Promise<AxiosResponse>>();
-
-const $_css = reactive({ ...CssSemanticUI.table, ...css });
-
-const dataIsAvailable = computed(() => !tableData.value?.length ? false : tableData.value?.length > 0);
-const useDetailRow = computed(() => dataIsAvailable.value && detailRowComponent !== "");
-const hasRowIdentifier = computed(() => tableData.value && typeof tableData.value[0][trackBy] !== "undefined");
-const countVisibleFields = computed(() => tableFields.value.filter(field => field.visible).length);
-const countTableData = computed(() => tableData.value?.length || 0);
-const displayEmptyDataRow = computed(() => countTableData.value === 0 && noDataTemplate.length > 0);
-
-const emptyDataTable = computed(() => tableData.value === null || tableData.value?.length === 0);
-const lessThanMinRows = computed(() => emptyDataTable.value ? true : tableData.value!.length < minRows);
-const blankRows = computed(() =>  emptyDataTable.value ? minRows : tableData.value!.length >= minRows ? 0 : minRows - tableData.value!.length);
-
-const isApiMode = computed(() => apiMode);
-const isDataMode = computed(() => !apiMode);
-const isFixedHeader = computed(() => tableHeight != null);
-
-normalizeFields();
-normalizeSortOrder();
-
-nextTick( () => {
-  emit("vuetable:initialized", tableFields.value);
-});
-
-onMounted(() => {
-  if (loadOnStart) {
-    loadData();
-  }
-
-  if (isFixedHeader) {
-    scrollBarWidth.value = getScrollBarWidth() + "px";
-
-    let elem = vuetable.value.getElementsByClassName("vuetable-body-wrapper")[0];
-    if (elem != null) {
-      elem.addEventListener("scroll", handleScroll);
+    VuetableDetailHost,
+    "vuetable-field-checkbox": VuetableFieldCheckbox,
+    "vuetable-field-handle": VuetableFieldHandle,
+    "vuetable-field-sequence": VuetableFieldSequence
+  },
+  props: {
+    fields: { type: Array as PropType<Props["fields"]>, required: true },
+    loadOnStart: { type: Boolean, required: false, default: true },
+    apiUrl: { type: String, required: false, default: "" },
+    httpMethod: { type: String as PropType<Props["httpMethod"]>, required: false, default: "get" },
+    reactiveApiUrl: { type: Boolean, required: false, default: true },
+    apiMode: { type: Boolean, required: false, default: true },
+    data: { type: null, required: false, default: null },
+    dataManager: { type: Function as PropType<Props["dataManager"]>, required: false, default: null },
+    dataPath: { type: String, required: false, default: "data" },
+    paginationPath: { type: String, required: false, default: "links.pagination" },
+    queryParams: { type: [Object, Function] as PropType<Props["queryParams"]>, required: false, default: () => ({
+      sort: "sort",
+      page: "page",
+      perPage: "per_page"
+    }) },
+    appendParams: { type: Object as PropType<Props["appendParams"]>, required: false, default: () => ({}) },
+    httpOptions: { type: Object as PropType<Props["httpOptions"]>, required: false, default: () => ({}) },
+    httpFetch: { type: Function as PropType<Props["httpFetch"]>, required: false, default: null },
+    perPage: { type: Number, required: false, default: 10 },
+    initialPage: { type: Number, required: false, default: 1 },
+    firstPage: { type: Number, required: false, default: 1 },
+    sortOrder: { type: Array as PropType<Props["sortOrder"]>, required: false, default: () => ([]) },
+    multiSort: { type: Boolean, required: false, default: false },
+    tableHeight: { type: String, required: false, default: null },
+    multiSortKey: { type: String as PropType<Props["multiSortKey"]>, required: false, default: "alt" },
+    rowClass: { type: [String, Function] as PropType<Props["rowClass"]>, required: false, default: "" },
+    detailRowComponent: { type: [String, Object] as PropType<Props["detailRowComponent"]>, required: false, default: "" },
+    detailRowTransition: { type: String, required: false, default: "" },
+    detailRowClass: { type: [String, Function] as PropType<Props["detailRowClass"]>, required: false, default: "vuetable-detail-row" },
+    detailRowOptions: { type: Object as PropType<Props["detailRowOptions"]>, required: false, default: () => ({}) },
+    trackBy: { type: String, required: false, default: "id" },
+    css: { type: Object as PropType<Props["css"]>, required: false, default: () => ({}) },
+    minRows: { type: Number, required: false, default: 0 },
+    silent: { type: Boolean, required: false, default: false },
+    noDataTemplate: { type: String, required: false, default: "No Data Available" },
+    showSortIcons: { type: Boolean, required: false, default: true },
+    headerRows: { type: Array as PropType<Props["headerRows"]>, required: false, default: () => (["VuetableRowHeader"]) },
+    transform: { type: Function as PropType<Props["transform"]>, required: false, default: null },
+    sortParams: { type: Function as PropType<Props["sortParams"]>, required: false, default: null },
+    fieldPrefix: { type: String, required: false, default: "vuetable-field-" }
+  },
+  emits: ["vuetable:load-error", "vuetable:load-success", "vuetable:loaded", "vuetable:loading", "vuetable:scrollbar-visible", "vuetable:pagination-data", "vuetable:row-clicked", "vuetable:row-dblclicked", "vuetable:detail-row-clicked", "vuetable:cell-clicked", "vuetable:cell-dblclicked", "vuetable:cell-rightclicked", "vuetable:row-mouseover", "vuetable:field-event", "vuetable:header-event", "vuetable:checkbox-toggled", "vuetable:checkbox-toggled-all", "vuetable:checkbox-toggled-custom", "vuetable:data-reset", "vuetable:initialized"],
+  computed: {
+    $_css () {
+      return this.tableCss;
     }
-  }
-});
-
-onUnmounted(() => {
-  let elem = vuetable.value.getElementsByClassName("vuetable-body-wrapper")[0];
-  if (elem != null) {
-    elem.removeEventListener("scroll", handleScroll);
-  }
-});
-
-defineExpose({
-  apiUrl,
-  isApiMode,
-  tableFields,
-  tableData,
-  tablePagination,
-  fieldPrefix,
-  countVisibleFields,
-  dataIsAvailable,
-  countTableData,
-  displayEmptyDataRow,
-  useDetailRow,
-  hasRowIdentifier,
-  lessThanMinRows,
-  blankRows,
-  scrollVisible,
-  scrollBarWidth,
-  trackBy,
-  showSortIcons,
-  instanceFetch,
-  isFieldSlot,
-  onHeaderEvent,
-  setData,
-  getFieldTitle,
-  orderBy,
-  camelCase,
-  clearSortOrder,
-  toggleDetailRow,
-  clearSelectedValues,
-  showField,
-  hideField,
-  toggleField,
-  onCheckboxToggled,
-  onCheckboxToggledAll,
-  checkIfRowIdentifierExists,
-  changePage,
-  resetData,
-  refresh,
-  isFieldComponent,
-  makeTitle,
-  getAllQueryParams,
-  isSortable,
-  getDefaultSortParam,
-  getObjectValue,
-  isSelectedRow,
-  loadData
-});
-
-provide("vuetable", {
-  isApiMode,
-  fieldPrefix,
-  tableFields: unref(tableFields),
-  tableData: unref(tableData),
-  tablePagination: unref(tablePagination),
-  countVisibleFields: unref(countVisibleFields),
-  dataIsAvailable: unref(dataIsAvailable),
-  countTableData: unref(countTableData),
-  displayEmptyDataRow: unref(displayEmptyDataRow),
-  useDetailRow: unref(useDetailRow),
-  hasRowIdentifier: unref(hasRowIdentifier),
-  lessThanMinRows: unref(lessThanMinRows),
-  blankRows: unref(blankRows),
-  scrollVisible: unref(scrollVisible),
-  scrollBarWidth: unref(scrollBarWidth),
-  sortOrder,
-  trackBy,
-  perPage,
-  showSortIcons,
-  css: toRefs($_css),
-  isFieldSlot,
-  onHeaderEvent,
-  setData,
-  getFieldTitle,
-  orderBy,
-  camelCase,
-  clearSortOrder,
-  toggleDetailRow,
-  clearSelectedValues,
-  showField,
-  hideField,
-  toggleField,
-  onCheckboxToggled,
-  onCheckboxToggledAll,
-  checkIfRowIdentifierExists,
-  changePage,
-  resetData,
-  refresh,
-  isFieldComponent,
-  makeTitle,
-  getAllQueryParams,
-  isSortable,
-  getDefaultSortParam,
-  getObjectValue,
-  isSelectedRow
-});
-
-function getScrollBarWidth () {
-  const outer = document.createElement("div");
-  const inner = document.createElement("div");
-
-  outer.style.visibility = "hidden";
-  outer.style.width = "100px";
-
-  inner.style.width = "100%";
-
-  outer.appendChild(inner);
-  document.body.appendChild(outer);
-
-  const widthWithoutScrollbar = outer.offsetWidth;
-  outer.style.overflow = "scroll";
-  const widthWithScrollbar = inner.offsetWidth;
-  document.body.removeChild(outer);
-
-  return (widthWithoutScrollbar - widthWithScrollbar);
-}
-
-//make sure that the header and the body are aligned when scrolling horizontally on a table that is wider than the viewport
-function handleScroll (e: { currentTarget: HTMLElement }) {
-  const horizontal = e.currentTarget?.scrollLeft;
-
-  //don't modify header scroll if we are scrolling vertically
-  if (horizontal != lastScrollPosition.value) {
-    let header = vuetable.value.getElementsByClassName("vuetable-head-wrapper")[0];
-    if (header != null) {
-      header.scrollLeft = horizontal;
-    }
-    lastScrollPosition.value = horizontal;
-  }
-}
-
-function warn (msg: string) {
-  if (!silent) {
-    console.warn(msg);
-  }
-}
-
-function bodyClass (base: string, field: Field): string[] {
-  return [ base, field.dataClass ];
-}
-
-function normalizeFields () {
-  if (typeof fields === "undefined") {
-    warn("You need to provide \"fields\" prop.");
-    return;
-  }
-
-  tableFields.value = [];
-
-  fields.forEach( (field, i) => {
-    tableFields.value.push(newField(field, i));
-  });
-}
-
-function newField (field: Field | string, index: number): Field {
-  const defaultField = {
-    name: "",
-    // title:
-    // this allow the code to detect undefined title
-    // and replace it with capitalized name instead
-    titleClass: "",
-    dataClass: "",
-    sortField: null,
-    formatter: null,
-    visible: true,
-    width: null,
-    $_index: index,
-  };
-
-  if (typeof field === "string") {
-    return {
-      ...defaultField,
-      name: normalizeFieldName(field),
-      title: makeTitle(field)
-    };
-  }
-
-  const obj = Object.assign({}, defaultField, field) as Field;
-  obj.name = normalizeFieldName(obj.name);
-  if (obj.title === undefined) {
-    obj.title = makeTitle(obj.name as string);
-  }
-  if (obj.formatter !== null && typeof obj.formatter !== "function") {
-    console.error(obj.name + " field formatter must be a function");
-    obj.formatter = null;
-  }
-  return obj;
-}
-
-function normalizeFieldName (fieldName: string | DefineComponent) {
-  if (fieldName instanceof Object) {
-    return fieldName;
-  }
-
-  return fieldName.replace("__", fieldPrefix);
-}
-
-function setData (data: any | null) {
-  if (data === null || typeof(data) === "undefined") return;
-
-  emit("vuetable:loading");
-
-  if (Array.isArray(data)) {
-    tableData.value = data;
-    emit("vuetable:loaded");
-    return;
-  }
-
-  tableData.value = getObjectValue(data, dataPath, null);
-  tablePagination.value = getObjectValue(data, paginationPath, null);
-
-  nextTick( () => {
-    checkIfRowIdentifierExists();
-    updateHeader();
-    emit("vuetable:pagination-data", tablePagination.value);
-    emit("vuetable:loaded");
-  });
-}
-
-function checkIfRowIdentifierExists () {
-  if (!dataIsAvailable.value) {
-    return;
-  }
-
-  if (!hasRowIdentifier.value) {
-    warn("Invalid your data! Use \"track-by\" prop to specify.");
-    return false;
-  }
-
-  return true;
-}
-
-function makeTitle (str: string | DefineComponent) {
-  return isFieldComponent(str) ? "" : titleCase(str.replace(".", " "));
-}
-
-function getFieldTitle (field: Field): string {
-  if (typeof field.title === "function") {
-    return field.title();
-  }
-
-  return field.title;
-}
-
-function renderNormalField (field: Field, item: any) {
-  return hasFormatter(field) ? callFormatter(field, item) : getObjectValue(item, field.name, "");
-}
-
-function isFieldComponent (fieldName: any) {
-  if (fieldName instanceof Object) {
-    // let's assume it is a Vue component
-    return true;
-  }
-
-  return fieldName.slice(0, fieldPrefix.length) === fieldPrefix || fieldName.slice(0, 2) === "__";
-}
-
-function isFieldSlot (fieldName: any | DefineComponent) {
-  return typeof slots[fieldName] !== "undefined";
-}
-
-function titleCase (str: string) {
-  return str.replace(/\w+/g, txt => txt.charAt(0).toUpperCase() + txt.substring(1).toLowerCase());
-}
-
-function camelCase (str: string, delimiter = "_") {
-  return str.split(delimiter).map(item => titleCase(item)).join("");
-}
-
-function loadData (success = loadSuccess, failed = loadFailed) {
-  if (isDataMode.value) {
-    handleDataMode();
-    return;
-  }
-
-  emit("vuetable:loading");
-
-  optionsHttp.value["params"] = getAppendParams(getAllQueryParams());
-
-  instanceFetch.value = fetch(apiUrl, optionsHttp.value);
-
-  return instanceFetch.value.then(
-    success,
-    failed
-  ).catch(() => failed());
-}
-
-async function fetch (apiUrl: string, httpOptions: Record<string, unknown>): Promise<AxiosResponse> {
-  if (httpFetch) {
-    return httpFetch(apiUrl, httpOptions);
-  }
-  if (httpMethod === "get") {
-    return axios.get(apiUrl, httpOptions);
-  }
-  else { // Is a POST request
-    const params = await optionsHttp.value.params;
-    delete httpOptions.params;
-    delete optionsHttp.value.params;
-    return axios.post(apiUrl, params, optionsHttp.value);
-  }
-}
-
-function loadSuccess (response: AxiosResponse) {
-  emit("vuetable:load-success", response);
-
-  const body = transform ? transform(response!.data) : response!.data;
-
-  tableData.value = getObjectValue(body, dataPath, null);
-  tablePagination.value = getObjectValue(body, paginationPath, null);
-
-  if (tablePagination.value === null) {
-    warn(`vuetable: pagination-path ${ paginationPath } not found.
-        It looks like the data returned from the server does not have pagination information
-        or you may have set it incorrectly.\n
-        You can explicitly suppress this warning by setting pagination-path="".`);
-  }
-
-  nextTick( () => {
-    checkIfRowIdentifierExists();
-    updateHeader();
-    emit("vuetable:pagination-data", tablePagination.value);
-    emit("vuetable:loaded");
-  });
-}
-
-function updateHeader () {
-  // nextTick doesn't seem to work in all cases. This might be because
-  // nextTick is finished before the transition element (just my guess)
-  //
-  // the scrollHeight value does not yet changed, causing scrollVisible
-  // to remain "true", therefore, the header gutter never gets updated
-  // to reflect the display of scrollbar in the table body.
-  // setTimeout 80ms seems to work in this case.
-  setTimeout(checkScrollbarVisibility, 80);
-}
-
-function checkScrollbarVisibility () {
-  nextTick( () => {
-    let elem = vuetable.value.getElementsByClassName("vuetable-body-wrapper")[0];
-    if (elem != null) {
-      scrollVisible.value = (elem.scrollHeight > elem.clientHeight);
-      emit("vuetable:scrollbar-visible", scrollVisible.value);
-    }
-  });
-}
-
-function loadFailed (response?: AxiosResponse) {
-  console.error("load-error", response);
-  emit("vuetable:load-error", response);
-  emit("vuetable:loaded");
-}
-
-function getAllQueryParams () {
-  let params: Record<string, string | number> | string | number = {};
-
-  if (typeof queryParams === "function") {
-    params = queryParams(order.value, currentPage.value, perPage);
-    return typeof params === "object" ? params : {};
-  }
-
-  params[queryParams.sort] = getSortParam();
-  params[queryParams.page] = currentPage.value;
-  params[queryParams.perPage] = perPage;
-
-  return params;
-}
-
-function getSortParam () {
-  if (!order.value || order.value[0]?.field == "") {
-    return "";
-  }
-
-  if (typeof sortParams === "function") {
-    return sortParams(order.value);
-  }
-
-  return getDefaultSortParam();
-}
-
-function getDefaultSortParam () {
-  return order.value.map(item => `${item.sortField}|${item.direction}`).join(",");
-}
-
-function getAppendParams (params: Record<string, string | number>) {
-  for (let x in appendParams) {
-    params[x] = appendParams[x];
-  }
-
-  return params;
-}
-
-function isSortable (field: Field) {
-  return field.sortField !== null;
-}
-
-function currentSortOrderPosition (field: Field) {
-  if (!isSortable(field)) {
-    return false;
-  }
-
-  for (let i = 0; i < order.value.length; i++) {
-    if (fieldIsInSortOrderPosition(field, i)) {
-      return i;
-    }
-  }
-
-  return false;
-}
-
-function fieldIsInSortOrderPosition (field: Field, i: number) {
-  return order.value[i].field === field.name && order.value[i].sortField === field.sortField;
-}
-
-function orderBy (field: Field, event: Event & { [key: string]: string }) {
-  if (!isSortable(field) ) return;
-
-  const key = multiSortKey.toLowerCase() + "Key";
-
-  if (multiSort && event[key]) { //adding column to multisort
-    multiColumnSort(field);
-  } else {
-    //no multisort, or resetting sort
-    singleColumnSort(field);
-  }
-
-  currentPage.value = firstPage;    // reset page index
-  if (isApiMode.value || dataManager) {
-    loadData();
-  }
-}
-
-function addSortColumn (field: Field, direction?: "asc" | "desc") {
-  order.value.push({
-    field: field.name as string,
-    sortField: field.sortField!,
-    direction: direction || "asc"
-  });
-}
-
-function removeSortColumn (index: number) {
-  order.value.splice(index, 1);
-}
-
-function setSortColumnDirection (index: number, direction: "asc" | "desc") {
-  order.value[index].direction = direction;
-}
-
-function multiColumnSort (field: Field) {
-  let i = currentSortOrderPosition(field);
-
-  if (i === false) { //this field is not in the sort array yet
-    addSortColumn(field, "asc");
-  } else { //this field is in the sort array, now we change its state
-    if (order.value[i].direction === "asc") {
-      // switch direction
-      setSortColumnDirection(i, "desc");
-    } else {
-      removeSortColumn(i);
-    }
-  }
-}
-
-function singleColumnSort (field: Field) {
-  if (sortOrder.length === 0) {
-    // this.clearSortOrder()
-    addSortColumn(field, "asc");
-    return;
-  }
-
-  order.value.splice(1); //removes additional columns
-
-  if (fieldIsInSortOrderPosition(field, 0)) {
-    // change sort direction
-    order.value[0].direction = sortOrder[0].direction === "asc" ? "desc" : "asc";
-  } else {
-    // reset sort direction
-    order.value[0].direction = "asc";
-  }
-  order.value[0].field = field.name as string;
-  order.value[0].sortField = field.sortField!;
-}
-
-function clearSortOrder () {
-  order.value = [];
-}
-
-function hasFormatter (item: Field) {
-  return typeof item.formatter === "function";
-}
-
-function callFormatter (field: Field, item: any) {
-  if (!hasFormatter(field)) return;
-
-  if (typeof(field.formatter) === "function") {
-    return field.formatter(getObjectValue(item, field.name), app?.proxy);
-  }
-}
-
-function getObjectValue (object: any, path: string | DefineComponent, defaultValue?: any) {
-  defaultValue = (typeof defaultValue === "undefined") ? null : defaultValue;
-
-  let obj = object;
-  if (path.trim() != "") {
-    let keys = path.split(".");
-    keys.forEach( (key: string) => {
-      if (obj !== null && typeof obj[key] !== "undefined" && obj[key] !== null) {
-        obj = obj[key];
-      } else {
-        obj = defaultValue;
-        return;
+  },
+  setup (props, { emit, slots }) {
+
+    const app = getCurrentInstance();
+
+    const bodyWrapper = ref();
+    const vuetable = computed(() => app?.proxy);
+    const tableFields = ref<Field[]>([]);
+    const tableData = ref<any[] | null>(null);
+    const tablePagination = ref<Pagination | null>(null);
+    const currentPage = ref(props.initialPage);
+    const selectedTo = ref<string[]>([]);
+    const visibleDetailRows = ref<any[]>([]);
+    const lastScrollPosition = ref(0);
+    const scrollBarWidth = ref("17px");
+    const scrollVisible = ref(false);
+    const order = ref<SortOrder[]>(props.sortOrder.map(item => ({ ...item })));
+    const optionsHttp = ref<Record<string, unknown>>(props.httpOptions);
+    const instanceFetch = ref<Promise<AxiosResponse>>();
+
+    const tableCss = computed(() => ({ ...CssSemanticUI.table, ...props.css }));
+
+    const dataIsAvailable = computed(() => !tableData.value?.length ? false : tableData.value?.length > 0);
+    const useDetailRow = computed(() => dataIsAvailable.value && props.detailRowComponent !== "");
+    const hasRowIdentifier = computed(() => tableData.value && typeof tableData.value[0][props.trackBy] !== "undefined");
+    const countVisibleFields = computed(() => tableFields.value.filter(field => field.visible).length);
+    const countTableData = computed(() => tableData.value?.length || 0);
+    const displayEmptyDataRow = computed(() => countTableData.value === 0 && props.noDataTemplate.length > 0);
+
+    const emptyDataTable = computed(() => tableData.value === null || tableData.value?.length === 0);
+    const lessThanMinRows = computed(() => emptyDataTable.value ? true : tableData.value!.length < props.minRows);
+    const blankRows = computed(() =>  emptyDataTable.value ? props.minRows : tableData.value!.length >= props.minRows ? 0 : props.minRows - tableData.value!.length);
+
+    const isApiMode = computed(() => props.apiMode);
+    const isDataMode = computed(() => !props.apiMode);
+    const isFixedHeader = computed(() => props.tableHeight != null);
+
+    normalizeFields();
+    normalizeSortOrder();
+
+    nextTick( () => {
+      emit("vuetable:initialized", tableFields.value);
+    });
+
+    onMounted(() => {
+      if (props.loadOnStart) {
+        loadData();
+      }
+
+      if (isFixedHeader.value) {
+        scrollBarWidth.value = getScrollBarWidth() + "px";
+
+        const elem = bodyWrapper.value;
+        if (elem != null) {
+          elem.addEventListener("scroll", handleScroll);
+        }
       }
     });
-  }
-  return obj;
-}
 
-function selectId (key: string) {
-  if (!isSelectedRow(key)) {
-    selectedTo.value.push(key);
-  }
-}
-
-function unselectId (key: string) {
-  selectedTo.value = selectedTo.value.filter(item => {
-    return item !== key;
-  });
-}
-
-function isSelectedRow (key: string) {
-  return selectedTo.value.indexOf(key) >= 0;
-}
-
-function clearSelectedValues () {
-  selectedTo.value = [];
-}
-
-function gotoPreviousPage () {
-  if (currentPage.value > firstPage) {
-    currentPage.value -= 1;
-    loadData();
-  }
-}
-
-function gotoNextPage () {
-  if (currentPage.value < tablePagination.value!.last_page) {
-    currentPage.value += 1;
-    loadData();
-  }
-}
-
-function gotoPage (page: number) {
-  if (page != currentPage.value && (page >= firstPage && page <= tablePagination.value!.last_page)) {
-    currentPage.value = page;
-    loadData();
-  }
-}
-
-function isVisibleDetailRow (rowId: string) {
-  return visibleDetailRows.value.indexOf(rowId) >= 0;
-}
-
-function showDetailRow (rowId: string) {
-  if (!isVisibleDetailRow(rowId)) {
-    visibleDetailRows.value.push(rowId);
-  }
-  checkScrollbarVisibility();
-}
-
-function hideDetailRow (rowId: string) {
-  if (isVisibleDetailRow(rowId)) {
-    visibleDetailRows.value.splice(
-      visibleDetailRows.value.indexOf(rowId),
-      1
-    );
-    updateHeader();
-  }
-}
-
-function toggleDetailRow (rowId: string) {
-  if (isVisibleDetailRow(rowId)) {
-    hideDetailRow(rowId);
-  } else {
-    showDetailRow(rowId);
-  }
-}
-
-function showField (index: number) {
-  if (index < 0 || index > tableFields.value.length) return;
-
-  tableFields.value[index].visible = true;
-}
-
-function hideField (index: number) {
-  if (index < 0 || index > tableFields.value.length) return;
-
-  tableFields.value[index].visible = false;
-}
-
-function toggleField (index: number) {
-  if (index < 0 || index > tableFields.value.length) return;
-
-  tableFields.value[index].visible = !tableFields.value[index].visible;
-}
-
-function makePagination (total: number | null = null, per_page: number | null = null, current_page: number | null = null) {
-  total = total === null ? 0 : total;
-  per_page = per_page === null ? perPage : per_page;
-  current_page = current_page === null ? currentPage.value : current_page;
-
-  return {
-    "total": total,
-    "per_page": perPage,
-    "current_page": currentPage.value,
-    "last_page": Math.ceil(total / perPage) || 0,
-    "next_page_url": "",
-    "prev_page_url": "",
-    "from": (current_page -1) * per_page +1,
-    "to": Math.min(current_page * per_page, total)
-  };
-}
-
-function normalizeSortOrder () {
-  order.value.forEach(item => {
-    item.sortField = item.sortField || item.field;
-  });
-}
-
-function handleDataMode () {
-  // data is array
-  if (data !== null && Array.isArray(data)) {
-    setData(data);
-    return;
-  }
-
-  // data must be an object, check if dataManager is present
-  if (dataManager) {
-    callDataManager();
-  } else {
-    setData(data);
-  }
-}
-
-function callDataManager () {
-  const result = dataManager!(order.value, makePagination()) as any;
-
-  if (isPromiseObject(result)) {
-    result.then((data: any[]) => setData(data));
-  } else {
-    setData(result);
-  }
-}
-
-function isObject (unknown: AxiosPromise) {
-  return typeof unknown === "object" && unknown !== null;
-}
-
-function isPromiseObject (unknown: any) {
-  return isObject(unknown) && typeof(unknown.then) === "function";
-}
-
-function onRowClass (dataItem: any, index: number) {
-  if (typeof rowClass === "function") {
-    return rowClass(dataItem, index);
-  }
-
-  return rowClass;
-}
-
-function onDetailRowClass (dataItem: any, index: number): string {
-  if (typeof(detailRowClass) === "function") {
-    return detailRowClass(dataItem, index);
-  }
-
-  return detailRowClass;
-}
-
-function onRowClicked (data: any, index: number, event: Event) {
-  emit("vuetable:row-clicked", { data, index, event });
-  return true;
-}
-
-function onRowDoubleClicked (data: any, index: number, event: Event) {
-  emit("vuetable:row-dblclicked", { data, index, event });
-}
-
-function onDetailRowClick (data: any, index: number, event: Event) {
-  emit("vuetable:detail-row-clicked", { data, index, event });
-}
-
-function onCellClicked (data: any, index: number, field: Field, event: Event) {
-  emit("vuetable:cell-clicked", { data, index, field, event });
-}
-
-function onCellDoubleClicked (data: any, index: number, field: Field, event: Event) {
-  emit("vuetable:cell-dblclicked", { data, index, field, event });
-}
-
-function onCellRightClicked (data: any, index: number, field: Field, event: Event) {
-  emit("vuetable:cell-rightclicked", { data, index, field, event });
-}
-
-function onMouseOver (data: any, index: number, event: Event) {
-  emit("vuetable:row-mouseover", { data, index, event });
-}
-
-function onFieldEvent (type: string, payload: any) {
-  emit("vuetable:field-event", type, payload, app?.proxy);
-}
-
-function onHeaderEvent (type: string, payload: any) {
-  emit("vuetable:header-event", type, payload, app?.proxy);
-}
-
-function onCheckboxToggled (isChecked: boolean, fieldName: string, dataItem: any) {
-  if (dataItem[trackBy] === undefined) {
-    warn(`checkbox field: The "${ trackBy }" field does not exist! Make sure the field you specify in "track-by" prop does exist.`);
-    return;
-  }
-
-  const key = dataItem[trackBy];
-  if (isChecked) {
-    selectId(key);
-  } else {
-    unselectId(key);
-  }
-
-  emit("vuetable:checkbox-toggled", isChecked, fieldName);
-}
-
-function onCheckboxToggledAll (isChecked: boolean) {
-  if (isChecked) {
-    tableData.value?.forEach( (dataItem) => {
-      selectId(dataItem[trackBy]);
+    onBeforeUnmount(() => {
+      const elem = bodyWrapper.value;
+      if (elem != null) {
+        elem.removeEventListener("scroll", handleScroll);
+      }
     });
-  } else {
-    tableData.value?.forEach( (dataItem) => {
-      unselectId(dataItem[trackBy]);
+
+    const tableContext = reactive({
+      ...toRefs(props),
+      vuetable,
+      $el: computed(() => app?.proxy?.$el),
+      isApiMode,
+      tableFields,
+      tableData,
+      tablePagination,
+      selectedTo,
+      countVisibleFields,
+      dataIsAvailable,
+      countTableData,
+      displayEmptyDataRow,
+      useDetailRow,
+      hasRowIdentifier,
+      lessThanMinRows,
+      blankRows,
+      scrollVisible,
+      scrollBarWidth,
+      sortOrder: order,
+      css: tableCss,
+      $_css: tableCss,
+      isFieldSlot,
+      onHeaderEvent,
+      setData,
+      getFieldTitle,
+      orderBy,
+      camelCase,
+      clearSortOrder,
+      toggleDetailRow,
+      showDetailRow,
+      hideDetailRow,
+      isVisibleDetailRow,
+      reload,
+      fireEvent,
+      singleColumnSort,
+      removeSortColumn,
+      setSortColumnDirection,
+      clearSelectedValues,
+      showField,
+      hideField,
+      toggleField,
+      onCheckboxToggled,
+      onCheckboxToggledAll,
+      checkIfRowIdentifierExists,
+      changePage,
+      resetData,
+      refresh,
+      isFieldComponent,
+      makeTitle,
+      getAllQueryParams,
+      isSortable,
+      getDefaultSortParam,
+      getObjectValue,
+      isSelectedRow
     });
-  }
 
-  emit("vuetable:checkbox-toggled-all", isChecked);
-}
+    provide("vuetable", tableContext);
 
-/*
- * API for externals
- */
-function changePage (page: string | number) {
-  if (page === "prev") {
-    gotoPreviousPage();
-  } else if (page === "next") {
-    gotoNextPage();
-  } else {
-    gotoPage(page as number);
-  }
-}
+    function getScrollBarWidth () {
+      const outer = document.createElement("div");
+      const inner = document.createElement("div");
 
-function reload () {
-  return loadData();
-}
+      outer.style.visibility = "hidden";
+      outer.style.width = "100px";
 
-function refresh () {
-  currentPage.value = firstPage;
-  return loadData();
-}
+      inner.style.width = "100%";
 
-function resetData () {
-  tableData.value = null;
-  tablePagination.value = null;
-  emit("vuetable:data-reset");
-}
+      outer.appendChild(inner);
+      document.body.appendChild(outer);
 
-watch(() => multiSort, value => {
-  if (!value && order.value.length > 1) {
-    order.value.splice(1);
-    loadData();
+      const widthWithoutScrollbar = outer.offsetWidth;
+      outer.style.overflow = "scroll";
+      const widthWithScrollbar = inner.offsetWidth;
+      document.body.removeChild(outer);
+
+      return (widthWithoutScrollbar - widthWithScrollbar);
+    }
+
+    //make sure that the header and the body are aligned when scrolling horizontally on a table that is wider than the viewport
+    function handleScroll (e: { currentTarget: HTMLElement }) {
+      const horizontal = e.currentTarget?.scrollLeft;
+
+      //don't modify header scroll if we are scrolling vertically
+      if (horizontal != lastScrollPosition.value) {
+        const header = bodyWrapper.value?.parentElement?.querySelector(".vuetable-head-wrapper");
+        if (header != null) {
+          header.scrollLeft = horizontal;
+        }
+        lastScrollPosition.value = horizontal;
+      }
+    }
+
+    function warn (msg: string) {
+      if (!props.silent) {
+        console.error(msg);
+      }
+    }
+
+    function bodyClass (base: string, field: Field): string[] {
+      return [ base, field.dataClass ];
+    }
+
+    function normalizeFields () {
+      if (typeof props.fields === "undefined") {
+        warn("You need to provide \"fields\" prop.");
+        return;
+      }
+
+      tableFields.value = [];
+
+      props.fields.forEach( (field, i) => {
+        tableFields.value.push(newField(field, i));
+      });
+    }
+
+    function newField (field: Field | string, index: number): Field {
+      const defaultField = {
+        name: "",
+        // title:
+        // this allow the code to detect undefined title
+        // and replace it with capitalized name instead
+        titleClass: "",
+        dataClass: "",
+        sortField: null,
+        formatter: null,
+        visible: true,
+        width: null,
+        $_index: index,
+      };
+
+      if (typeof field === "string") {
+        return {
+          ...defaultField,
+          name: normalizeFieldName(field),
+          title: makeTitle(field)
+        };
+      }
+
+      const obj = Object.assign({}, defaultField, field) as Field;
+      obj.name = normalizeFieldName(obj.name);
+      if (obj.title === undefined) {
+        obj.title = makeTitle(obj.name as string);
+      }
+      if (obj.formatter !== null && typeof obj.formatter !== "function") {
+        console.error(obj.name + " field formatter must be a function");
+        obj.formatter = null;
+      }
+      return obj;
+    }
+
+    function normalizeFieldName (fieldName: string | DefineComponent) {
+      if (fieldName instanceof Object) {
+        return markRaw(toRaw(fieldName));
+      }
+
+      return fieldName.replace("__", props.fieldPrefix);
+    }
+
+    function setData (data: any | null) {
+      if (data === null || typeof(data) === "undefined") return;
+
+      emit("vuetable:loading");
+
+      if (Array.isArray(data)) {
+        tableData.value = data;
+        emit("vuetable:loaded");
+        return;
+      }
+
+      tableData.value = getObjectValue(data, props.dataPath, null);
+      tablePagination.value = getObjectValue(data, props.paginationPath, null);
+
+      nextTick( () => {
+        checkIfRowIdentifierExists();
+        updateHeader();
+        emit("vuetable:pagination-data", tablePagination.value);
+        emit("vuetable:loaded");
+      });
+    }
+
+    function checkIfRowIdentifierExists () {
+      if (!dataIsAvailable.value) {
+        return;
+      }
+
+      if (!hasRowIdentifier.value) {
+        warn("Invalid your data! Use \"track-by\" prop to specify.");
+        return false;
+      }
+
+      return true;
+    }
+
+    function makeTitle (str: string | DefineComponent) {
+      return isFieldComponent(str) ? "" : titleCase(str.replace(".", " "));
+    }
+
+    function getFieldTitle (field: Field): string {
+      if (typeof field.title === "function") {
+        return field.title();
+      }
+
+      return field.title;
+    }
+
+    function renderNormalField (field: Field, item: any) {
+      return hasFormatter(field) ? callFormatter(field, item) : getObjectValue(item, field.name, "");
+    }
+
+    function isFieldComponent (fieldName: any) {
+      if (fieldName instanceof Object) {
+        // let's assume it is a Vue component
+        return true;
+      }
+
+      return fieldName.slice(0, props.fieldPrefix.length) === props.fieldPrefix || fieldName.slice(0, 2) === "__";
+    }
+
+    function isFieldSlot (fieldName: any | DefineComponent) {
+      return typeof slots[fieldName] !== "undefined";
+    }
+
+    function titleCase (str: string) {
+      return str.replace(/\w+/g, txt => txt.charAt(0).toUpperCase() + txt.substring(1).toLowerCase());
+    }
+
+    function camelCase (str: string, delimiter = "_") {
+      return str.split(delimiter).map(item => titleCase(item)).join("");
+    }
+
+    function loadData (success = loadSuccess, failed = loadFailed) {
+      if (isDataMode.value) {
+        handleDataMode();
+        return;
+      }
+
+      emit("vuetable:loading");
+
+      optionsHttp.value["params"] = getAppendParams(getAllQueryParams());
+
+      instanceFetch.value = fetch(props.apiUrl, optionsHttp.value);
+
+      return instanceFetch.value.then(
+        success,
+        failed
+      ).catch(() => failed());
+    }
+
+    async function fetch (apiUrl: string, httpOptions: Record<string, unknown>): Promise<AxiosResponse> {
+      if (props.httpFetch) {
+        return props.httpFetch(apiUrl, httpOptions);
+      }
+      if (props.httpMethod === "get") {
+        return axios.get(apiUrl, httpOptions);
+      }
+      else { // Is a POST request
+        const params = await optionsHttp.value.params;
+        delete httpOptions.params;
+        delete optionsHttp.value.params;
+        return axios.post(apiUrl, params, optionsHttp.value);
+      }
+    }
+
+    function loadSuccess (response: AxiosResponse) {
+      emit("vuetable:load-success", response);
+
+      const body = props.transform ? props.transform(response!.data) : response!.data;
+
+      tableData.value = getObjectValue(body, props.dataPath, null);
+      tablePagination.value = getObjectValue(body, props.paginationPath, null);
+
+      if (tablePagination.value === null) {
+        warn(`vuetable: pagination-path ${ props.paginationPath } not found.
+            It looks like the data returned from the server does not have pagination information
+            or you may have set it incorrectly.\n
+            You can explicitly suppress this warning by setting pagination-path="".`);
+      }
+
+      nextTick( () => {
+        checkIfRowIdentifierExists();
+        updateHeader();
+        emit("vuetable:pagination-data", tablePagination.value);
+        emit("vuetable:loaded");
+      });
+    }
+
+    function updateHeader () {
+      // nextTick doesn't seem to work in all cases. This might be because
+      // nextTick is finished before the transition element (just my guess)
+      //
+      // the scrollHeight value does not yet changed, causing scrollVisible
+      // to remain "true", therefore, the header gutter never gets updated
+      // to reflect the display of scrollbar in the table body.
+      // setTimeout 80ms seems to work in this case.
+      setTimeout(checkScrollbarVisibility, 80);
+    }
+
+    function checkScrollbarVisibility () {
+      nextTick( () => {
+        const elem = bodyWrapper.value;
+        if (elem != null) {
+          scrollVisible.value = (elem.scrollHeight > elem.clientHeight);
+          emit("vuetable:scrollbar-visible", scrollVisible.value);
+        }
+      });
+    }
+
+    function loadFailed (response?: AxiosResponse) {
+      console.error("load-error", response);
+      emit("vuetable:load-error", response);
+      emit("vuetable:loaded");
+    }
+
+    function getAllQueryParams () {
+      let params: Record<string, string | number> | string | number = {};
+
+      if (typeof props.queryParams === "function") {
+        params = props.queryParams(order.value, currentPage.value, props.perPage);
+        return typeof params === "object" ? params : {};
+      }
+
+      params[props.queryParams.sort] = getSortParam();
+      params[props.queryParams.page] = currentPage.value;
+      params[props.queryParams.perPage] = props.perPage;
+
+      return params;
+    }
+
+    function getSortParam () {
+      if (!order.value || order.value[0]?.field == "") {
+        return "";
+      }
+
+      if (typeof props.sortParams === "function") {
+        return props.sortParams(order.value);
+      }
+
+      return getDefaultSortParam();
+    }
+
+    function getDefaultSortParam () {
+      return order.value.map(item => `${item.sortField}|${item.direction}`).join(",");
+    }
+
+    function getAppendParams (params: Record<string, string | number>) {
+      for (let x in props.appendParams) {
+        params[x] = props.appendParams[x];
+      }
+
+      return params;
+    }
+
+    function isSortable (field: Field) {
+      return field.sortField !== null;
+    }
+
+    function currentSortOrderPosition (field: Field) {
+      if (!isSortable(field)) {
+        return false;
+      }
+
+      for (let i = 0; i < order.value.length; i++) {
+        if (fieldIsInSortOrderPosition(field, i)) {
+          return i;
+        }
+      }
+
+      return false;
+    }
+
+    function fieldIsInSortOrderPosition (field: Field, i: number) {
+      return order.value[i].field === field.name && order.value[i].sortField === field.sortField;
+    }
+
+    function orderBy (field: Field, event: Event & { [key: string]: string }) {
+      if (!isSortable(field) ) return;
+
+      const key = props.multiSortKey.toLowerCase() + "Key";
+
+      if (props.multiSort && event[key]) { //adding column to multisort
+        multiColumnSort(field);
+      } else {
+        //no multisort, or resetting sort
+        singleColumnSort(field);
+      }
+
+      currentPage.value = props.firstPage;    // reset page index
+      if (isApiMode.value || props.dataManager) {
+        loadData();
+      }
+    }
+
+    function addSortColumn (field: Field, direction?: "asc" | "desc") {
+      order.value.push({
+        field: field.name as string,
+        sortField: field.sortField!,
+        direction: direction || "asc"
+      });
+    }
+
+    function removeSortColumn (index: number) {
+      order.value.splice(index, 1);
+    }
+
+    function setSortColumnDirection (index: number, direction: "asc" | "desc") {
+      order.value[index].direction = direction;
+    }
+
+    function multiColumnSort (field: Field) {
+      let i = currentSortOrderPosition(field);
+
+      if (i === false) { //this field is not in the sort array yet
+        addSortColumn(field, "asc");
+      } else { //this field is in the sort array, now we change its state
+        if (order.value[i].direction === "asc") {
+          // switch direction
+          setSortColumnDirection(i, "desc");
+        } else {
+          removeSortColumn(i);
+        }
+      }
+    }
+
+    function singleColumnSort (field: Field) {
+      if (order.value.length === 0) {
+        // this.clearSortOrder()
+        addSortColumn(field, "asc");
+        return;
+      }
+
+      order.value.splice(1); //removes additional columns
+
+      if (fieldIsInSortOrderPosition(field, 0)) {
+        // change sort direction
+        order.value[0].direction = order.value[0].direction === "asc" ? "desc" : "asc";
+      } else {
+        // reset sort direction
+        order.value[0].direction = "asc";
+      }
+      order.value[0].field = field.name as string;
+      order.value[0].sortField = field.sortField!;
+    }
+
+    function clearSortOrder () {
+      order.value = [];
+    }
+
+    function hasFormatter (item: Field) {
+      return typeof item.formatter === "function";
+    }
+
+    function callFormatter (field: Field, item: any) {
+      if (!hasFormatter(field)) return;
+
+      if (typeof(field.formatter) === "function") {
+        return field.formatter(getObjectValue(item, field.name), app?.proxy);
+      }
+    }
+
+    function getObjectValue (object: any, path: string | DefineComponent, defaultValue?: any) {
+      defaultValue = (typeof defaultValue === "undefined") ? null : defaultValue;
+
+      let obj = object;
+      if (path.trim() != "") {
+        let keys = path.split(".");
+        keys.forEach( (key: string) => {
+          if (obj !== null && typeof obj[key] !== "undefined" && obj[key] !== null) {
+            obj = obj[key];
+          } else {
+            obj = defaultValue;
+            return;
+          }
+        });
+      }
+      return obj;
+    }
+
+    function selectId (key: string) {
+      if (!isSelectedRow(key)) {
+        selectedTo.value.push(key);
+      }
+    }
+
+    function unselectId (key: string) {
+      selectedTo.value = selectedTo.value.filter(item => {
+        return item !== key;
+      });
+    }
+
+    function isSelectedRow (key: string) {
+      return selectedTo.value.indexOf(key) >= 0;
+    }
+
+    function clearSelectedValues () {
+      selectedTo.value = [];
+    }
+
+    function gotoPreviousPage () {
+      if (currentPage.value > props.firstPage) {
+        currentPage.value -= 1;
+        loadData();
+      }
+    }
+
+    function gotoNextPage () {
+      if (currentPage.value < tablePagination.value!.last_page) {
+        currentPage.value += 1;
+        loadData();
+      }
+    }
+
+    function gotoPage (page: number) {
+      if (page != currentPage.value && (page >= props.firstPage && page <= tablePagination.value!.last_page)) {
+        currentPage.value = page;
+        loadData();
+      }
+    }
+
+    function isVisibleDetailRow (rowId: string) {
+      return visibleDetailRows.value.indexOf(rowId) >= 0;
+    }
+
+    function showDetailRow (rowId: string) {
+      if (!isVisibleDetailRow(rowId)) {
+        visibleDetailRows.value.push(rowId);
+      }
+      checkScrollbarVisibility();
+    }
+
+    function hideDetailRow (rowId: string) {
+      if (isVisibleDetailRow(rowId)) {
+        visibleDetailRows.value.splice(
+          visibleDetailRows.value.indexOf(rowId),
+          1
+        );
+        updateHeader();
+      }
+    }
+
+    function toggleDetailRow (rowId: string) {
+      if (isVisibleDetailRow(rowId)) {
+        hideDetailRow(rowId);
+      } else {
+        showDetailRow(rowId);
+      }
+    }
+
+    function showField (index: number) {
+      if (index < 0 || index > tableFields.value.length) return;
+
+      tableFields.value[index].visible = true;
+    }
+
+    function hideField (index: number) {
+      if (index < 0 || index > tableFields.value.length) return;
+
+      tableFields.value[index].visible = false;
+    }
+
+    function toggleField (index: number) {
+      if (index < 0 || index > tableFields.value.length) return;
+
+      tableFields.value[index].visible = !tableFields.value[index].visible;
+    }
+
+    function makePagination (total: number | null = null, per_page: number | null = null, current_page: number | null = null) {
+      total = total === null ? 0 : total;
+      per_page = per_page === null ? props.perPage : per_page;
+      current_page = current_page === null ? currentPage.value : current_page;
+
+      return {
+        "total": total,
+        "per_page": props.perPage,
+        "current_page": currentPage.value,
+        "last_page": Math.ceil(total / props.perPage) || 0,
+        "next_page_url": "",
+        "prev_page_url": "",
+        "from": (current_page -1) * per_page +1,
+        "to": Math.min(current_page * per_page, total)
+      };
+    }
+
+    function normalizeSortOrder () {
+      order.value.forEach(item => {
+        item.sortField = item.sortField || item.field;
+      });
+    }
+
+    function handleDataMode () {
+      // data is array
+      if (props.data !== null && Array.isArray(props.data)) {
+        setData(props.data);
+        return;
+      }
+
+      // data must be an object, check if dataManager is present
+      if (props.dataManager) {
+        callDataManager();
+      } else {
+        setData(props.data);
+      }
+    }
+
+    function callDataManager () {
+      const result = props.dataManager!(order.value, makePagination()) as any;
+
+      if (isPromiseObject(result)) {
+        result.then((data: any[]) => setData(data));
+      } else {
+        setData(result);
+      }
+    }
+
+    function isObject (unknown: AxiosPromise) {
+      return typeof unknown === "object" && unknown !== null;
+    }
+
+    function isPromiseObject (unknown: any) {
+      return isObject(unknown) && typeof(unknown.then) === "function";
+    }
+
+    function onRowClass (dataItem: any, index: number) {
+      if (typeof props.rowClass === "function") {
+        return props.rowClass(dataItem, index);
+      }
+
+      return props.rowClass;
+    }
+
+    function onDetailRowClass (dataItem: any, index: number): string {
+      if (typeof(props.detailRowClass) === "function") {
+        return props.detailRowClass(dataItem, index);
+      }
+
+      return props.detailRowClass;
+    }
+
+    function onRowClicked (data: any, index: number, event: Event) {
+      emit("vuetable:row-clicked", { data, index, event });
+      return true;
+    }
+
+    function onRowDoubleClicked (data: any, index: number, event: Event) {
+      emit("vuetable:row-dblclicked", { data, index, event });
+    }
+
+    function onDetailRowClick (data: any, index: number, event: Event) {
+      emit("vuetable:detail-row-clicked", { data, index, event });
+    }
+
+    function onCellClicked (data: any, index: number, field: Field, event: Event) {
+      emit("vuetable:cell-clicked", { data, index, field, event });
+    }
+
+    function onCellDoubleClicked (data: any, index: number, field: Field, event: Event) {
+      emit("vuetable:cell-dblclicked", { data, index, field, event });
+    }
+
+    function onCellRightClicked (data: any, index: number, field: Field, event: Event) {
+      emit("vuetable:cell-rightclicked", { data, index, field, event });
+    }
+
+    function onMouseOver (data: any, index: number, event: Event) {
+      emit("vuetable:row-mouseover", { data, index, event });
+    }
+
+    function onFieldEvent (type: string, payload: any) {
+      emit("vuetable:field-event", type, payload, app?.proxy);
+    }
+
+    function onHeaderEvent (type: string, payload: any) {
+      emit("vuetable:header-event", type, payload, app?.proxy);
+    }
+
+    function onCheckboxToggled (isChecked: boolean, fieldName: string, dataItem: any) {
+      if (dataItem[props.trackBy] === undefined) {
+        warn(`checkbox field: The "${ props.trackBy }" field does not exist! Make sure the field you specify in "track-by" prop does exist.`);
+        return;
+      }
+
+      const key = dataItem[props.trackBy];
+      if (isChecked) {
+        selectId(key);
+      } else {
+        unselectId(key);
+      }
+
+      emit("vuetable:checkbox-toggled", isChecked, fieldName);
+    }
+
+    function onCheckboxToggledAll (isChecked: boolean) {
+      if (isChecked) {
+        tableData.value?.forEach( (dataItem) => {
+          selectId(dataItem[props.trackBy]);
+        });
+      } else {
+        tableData.value?.forEach( (dataItem) => {
+          unselectId(dataItem[props.trackBy]);
+        });
+      }
+
+      emit("vuetable:checkbox-toggled-all", isChecked);
+    }
+
+    /*
+     * API for externals
+     */
+    function changePage (page: string | number) {
+      if (page === "prev") {
+        gotoPreviousPage();
+      } else if (page === "next") {
+        gotoNextPage();
+      } else {
+        gotoPage(page as number);
+      }
+    }
+
+    function reload () {
+      return loadData();
+    }
+
+    function fireEvent (name: string, ...args: any[]) {
+      return (emit as (event: string, ...payload: any[]) => void)(`vuetable:${name}`, ...args);
+    }
+
+    function refresh () {
+      currentPage.value = props.firstPage;
+      return loadData();
+    }
+
+    function resetData () {
+      tableData.value = null;
+      tablePagination.value = null;
+      emit("vuetable:data-reset");
+    }
+
+    watch(() => props.multiSort, value => {
+      if (!value && order.value.length > 1) {
+        order.value.splice(1);
+        loadData();
+      }
+    });
+
+    watch(() => props.apiUrl, (newValue, oldValue) => props.reactiveApiUrl && newValue !== oldValue && refresh());
+    watch(() => props.data, setData, { immediate: true });
+    watch(() => props.tableHeight, checkScrollbarVisibility);
+    watch(() => props.fields, normalizeFields, { immediate: true });
+    watch(() => props.perPage, reload);
+
+    // No mutation props
+    watch(() => props.sortOrder, value => {
+      order.value = value.map(item => ({ ...item, sortField: item.sortField || item.field }));
+    }, { immediate: true });
+    watch(() => props.httpOptions, value => {
+      optionsHttp.value = value;
+    }, { immediate: true });
+
+    return { tableContext, fireEvent, bodyWrapper, vuetable, tableFields, tableData, tablePagination, currentPage, selectedTo, visibleDetailRows, lastScrollPosition, scrollBarWidth, scrollVisible, order, optionsHttp, instanceFetch, tableCss, dataIsAvailable, useDetailRow, hasRowIdentifier, countVisibleFields, countTableData, displayEmptyDataRow, emptyDataTable, lessThanMinRows, blankRows, isApiMode, isDataMode, isFixedHeader, getScrollBarWidth, handleScroll, warn, bodyClass, normalizeFields, newField, normalizeFieldName, setData, checkIfRowIdentifierExists, makeTitle, getFieldTitle, renderNormalField, isFieldComponent, isFieldSlot, titleCase, camelCase, loadData, fetch, loadSuccess, updateHeader, checkScrollbarVisibility, loadFailed, getAllQueryParams, getSortParam, getDefaultSortParam, getAppendParams, isSortable, currentSortOrderPosition, fieldIsInSortOrderPosition, orderBy, addSortColumn, removeSortColumn, setSortColumnDirection, multiColumnSort, singleColumnSort, clearSortOrder, hasFormatter, callFormatter, getObjectValue, selectId, unselectId, isSelectedRow, clearSelectedValues, gotoPreviousPage, gotoNextPage, gotoPage, isVisibleDetailRow, showDetailRow, hideDetailRow, toggleDetailRow, showField, hideField, toggleField, makePagination, normalizeSortOrder, handleDataMode, callDataManager, isObject, isPromiseObject, onRowClass, onDetailRowClass, onRowClicked, onRowDoubleClicked, onDetailRowClick, onCellClicked, onCellDoubleClicked, onCellRightClicked, onMouseOver, onFieldEvent, onHeaderEvent, onCheckboxToggled, onCheckboxToggledAll, changePage, reload, refresh, resetData, VuetableColGroup };
   }
 });
-
-watch(() => apiUrl, (newValue, oldValue) => reactiveApiUrl && newValue !== oldValue && refresh());
-watch(() => data, setData, { immediate: true });
-watch(() => tableHeight, checkScrollbarVisibility);
-watch(() => fields, normalizeFields, { immediate: true });
-watch(() => perPage, reload);
-
-// No mutation props
-watch(() => sortOrder, value => {
-  order.value = value;
-}, { immediate: true });
-watch(() => httpOptions, value => {
-  optionsHttp.value = value;
-}, { immediate: true });
 </script>
 
 <style>

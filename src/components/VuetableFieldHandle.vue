@@ -5,35 +5,35 @@
   </th>
   <td v-else
       class="vuetable-td-component-handle"
-      v-html="renderIconTag(['handle-icon', css.handleIcon])">
+      v-html="renderIconTag(['handle-icon', vuetable.css.handleIcon])">
   </td>
 </template>
 
-<script setup lang="ts">
-import { defineOptions, inject, defineProps } from "vue-demi";
-import type Vuetable from "./Vuetable.vue";
+<script lang="ts">
+import { defineComponent } from "vue-demi";
+import { inject } from "vue-demi";
+import type { VuetableContext } from "./VuetableContext";
 
-interface Props {
-  isHeader?: boolean
-  title?: string
-}
+export default defineComponent({
 
-defineOptions({
-  name: "vuetable-field-handle"
+  name: "vuetable-field-handle",
+  props: {
+    isHeader: { type: Boolean, required: false, default: false },
+    title: { type: String, required: false, default: "" }
+  },
+  setup () {
+
+    const vuetable = inject<VuetableContext>("vuetable")!;
+
+    function renderIconTag (classes: string[], options = "") {
+      return typeof(vuetable.css.renderIcon) === "undefined"
+        ? `<i class="${classes.join(" ")}" ${options}></i>`
+        : vuetable.css.renderIcon(classes, options);
+    }
+
+    return { vuetable, renderIconTag };
+  }
 });
-
-const vuetable = inject("vuetable") as InstanceType<typeof Vuetable>;
-
-const {
-  isHeader = false,
-  title = ""
-} = defineProps<Props>();
-
-function renderIconTag (classes: string[], options = "") {
-  return typeof(vuetable.css.renderIcon) === "undefined"
-    ? `<i class="${classes.join(" ")}" ${options}></i>`
-    : vuetable.css.renderIcon(classes, options);
-}
 </script>
 
 <style scoped>

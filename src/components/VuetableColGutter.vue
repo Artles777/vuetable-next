@@ -5,15 +5,21 @@
   </th>
 </template>
 
-<script setup lang="ts">
-import { defineOptions, inject } from "vue-demi";
-import type Vuetable from "./Vuetable.vue";
+<script lang="ts">
+import { defineComponent } from "vue-demi";
+import { inject } from "vue-demi";
+import type { VuetableContext } from "./VuetableContext";
 
-defineOptions({
+export default defineComponent({
+
   name: "vuetable-th-gutter",
-});
+  setup () {
 
-const vuetable = inject("vuetable") as InstanceType<typeof Vuetable>;
+    const vuetable = inject<VuetableContext>("vuetable")!;
+
+    return { vuetable };
+  }
+});
 </script>
 
 <style scoped>

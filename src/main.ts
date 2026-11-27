@@ -155,17 +155,17 @@ const app = createApp({
     },
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     onCellClicked (data: any, field: any, _: Event) {
-      console.log("cellClicked", field.name);
+      console.debug("cellClicked", field.name);
       if (field.name !== this.fieldPrefix+"actions") {
         this.$refs.vuetable.toggleDetailRow(data.id);
       }
     },
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     onCellDoubleClicked (data: any, field: any, event: Event) {
-      console.log("cellDoubleClicked:", field.name, data, event);
+      console.debug("cellDoubleClicked:", field.name, data, event);
     },
     onCellRightClicked (data: any, field: any, event: Event) {
-      console.log("cellRightClicked:", field.name, data, event);
+      console.debug("cellRightClicked:", field.name, data, event);
     },
     onLoadSuccess (response: AxiosResponse) {
       // set pagination data to pagination-info component
@@ -194,16 +194,16 @@ const app = createApp({
       this.$refs.vuetable.changePage(page);
     },
     onInitialized (fields: any) {
-      console.log("onInitialized", fields);
+      console.debug("onInitialized", fields);
       this.vuetableFields = fields;
     },
     onDataReset () {
-      console.log("onDataReset");
+      console.debug("onDataReset");
       this.$refs.paginationInfo.resetData();
       this.$refs.pagination.resetData();
     },
     onActionClicked (action: any, data: any) {
-      console.log("slot actions: on-click", data.name);
+      console.debug("slot actions: on-click", data.name);
       sweetAlert(action, data.name);
     },
     onFieldEvent (type: string, payload: any, vuetable: any) {
@@ -214,7 +214,7 @@ const app = createApp({
       }
     },
     onHeaderEvent (type: string, payload: any) {
-      console.log("onHeaderEvent:", type, payload);
+      console.debug("onHeaderEvent:", type, payload);
       const vuetable = this.$refs.vuetable;
       switch (type) {
         case "order-by":
@@ -244,7 +244,7 @@ const app = createApp({
         case "filter":
           break;
         default:
-          console.log("Unhandled event: ", type, payload);
+          console.debug("Unhandled event: ", type, payload);
       }
     }
   }
@@ -266,7 +266,7 @@ app.component("custom-actions", {
   },
   methods: {
     onClick (action: any, data: any) {
-      console.log("actions: on-click", data.name);
+      console.debug("actions: on-click", data.name);
       sweetAlert(action, data.name);
     },
   }
@@ -305,7 +305,7 @@ app.component("my-detail-row", {
   },
   methods: {
     onClick (event: Event) {
-      console.log("my-detail-row: on-click", event.target);
+      console.debug("my-detail-row: on-click", event.target);
     }
   },
 });
@@ -384,7 +384,7 @@ app.component("settings-modal", {
       return str ? str.replace(/(<([^>]+)>)/ig,"") : "";
     },
     toggleField (index: number, event: Event & { target: { checked: boolean } }) {
-      console.log("toggleField: ", index, event.target.checked);
+      console.debug("toggleField: ", index, event.target.checked);
       // @ts-ignore
       this.$parent.$refs.vuetable.toggleField(index);
     }

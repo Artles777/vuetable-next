@@ -9,33 +9,32 @@
   </td>
 </template>
 
-<script setup lang="ts">
-import { defineOptions, defineProps, inject } from "vue-demi";
-import type Vuetable from "./Vuetable.vue";
+<script lang="ts">
+import { defineComponent } from "vue-demi";
+import { inject } from "vue-demi";
+import type { VuetableContext } from "./VuetableContext";
 
-interface Props {
-  rowIndex?: number
-  isHeader?: boolean
-  title?: string
-}
+export default defineComponent({
 
-defineOptions({
-  name: "vuetable-field-sequence"
+  name: "vuetable-field-sequence",
+  props: {
+    rowIndex: { type: Number, required: false, default: 0 },
+    isHeader: { type: Boolean, required: false, default: false },
+    title: { type: String, required: false, default: "" }
+  },
+  setup (props) {
+
+    const vuetable = inject<VuetableContext>("vuetable")!;
+
+    function renderSequence () {
+      return vuetable.tablePagination
+        ? vuetable.tablePagination.from + props.rowIndex
+        : 1 + props.rowIndex;
+    }
+
+    return { vuetable, renderSequence };
+  }
 });
-
-const vuetable = inject("vuetable") as InstanceType<typeof Vuetable>;
-
-const {
-  rowIndex = 0,
-  isHeader = false,
-  title = "",
-} = defineProps<Props>();
-
-function renderSequence () {
-  return vuetable.tablePagination
-    ? vuetable.tablePagination.from + rowIndex
-    : 1 + rowIndex;
-}
 </script>
 
 <style scoped>

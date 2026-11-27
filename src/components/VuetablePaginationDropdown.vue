@@ -1,85 +1,72 @@
 <template>
-  <div :class="[$_css.wrapperClass]">
-    <a :class="[$_css.linkClass, {[$_css.disabledClass] : isOnFirstPage}]"
+  <div :class="[tableCss.wrapperClass]">
+    <a :class="[tableCss.linkClass, {[tableCss.disabledClass] : isOnFirstPage}]"
        @click="loadPage('prev')">
-      <i :class="$_css.icons.prev">
+      <i :class="tableCss.icons.prev">
       </i>
     </a>
-    <select :class="['vuetable-pagination-dropdown', $_css.dropdownClass]" @change="loadPage(($event.target as any).selectedIndex + firstPage)">
-      <option :key="n" v-for="(n, i) in totalPage" :class="[$_css.pageClass]" :value="i+firstPage" :selected="isCurrentPage(i+firstPage)">
+    <select :class="['vuetable-pagination-dropdown', tableCss.dropdownClass]" @change="onPageSelected($event)">
+      <option :key="n" v-for="(n, i) in totalPage" :class="[tableCss.pageClass]" :value="i+firstPage" :selected="isCurrentPage(i+firstPage)">
         {{pageText}} {{n}}
       </option>
     </select>
-    <a :class="[$_css.linkClass, {[$_css.disabledClass] : isOnLastPage}]"
+    <a :class="[tableCss.linkClass, {[tableCss.disabledClass] : isOnLastPage}]"
        @click="loadPage('next')">
-      <i :class="$_css.icons.next">
+      <i :class="tableCss.icons.next">
       </i>
     </a>
   </div>
 </template>
 
-<script setup lang="ts">
-import { defineEmits, defineProps, reactive } from "vue-demi";
+<script lang="ts">
+import { defineComponent } from "vue-demi";
+import { reactive } from "vue-demi";
 import mitt from "mitt";
 import CssSemanticUI from "./VuetableCssSemanticUI";
 import { useVuetablePagination } from "./useVuetablePagination.ts";
 
-interface Props {
-  css: { [key: string]: string }
-  pageText?: string;
-  onEachSide: number
-  firstPage: number
-}
+export default defineComponent({
+  props: {
+    css: { type: Object, required: false, default: () => ({}) },
+    pageText: { type: String, required: false, default: "Page" },
+    onEachSide: { type: Number, required: false, default: 2 },
+    firstPage: { type: Number, required: false, default: 1 }
+  },
+  emits: ["vuetable-pagination:change-page"],
+  setup (props, { emit }) {
 
-const {
-  css = {},
-  pageText = "Page",
-  onEachSide = 2,
-  firstPage = 1
-} = defineProps<Props>();
+    const emitter = mitt();
 
-const emitter = mitt();
+    const tableCss = reactive({ ...CssSemanticUI.pagination, ...props.css });
 
-const emit = defineEmits(["vuetable-pagination:change-page"]);
+    const {
+      tablePagination,
+      totalPage,
+      lastPage,
+      isOnFirstPage,
+      isOnLastPage,
+      notEnoughPages,
+      windowSize,
+      windowStart,
+      isCurrentPage,
+      setPaginationData,
+      resetData
+    } = useVuetablePagination(() => props.onEachSide, () => props.firstPage);
 
-const $_css = reactive({ ...CssSemanticUI.pagination, ...css });
+    function loadPage (page: string | number) {
+      emit("vuetable-pagination:change-page", page);
+    }
 
-const {
-  tablePagination,
-  totalPage,
-  lastPage,
-  isOnFirstPage,
-  isOnLastPage,
-  notEnoughPages,
-  windowSize,
-  windowStart,
-  isCurrentPage,
-  setPaginationData,
-  resetData
-} = useVuetablePagination(onEachSide, firstPage);
+    function onPageSelected (event: Event) {
+      loadPage((event.target as HTMLSelectElement).selectedIndex + props.firstPage);
+    }
 
-defineExpose({
-  tablePagination,
-  $_css,
-  firstPage,
-  lastPage,
-  onEachSide,
-  pageText,
-  notEnoughPages,
-  windowSize,
-  windowStart,
-  loadPage,
-  isCurrentPage,
-  setPaginationData,
-  resetData
-});
+    emitter.on("vuetable:pagination-data", tablePagination => {
+      setPaginationData(tablePagination as any);
+    });
 
-function loadPage (page: string | number) {
-  emit("vuetable-pagination:change-page", page);
-}
-
-emitter.on("vuetable:pagination-data", tablePagination => {
-  setPaginationData(tablePagination as any);
+    return { emitter, tableCss, tablePagination, totalPage, lastPage, isOnFirstPage, isOnLastPage, notEnoughPages, windowSize, windowStart, isCurrentPage, setPaginationData, resetData, loadPage, onPageSelected };
+  }
 });
 </script>
 

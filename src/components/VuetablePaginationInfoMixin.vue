@@ -51,7 +51,7 @@ export default defineComponent({
   },
   methods: {
     mergeCss () {
-      this.customCss = {...CssSemanticUI.paginationInfo, ...this.css};
+      this.customCss = { ...CssSemanticUI.paginationInfo, ...this.css };
     },
     setPaginationData (tablePagination: TablePagination) {
       this.tablePagination = tablePagination;

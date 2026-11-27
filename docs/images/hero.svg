@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="350" viewBox="0 0 1200 350" role="img" aria-labelledby="title description">
+  <title id="title">Vuetable Next</title>
+  <desc id="description">One familiar table API for Vue 2.6, Vue 2.7 and Vue 3.</desc>
+  <defs>
+    <linearGradient id="background" x2="1" y2="1">
+      <stop stop-color="#101f2b"/>
+      <stop offset="1" stop-color="#163c36"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="350" rx="24" fill="url(#background)"/>
+  <circle cx="1150" cy="30" r="210" fill="#41b883" opacity=".08"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="52" y="66" fill="#80e2b5" font-size="14" font-weight="700" letter-spacing="3">A FAMILIAR API. A NEW GENERATION.</text>
+    <text x="48" y="139" fill="#ffffff" font-size="62" font-weight="700">Vuetable Next</text>
+    <text x="52" y="183" fill="#c2d8d1" font-size="22">Your tables, across Vue generations.</text>
+    <g fill="#213f3b" stroke="#4e796b">
+      <rect x="52" y="224" width="110" height="40" rx="20"/>
+      <rect x="174" y="224" width="110" height="40" rx="20"/>
+      <rect x="296" y="224" width="100" height="40" rx="20"/>
+    </g>
+    <g fill="#d8f7e8" font-size="16" text-anchor="middle">
+      <text x="107" y="250">Vue 2.6</text>
+      <text x="229" y="250">Vue 2.7</text>
+      <text x="346" y="250">Vue 3</text>
+    </g>
+    <text x="52" y="307" fill="#a5c3b7" font-size="15">vuetable-2 API · automatic build selection · TypeScript</text>
+    <rect x="708" y="61" width="438" height="232" rx="16" fill="#f7fbf9"/>
+    <rect x="708" y="61" width="438" height="48" rx="16" fill="#e0eee7"/>
+    <rect x="708" y="93" width="438" height="16" fill="#e0eee7"/>
+    <g fill="#53685f" font-size="13" font-weight="700">
+      <text x="741" y="91">SELECT</text><text x="832" y="91">COMPONENT</text><text x="1032" y="91">RUNTIME</text>
+    </g>
+    <g stroke="#e3ebe6"><path d="M730 168h394M730 228h394"/></g>
+    <g font-size="15" fill="#244639">
+      <text x="832" y="146">Vuetable</text><text x="1032" y="146">Vue 2.6</text>
+      <text x="832" y="206">Vuetable</text><text x="1032" y="206">Vue 2.7</text>
+      <text x="832" y="266">Vuetable</text><text x="1032" y="266">Vue 3</text>
+    </g>
+    <g fill="#41b883"><rect x="744" y="130" width="18" height="18" rx="4"/><rect x="744" y="190" width="18" height="18" rx="4"/><rect x="744" y="250" width="18" height="18" rx="4"/></g>
+    <g fill="none" stroke="#fff" stroke-width="2"><path d="m748 139 3 3 7-7m-10 64 3 3 7-7m-10 64 3 3 7-7"/></g>
+  </g>
+</svg>

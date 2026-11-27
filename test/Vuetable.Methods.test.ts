@@ -1,19 +1,19 @@
 import { shallowMount } from "@vue/test-utils";
 import Vuetable from "../src/components/Vuetable.vue";
 import { createApp, nextTick, defineComponent } from "vue";
-import {TaskContext} from "vitest";
+import type { TaskContext } from "vitest";
 
 describe("Vuetable - Methods", () => {
   beforeAll(() => {
     // @ts-ignore
-    global.console.warn = vitest.fn((msg: string) => msg);
+    global.console.error = vitest.fn((msg: string) => msg);
   });
 
   afterAll( () => {
     // @ts-ignore
-    global.console.warn.mockReset();
+    global.console.error.mockReset();
     // @ts-ignore
-    global.console.warn.mockRestore();
+    global.console.error.mockRestore();
   });
 
   const shallowVuetable = (fields: any[]) => shallowMount(Vuetable, {
@@ -51,7 +51,7 @@ describe("Vuetable - Methods", () => {
       propsData: {
         apiMode: false,
         fields: ["code"],
-        data: [{ code: "AAA"}],
+        data: [{ code: "AAA" }],
         trackBy
       }
     });
@@ -60,7 +60,7 @@ describe("Vuetable - Methods", () => {
       const wrapper = mountVuetable();
 
       expect(wrapper.vm.checkIfRowIdentifierExists()).toBe(false);
-      expect(console.warn).toHaveBeenCalledTimes(1);
+      expect(console.error).toHaveBeenCalledTimes(1);
     });
 
     it("returns true when row identifier is valid", (context: TaskContext) => new Promise(done => {
@@ -78,8 +78,8 @@ describe("Vuetable - Methods", () => {
   });
 
   describe("setData", () => {
-    const data = [{code: "AAA"}];
-    const pagination = {"total": 0};
+    const data = [{ code: "AAA" }];
+    const pagination = { "total": 0 };
 
     it("emits loading and loaded events when argument is Array", () => {
       const wrapper = shallowVuetable(["code"]);

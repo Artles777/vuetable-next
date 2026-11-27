@@ -3,7 +3,7 @@
   </Vueteble>
 </template>
 
-<script>
+<script lang="ts">
 import Vueteble from "../../src/index.js";
 
 export default {

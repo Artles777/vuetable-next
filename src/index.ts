@@ -1,5 +1,5 @@
 import type { App } from "vue-demi";
-import Vuetable from "./components/Vuetable.vue";
+import VuetableComponent from "./components/Vuetable.vue";
 import VuetableColGutter from "./components/VuetableColGutter.vue";
 import VuetableFieldCheckbox from "./components/VuetableFieldCheckbox.vue";
 import VuetableFieldHandle from "./components/VuetableFieldHandle.vue";
@@ -12,12 +12,16 @@ import VuetableFieldMixin from "./components/VuetableFieldMixin.vue";
 import VuetableFieldCheckboxMixin from "./components/VuetableFieldCheckboxMixin.vue";
 import VuetablePaginationInfoMixin from "./components/VuetablePaginationInfoMixin.vue";
 import VuetablePaginationMixin from "./components/VuetablePaginationMixin.vue";
-import Promise from "promise-polyfill";
+import { useVuetableField } from "./components/useVuetableField";
+import { useVuetableFieldCheckbox } from "./components/useVuetableFieldCheckbox";
+import { useVuetablePagination } from "./components/useVuetablePagination";
+import { useVuetablePaginationInfo } from "./components/useVuetablePaginationInfo";
+import PromisePolyfill from "promise-polyfill";
 
-// @ts-ignore
-const rootVariable = (typeof self === "object" && self.self === self && self) || (typeof global === "object" && global) || this;
-if (!rootVariable!.Promise) {
-  rootVariable!.Promise = Promise;
+const runtimeGlobal = typeof globalThis === "object" ? globalThis
+  : typeof self === "object" ? self : undefined;
+if (runtimeGlobal && !runtimeGlobal.Promise) {
+  runtimeGlobal.Promise = PromisePolyfill as unknown as PromiseConstructor;
 }
 
 function install (Vue: App) {
@@ -32,7 +36,7 @@ function install (Vue: App) {
   Vue.component("vuetable-row-header", VuetableRowHeader);
 }
 
-Vuetable.install = install;
+const Vuetable: typeof VuetableComponent & { install: typeof install } = Object.assign(VuetableComponent, { install });
 
 export {
   Vuetable,
@@ -41,6 +45,10 @@ export {
   VuetableFieldCheckboxMixin,
   VuetablePaginationInfoMixin,
   VuetablePaginationMixin,
+  useVuetableField,
+  useVuetableFieldCheckbox,
+  useVuetablePagination,
+  useVuetablePaginationInfo,
   // Components
   VuetableColGutter,
   VuetableFieldCheckbox,
@@ -55,3 +63,8 @@ export {
 };
 
 export default Vuetable;
+
+export type { VuetableFieldContext, VuetableFieldDefinition, VuetableFieldProps, VuetableFieldResult, VuetableFieldRow } from "./components/useVuetableField";
+export type { VuetableFieldCheckboxContext, VuetableFieldCheckboxProps, VuetableFieldCheckboxResult } from "./components/useVuetableFieldCheckbox";
+export type { VuetablePaginationOptions, VuetablePaginationResult } from "./components/useVuetablePagination";
+export type { VuetablePaginationInfoOptions, VuetablePaginationInfoResult } from "./components/useVuetablePaginationInfo";

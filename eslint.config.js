@@ -118,5 +118,14 @@ export default [
       "object-curly-spacing": ["error", "always"],
       "@typescript-eslint/no-non-null-asserted-optional-chain": "warn"
     }
+  },
+  {
+    files: ["scripts/**/*.mjs"],
+    languageOptions: { globals: globals.node }
+  },
+  {
+    files: ["test/consumers/**/*.cjs"],
+    languageOptions: { sourceType: "commonjs", globals: { ...globals.node, ...globals.browser } },
+    rules: { "@typescript-eslint/no-var-requires": "off" }
   }
 ];

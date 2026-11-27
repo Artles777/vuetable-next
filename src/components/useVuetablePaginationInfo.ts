@@ -1,25 +1,61 @@
-import type { ComputedGetter, Ref } from "vue-demi";
-import { computed, ref } from "vue-demi";
+import type { ComputedRef, Ref } from "vue-demi";
+import { computed, isRef, ref } from "vue-demi";
+import type { MaybeRefOrGetter } from "../helpers/toValue.ts";
 import { toValue } from "../helpers/toValue.ts";
+import CssSemanticUI from "./VuetableCssSemanticUI";
 
-interface TablePagination {
-  last_page: number
-  current_page: number
+export interface TablePagination {
+  last_page?: number
+  current_page?: number
   from: number
   to: number
   total: number
 }
 
-export function useVuetablePaginationInfo (noDataTemplate: Ref<string> | ComputedGetter<string>, infoTemplate: Ref<string> | ComputedGetter<string>) {
+export interface VuetablePaginationInfoOptions {
+  noDataTemplate?: MaybeRefOrGetter<string>
+  infoTemplate?: MaybeRefOrGetter<string>
+  css?: MaybeRefOrGetter<Record<string, any>>
+}
+
+export interface VuetablePaginationInfoResult {
+  tablePagination: Ref<TablePagination | null>
+  customCss: Ref<Record<string, any>>
+  paginationInfo: ComputedRef<string>
+  setPaginationData: (value: TablePagination | null) => void
+  resetData: () => void
+  isCurrentPage: (page: number) => boolean
+  mergeCss: () => void
+}
+
+export function useVuetablePaginationInfo (options?: VuetablePaginationInfoOptions): VuetablePaginationInfoResult;
+export function useVuetablePaginationInfo (noDataTemplate?: MaybeRefOrGetter<string>, infoTemplate?: MaybeRefOrGetter<string>): VuetablePaginationInfoResult;
+export function useVuetablePaginationInfo (
+  noDataTemplateOrOptions?: MaybeRefOrGetter<string> | VuetablePaginationInfoOptions,
+  infoTemplateSource?: MaybeRefOrGetter<string>
+): VuetablePaginationInfoResult {
+  const options: VuetablePaginationInfoOptions = noDataTemplateOrOptions === undefined
+    || isRef(noDataTemplateOrOptions)
+    || typeof noDataTemplateOrOptions === "function"
+    || typeof noDataTemplateOrOptions === "string"
+    ? { noDataTemplate: noDataTemplateOrOptions, infoTemplate: infoTemplateSource }
+    : noDataTemplateOrOptions;
+  const noDataTemplate = () => toValue(options.noDataTemplate === undefined ? "No relevant data" : options.noDataTemplate);
+  const infoTemplate = () => toValue(options.infoTemplate === undefined ? "Displaying {from} to {to} of {total} items" : options.infoTemplate);
   const tablePagination = ref<TablePagination | null>(null);
+  const customCss = ref<Record<string, any>>({});
 
   const isNoData = computed(() => tablePagination.value == null || tablePagination.value.total == 0);
   const paginationInfo = computed(() => isNoData.value ? toValue(noDataTemplate) : toValue(infoTemplate)
     .replace("{from}", `${ tablePagination.value!.from || 0 }`)
     .replace("{to}", `${ tablePagination.value!.to || 0 }`)
     .replace("{total}", `${ tablePagination.value!.total || 0 }`));
-    
-  function setPaginationData (value: TablePagination) {
+
+  function mergeCss () {
+    customCss.value = { ...CssSemanticUI.paginationInfo, ...toValue(options.css === undefined ? {} : options.css) };
+  }
+
+  function setPaginationData (value: TablePagination | null) {
     tablePagination.value = value;
   }
 
@@ -31,11 +67,15 @@ export function useVuetablePaginationInfo (noDataTemplate: Ref<string> | Compute
     return page === tablePagination.value?.current_page;
   }
 
+  mergeCss();
+
   return {
     tablePagination,
+    customCss,
     paginationInfo,
     setPaginationData,
     resetData,
-    isCurrentPage
+    isCurrentPage,
+    mergeCss
   };
 }
