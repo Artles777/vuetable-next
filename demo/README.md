@@ -12,6 +12,7 @@ before their browser bundles are served:
 - `/vue-2.6/`
 - `/vue-2.7/`
 - `/vue-3/` (also the root redirect)
+- `/vue-3/factory/` (interactive Vue 3 factory playground)
 
 Select another port with `npm run demo -- --port 8001` or `PORT=8001 npm run demo`.
 An occupied or invalid port fails without starting a build, selecting another
@@ -23,14 +24,42 @@ APIs. The state panel reports actual rows, selection, custom-event counts and
 runtime errors. The surrounding layout and green theme are showcase-owned CSS,
 not the library's default appearance.
 
+## Factory playground
+
+Follow **Factory playground** from the Vue 3 page. The factory is created once at
+module scope with the fixed `orders:` prefix and the additional `row-action`
+event. The same fresh installed package supplies all components and composables.
+
+- Sort Customer or Amount, change rows per page, and use Previous/Next. The
+  application sorts and slices 12 local records through the real `dataManager`
+  callback and the table’s pagination API.
+- Select one row or the entire visible page with the checkbox composable, then
+  clear selection. Open Details to inspect row information and parent/ref
+  compatibility; Send action emits the declared custom event with the row.
+- Run five parent updates. Two separate two-row tables receive fresh inline
+  listeners with stable data/fields/other props. Displayed deltas are measured
+  `rowClass` calls: zero for both the standard table and factory. Click a comparison row to
+  inspect the actual listener revision; repeating the run advances it again.
+- Inspect the bounded event list, public body ref status and runtime errors.
+  The layout is responsive; wide order columns scroll inside their card.
+
+`demo/factory.html` and `test/consumers/factory-showcase.cjs` are build inputs,
+not standalone local-file pages. The existing minimal `factory.html` test fixture
+inside generated consumers remains separate and is not the interactive demo.
+
 Press Ctrl+C to stop. The runner cleans up only its own generated temporary root,
 including its archive, consumers and manifest. It does not publish or commit.
 The server is loopback-only and serves only each manifest consumer's `index.html`,
-`browser.js` and `browser.css`, never its installed dependencies or other files.
+`browser.js` and `browser.css`, plus the Vue 3 factory route’s explicitly mapped
+`factory-showcase.html`, `factory-showcase.js` and `factory-showcase.css`; never
+its installed dependencies or other files.
 
 Run `npm run test:demo` for focused Node built-in tests of manifest validation,
 port arguments, route allowlisting and the HTML fixture contract. These tests do
-not pack the library or start a long-running server.
+not pack the library or start a long-running server. The packed consumer verifier
+also runs the interactive factory DOM smoke test against the freshly generated
+Vue 3 browser bundle. Run that smoke test separately with
+`VUETABLE_FACTORY_CONSUMER=/path/to/fresh/vue-3-consumer npm run test:demo`.
 
 For manual use, `VUETABLE_DEMO_MANIFEST=/existing/temp/root/consumers.json node
 scripts/verify-consumers.mjs /path/to/archive.tgz` writes a manifest only when the

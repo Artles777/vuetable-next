@@ -50,6 +50,19 @@ for (const consumer of cases) {
     stdio: "inherit",
     timeout: 30000
   });
+  writeFileSync(join(directory, "factory.cjs"), readFileSync(join(root, "test/consumers/factory.cjs")));
+  writeFileSync(join(directory, "factory-runner.cjs"), [
+    'const { createRequire } = require("node:module");',
+    'const { join } = require("node:path");',
+    'const tooling = createRequire(join(process.argv[2], "package.json"));',
+    'const dom = new (tooling("jsdom").JSDOM)("<!doctype html><html><body></body></html>");',
+    'for (const name of ["window", "document", "navigator", "Node", "Element", "HTMLElement", "SVGElement", "Event", "MouseEvent"]) Object.defineProperty(global, name, { configurable: true, value: dom.window[name] });',
+    'const Vue = require("vue");',
+    'if (Vue.version.startsWith("2.6.")) Vue.use(require("@vue/composition-api").default);',
+    'const verify = require("./factory.cjs");',
+    'Promise.all([verify(Vue, require("vuetable-next")), import("vuetable-next").then(library => verify(Vue, library))]).then(result => console.log("PASS packed factory CJS + ESM", result)).catch(error => { console.error(error); process.exitCode = 1; });'
+  ].join("\n"));
+  execFileSync(process.execPath, ["factory-runner.cjs", root], { cwd: directory, stdio: "inherit", timeout: 30000 });
   writeFileSync(join(directory, "browser.cjs"), readFileSync(join(root, "test/consumers/browser.cjs")));
   writeFileSync(join(directory, "browser-state.cjs"), readFileSync(join(root, "test/consumers/browser-state.cjs")));
   execFileSync(process.execPath, ["browser-state.cjs", root], {
@@ -97,6 +110,31 @@ for (const consumer of cases) {
       __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: "false"
     }
   });
+  writeFileSync(join(directory, "factory-browser.cjs"), [
+    'const Vue = require("vue");',
+    'const library = require("vuetable-next");',
+    ...(consumer.composition ? ['Vue.use(require("@vue/composition-api").default);'] : []),
+    'require("./factory.cjs")(Vue, library).then(result => { window.factoryResult = result; document.getElementById("factory-result").textContent = JSON.stringify(result); }).catch(error => { window.factoryError = error.message; document.getElementById("factory-result").textContent = error.stack; });'
+  ].join("\n"));
+  await build({
+    entryPoints: [join(directory, "factory-browser.cjs")], outfile: join(directory, "factory-browser.js"),
+    bundle: true, platform: "browser", format: "iife",
+    define: { "process.env.NODE_ENV": '"development"', __VUE_OPTIONS_API__: "true", __VUE_PROD_DEVTOOLS__: "false", __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: "false" }
+  });
+  writeFileSync(join(directory, "factory.html"), '<!doctype html><html><body><pre id="factory-result">Running fresh packed factory checks…</pre><script src="factory-browser.js"></script></body></html>');
+  if (consumer.name === "vue-3") {
+    writeFileSync(join(directory, "factory-showcase.cjs"), readFileSync(join(root, "test/consumers/factory-showcase.cjs")));
+    await build({
+      entryPoints: [join(directory, "factory-showcase.cjs")], outfile: join(directory, "factory-showcase.js"),
+      bundle: true, platform: "browser", format: "iife",
+      define: { "process.env.NODE_ENV": '"development"', __VUE_OPTIONS_API__: "true", __VUE_PROD_DEVTOOLS__: "false", __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: "false" }
+    });
+    writeFileSync(join(directory, "factory-showcase.html"), readFileSync(join(root, "demo/factory.html"), "utf8").replaceAll("{{VUE_VERSION}}", consumer.version));
+    execFileSync(process.execPath, ["--test", join(root, "demo/verify-server.mjs")], {
+      cwd: root, stdio: "inherit", timeout: 30000,
+      env: { ...process.env, VUETABLE_FACTORY_CONSUMER: directory }
+    });
+  }
   if (consumer.name === "vue-2.6" && process.env.VUETABLE_WEBPACK_ROOT) {
     const { createRequire } = await import("node:module");
     const applicationRequire = createRequire(join(resolve(process.env.VUETABLE_WEBPACK_ROOT), "package.json"));
@@ -120,6 +158,7 @@ for (const consumer of cases) {
   writeFileSync(join(directory, "index.html"), showcase
     .replaceAll("{{VUE_VERSION}}", consumer.version)
     .replaceAll("{{RUNTIME_PATH}}", ".")
+    .replace("    </nav>", consumer.name === "vue-3" ? '      <a href="/vue-3/factory/">Factory playground</a>\n    </nav>' : "    </nav>")
     .replaceAll(`href="/${consumer.name}/"`, `href="/${consumer.name}/" aria-current="page"`));
   consumers.push({ name: consumer.name, version: consumer.version, directory });
   console.log(`PASS ${consumer.name}: ${directory}`);

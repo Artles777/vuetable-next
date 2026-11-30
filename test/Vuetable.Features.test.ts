@@ -52,6 +52,7 @@ describe("Vuetable - Features", () => {
     it('can display data array from "data" prop', context => new Promise(done => {
       const app = createApp({});
       const wrapper = shallowMount(Vuetable, {
+        global: { stubs: { RenderBoundary: false, SlotOutlet: false } },
         propsData: {
           apiMode: false,
           fields: ["code"],
@@ -71,6 +72,7 @@ describe("Vuetable - Features", () => {
     it('can display data in an object from "data" prop', context => new Promise(done => {
       const app = createApp({});
       const wrapper = shallowMount(Vuetable, {
+        global: { stubs: { RenderBoundary: false, SlotOutlet: false } },
         propsData: {
           apiMode: false,
           fields: ["code"],

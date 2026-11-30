@@ -43,7 +43,7 @@ for (const target of ["vue2", "vue3"]) {
   assert.match(bundle, /require\(["']axios["']\)/, `${target} must externalize Axios`);
   assert.match(bundle, /VuetableFieldMixin/);
   assert.match(bundle, /VuetablePaginationMixin/);
-  for (const name of ["useVuetableField", "useVuetableFieldCheckbox", "useVuetablePagination", "useVuetablePaginationInfo"]) {
+  for (const name of ["useVuetableField", "useVuetableFieldCheckbox", "useVuetablePagination", "useVuetablePaginationInfo", "createVuetable"]) {
     assert.ok(bundle.includes(name), `${target} must export ${name}`);
   }
 }

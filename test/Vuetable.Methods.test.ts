@@ -301,6 +301,42 @@ describe("Vuetable - Methods", () => {
     });
   });
 
+  describe("T4-VUETABLE-003 makePagination", () => {
+    it("uses explicit page size and page consistently despite conflicting props and state", () => {
+      const wrapper = shallowMount(Vuetable, { props: { fields: [], loadOnStart: false, perPage: 10, initialPage: 7 } });
+      wrapper.vm.currentPage = 6;
+      expect(wrapper.vm.makePagination(100, 25, 2)).toEqual({
+        total: 100, per_page: 25, current_page: 2, last_page: 4,
+        next_page_url: "", prev_page_url: "", from: 26, to: 50
+      });
+      expect(wrapper.vm.currentPage).toBe(6);
+      expect(wrapper.vm.perPage).toBe(10);
+      wrapper.unmount();
+    });
+
+    it("caps a partial final page using the resolved explicit arguments", () => {
+      const wrapper = shallowVuetable([]);
+      expect(wrapper.vm.makePagination(93, 25, 4)).toEqual({
+        total: 93, per_page: 25, current_page: 4, last_page: 4,
+        next_page_url: "", prev_page_url: "", from: 76, to: 93
+      });
+      wrapper.unmount();
+    });
+
+    it("preserves omitted and null defaults, empty totals and zero-based page conventions", () => {
+      const wrapper = shallowMount(Vuetable, { props: { fields: [], loadOnStart: false, perPage: 20, initialPage: 3 } });
+      expect(wrapper.vm.makePagination()).toEqual({
+        total: 0, per_page: 20, current_page: 3, last_page: 0,
+        next_page_url: "", prev_page_url: "", from: 41, to: 0
+      });
+      expect(wrapper.vm.makePagination(null, null, null)).toEqual(wrapper.vm.makePagination());
+      expect(wrapper.vm.makePagination(93)).toMatchObject({ per_page: 20, current_page: 3, last_page: 5, from: 41, to: 60 });
+      expect(wrapper.vm.makePagination(93, null, 4)).toMatchObject({ per_page: 20, current_page: 4, last_page: 5, from: 61, to: 80 });
+      expect(wrapper.vm.makePagination(0, 25, 0)).toMatchObject({ per_page: 25, current_page: 0, last_page: 0, from: -24, to: 0 });
+      wrapper.unmount();
+    });
+  });
+
   describe("getObjectValue", () => {
     const obj = {
       code: "aaa",

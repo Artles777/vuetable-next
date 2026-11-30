@@ -1,5 +1,5 @@
 <template>
-  <div :class="tableCss.tableWrapper">
+  <div v-bind="getRootAttrs()" :class="tableCss.tableWrapper">
     <div
       v-if="isFixedHeader"
       class="vuetable-head-wrapper">
@@ -23,130 +23,130 @@
       </table>
     </div>
 
-    <div
-      ref="bodyWrapper"
-      :class="{'fixed-header' : isFixedHeader}"
-      :style="{ height: tableHeight }"
-      class="vuetable-body-wrapper">
-      <table :class="['vuetable', isFixedHeader ? 'fixed-header' : '', tableCss.tableClass, tableCss.tableBodyClass]">
-        <vuetable-col-group>
-        </vuetable-col-group>
-        <thead v-if="!isFixedHeader">
-          <slot
-            :fields="tableFields"
-            name="tableHeader">
-            <component
-              :is="header"
-              :key="headerIndex"
-              v-for="(header, headerIndex) in headerRows"
-              :index="headerIndex"
-              :vuetable="tableContext"
-              @vuetable:header-event="onHeaderEvent">
-            </component>
-          </slot>
-        </thead>
-        <tfoot>
-          <slot
-            :fields="tableFields"
-            name="tableFooter">
-          </slot>
-        </tfoot>
-        <tbody
-          v-cloak
-          class="vuetable-body">
-          <template :key="itemIndex" v-for="(item, itemIndex) in tableData">
-            <tr
-              :item-index="itemIndex"
-              :class="onRowClass(item, itemIndex)"
-              @click="onRowClicked(item, itemIndex, $event)"
-              @dblclick="onRowDoubleClicked(item, itemIndex, $event)"
-              @mouseover="onMouseOver(item, itemIndex, $event)">
-              <template v-for="(field, fieldIndex) in tableFields">
-                <template v-if="field.visible">
-                  <template v-if="isFieldComponent(field.name)">
-                    <component
-                      :is="field.name"
-                      :key="fieldIndex"
-                      :row-data="item"
-                      :row-index="itemIndex"
-                      :row-field="field"
-                      :vuetable="tableContext"
-                      :class="bodyClass('vuetable-component', field)"
-                      :style="{ width: field.width || undefined }"
-                      @vuetable:field-event="onFieldEvent">
-                    </component>
-                  </template>
-                  <template v-else-if="isFieldSlot(field.name)">
-                    <td
-                      :key="fieldIndex"
-                      :class="bodyClass('vuetable-slot', field)"
-                      :style="{ width: field.width || undefined }">
-                      <slot
-                        :name="field.name"
+    <render-boundary :revision="bodyRevision">
+      <div
+        ref="bodyWrapper"
+        :class="{'fixed-header' : isFixedHeader}"
+        :style="{ height: tableHeight }"
+        class="vuetable-body-wrapper">
+        <table :class="['vuetable', isFixedHeader ? 'fixed-header' : '', tableCss.tableClass, tableCss.tableBodyClass]">
+          <vuetable-col-group>
+          </vuetable-col-group>
+          <thead v-if="!isFixedHeader">
+            <slot-outlet
+              :content="getSlot('tableHeader')"
+              :scope="{ fields: tableFields }">
+              <component
+                :is="header"
+                :key="headerIndex"
+                v-for="(header, headerIndex) in headerRows"
+                :index="headerIndex"
+                :vuetable="tableContext"
+                @vuetable:header-event="onHeaderEvent">
+              </component>
+            </slot-outlet>
+          </thead>
+          <tfoot>
+            <slot-outlet
+              :content="getSlot('tableFooter')"
+              :scope="{ fields: tableFields }">
+            </slot-outlet>
+          </tfoot>
+          <tbody
+            v-cloak
+            class="vuetable-body">
+            <template :key="itemIndex" v-for="(item, itemIndex) in tableData">
+              <tr
+                :item-index="itemIndex"
+                :class="onRowClass(item, itemIndex)"
+                @click="onRowClicked(item, itemIndex, $event)"
+                @dblclick="onRowDoubleClicked(item, itemIndex, $event)"
+                @mouseover="onMouseOver(item, itemIndex, $event)">
+                <template v-for="(field, fieldIndex) in tableFields">
+                  <template v-if="field.visible">
+                    <template v-if="isFieldComponent(field.name)">
+                      <component
+                        :is="field.name"
+                        :key="fieldIndex"
                         :row-data="item"
                         :row-index="itemIndex"
-                        :row-field="field">
-                      </slot>
-                    </td>
-                  </template>
-                  <template v-else>
-                    <td
-                      :key="fieldIndex"
-                      :class="bodyClass('vuetable-td-'+field.name, field)"
-                      :style="{ width: field.width || undefined }"
-                      v-html="renderNormalField(field, item)"
-                      @click="onCellClicked(item, itemIndex, field, $event)"
-                      @dblclick="onCellDoubleClicked(item, itemIndex, field, $event)"
-                      @contextmenu="onCellRightClicked(item, itemIndex, field, $event)">
-                    </td>
+                        :row-field="field"
+                        :vuetable="tableContext"
+                        :class="bodyClass('vuetable-component', field)"
+                        :style="{ width: field.width || undefined }"
+                        @vuetable:field-event="onFieldEvent">
+                      </component>
+                    </template>
+                    <template v-else-if="isFieldSlot(field.name)">
+                      <td
+                        :key="fieldIndex"
+                        :class="bodyClass('vuetable-slot', field)"
+                        :style="{ width: field.width || undefined }">
+                        <slot-outlet
+                          :content="getSlot(field.name)"
+                          :scope="{ rowData: item, rowIndex: itemIndex, rowField: field }">
+                        </slot-outlet>
+                      </td>
+                    </template>
+                    <template v-else>
+                      <td
+                        :key="fieldIndex"
+                        :class="bodyClass('vuetable-td-'+field.name, field)"
+                        :style="{ width: field.width || undefined }"
+                        v-html="renderNormalField(field, item)"
+                        @click="onCellClicked(item, itemIndex, field, $event)"
+                        @dblclick="onCellDoubleClicked(item, itemIndex, field, $event)"
+                        @contextmenu="onCellRightClicked(item, itemIndex, field, $event)">
+                      </td>
+                    </template>
                   </template>
                 </template>
+              </tr>
+              <template v-if="useDetailRow">
+                <transition
+                  :key="itemIndex"
+                  :name="detailRowTransition">
+                  <tr
+                    v-if="isVisibleDetailRow(item[trackBy])"
+                    :class="onDetailRowClass(item, itemIndex)"
+                    @click="onDetailRowClick(item, itemIndex, $event)">
+                    <td :colspan="countVisibleFields">
+                      <vuetable-detail-host
+                        :detail-component="detailRowComponent"
+                        :row-data="item"
+                        :row-index="itemIndex"
+                        :options="detailRowOptions">
+                      </vuetable-detail-host>
+                    </td>
+                  </tr>
+                </transition>
               </template>
-            </tr>
-            <template v-if="useDetailRow">
-              <transition
-                :key="itemIndex"
-                :name="detailRowTransition">
-                <tr
-                  v-if="isVisibleDetailRow(item[trackBy])"
-                  :class="onDetailRowClass(item, itemIndex)"
-                  @click="onDetailRowClick(item, itemIndex, $event)">
-                  <td :colspan="countVisibleFields">
-                    <vuetable-detail-host
-                      :detail-component="detailRowComponent"
-                      :row-data="item"
-                      :row-index="itemIndex"
-                      :options="detailRowOptions">
-                    </vuetable-detail-host>
-                  </td>
-                </tr>
-              </transition>
             </template>
-          </template>
-          <template v-if="displayEmptyDataRow">
-            <tr>
-              <td
-                :colspan="countVisibleFields"
-                class="vuetable-empty-result"
-                v-html="noDataTemplate">
-              </td>
-            </tr>
-          </template>
-          <template v-if="lessThanMinRows">
-            <tr
-              :key="i"
-              v-for="i in blankRows"
-              class="blank-row">
-              <template v-for="(field, fieldIndex) in tableFields">
-                <td v-if="field.visible" :key="fieldIndex">
-              &nbsp;
+            <template v-if="displayEmptyDataRow">
+              <tr>
+                <td
+                  :colspan="countVisibleFields"
+                  class="vuetable-empty-result"
+                  v-html="noDataTemplate">
                 </td>
-              </template>
-            </tr>
-          </template>
-        </tbody>
-      </table>
-    </div>
+              </tr>
+            </template>
+            <template v-if="lessThanMinRows">
+              <tr
+                :key="i"
+                v-for="i in blankRows"
+                class="blank-row">
+                <template v-for="(field, fieldIndex) in tableFields">
+                  <td v-if="field.visible" :key="fieldIndex">
+                &nbsp;
+                  </td>
+                </template>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </render-boundary>
   </div>
 </template>
 
@@ -160,18 +160,25 @@ import VuetableDetailHost from "./VuetableDetailHost.vue";
 import VuetableFieldCheckbox from "./VuetableFieldCheckbox.vue";
 import VuetableFieldHandle from "./VuetableFieldHandle.vue";
 import VuetableFieldSequence from "./VuetableFieldSequence.vue";
+import { RenderBoundary, SlotOutlet } from "./VuetableRenderBoundary";
 import CssSemanticUI from "./VuetableCssSemanticUI";
 import {
   ref,
+  shallowRef,
+  triggerRef,
   reactive,
+  isReadonly,
+  isVue2,
   markRaw,
   toRaw,
   computed,
   getCurrentInstance,
   nextTick,
   onMounted,
+  onBeforeUpdate,
   onBeforeUnmount,
   watch,
+  set,
   provide,
   toRefs
 } from "vue-demi";
@@ -221,6 +228,7 @@ interface Props {
   transform?: ((response: AxiosResponse) => any) | null
   sortParams?: ((sortOrder: SortOrder[]) => string) | null
   fieldPrefix?: string
+  eventPrefix?: string
 }
 
 export interface Field {
@@ -249,7 +257,10 @@ interface Pagination {
 export default defineComponent({
 
   name: "Vuetable",
+  inheritAttrs: isVue2,
   components: {
+    RenderBoundary,
+    SlotOutlet,
     VuetableRowHeader,
     VuetableColGroup,
     VuetableDetailHost,
@@ -279,7 +290,7 @@ export default defineComponent({
     perPage: { type: Number, required: false, default: 10 },
     initialPage: { type: Number, required: false, default: 1 },
     firstPage: { type: Number, required: false, default: 1 },
-    sortOrder: { type: Array as PropType<Props["sortOrder"]>, required: false, default: () => ([]) },
+    sortOrder: { type: Array as PropType<Props["sortOrder"]>, required: false, default: () => ref<SortOrder[]>([]).value },
     multiSort: { type: Boolean, required: false, default: false },
     tableHeight: { type: String, required: false, default: null },
     multiSortKey: { type: String as PropType<Props["multiSortKey"]>, required: false, default: "alt" },
@@ -297,19 +308,34 @@ export default defineComponent({
     headerRows: { type: Array as PropType<Props["headerRows"]>, required: false, default: () => (["VuetableRowHeader"]) },
     transform: { type: Function as PropType<Props["transform"]>, required: false, default: null },
     sortParams: { type: Function as PropType<Props["sortParams"]>, required: false, default: null },
-    fieldPrefix: { type: String, required: false, default: "vuetable-field-" }
+    fieldPrefix: { type: String, required: false, default: "vuetable-field-" },
+    eventPrefix: { type: String, required: false, default: "vuetable:" }
   },
-  emits: ["vuetable:load-error", "vuetable:load-success", "vuetable:loaded", "vuetable:loading", "vuetable:scrollbar-visible", "vuetable:pagination-data", "vuetable:row-clicked", "vuetable:row-dblclicked", "vuetable:detail-row-clicked", "vuetable:cell-clicked", "vuetable:cell-dblclicked", "vuetable:cell-rightclicked", "vuetable:row-mouseover", "vuetable:field-event", "vuetable:header-event", "vuetable:checkbox-toggled", "vuetable:checkbox-toggled-all", "vuetable:checkbox-toggled-custom", "vuetable:data-reset", "vuetable:initialized"],
   computed: {
     $_css () {
       return this.tableCss;
     }
   },
-  setup (props, { emit, slots }) {
+  setup (props, { emit, slots, attrs }) {
 
     const app = getCurrentInstance();
 
     const bodyWrapper = ref();
+    const bodyRevision = ref(0);
+    let previousRenderInputs: Record<string, unknown> = { ...props, ...attrs };
+    let hadSlots = Object.keys(slots).length > 0;
+
+    onBeforeUpdate(() => {
+      if (isVue2) return;
+      const inputs: Record<string, unknown> = { ...props, ...attrs };
+      const names = Object.keys(inputs);
+      const unchanged = names.length === Object.keys(previousRenderInputs).length &&
+        names.every(name => inputs[name] === previousRenderInputs[name]);
+      const hasSlots = Object.keys(slots).length > 0;
+      if (unchanged || hadSlots || hasSlots) bodyRevision.value++;
+      hadSlots = hasSlots;
+      previousRenderInputs = inputs;
+    });
     const vuetable = computed(() => app?.proxy);
     const tableFields = ref<Field[]>([]);
     const tableData = ref<any[] | null>(null);
@@ -320,7 +346,8 @@ export default defineComponent({
     const lastScrollPosition = ref(0);
     const scrollBarWidth = ref("17px");
     const scrollVisible = ref(false);
-    const order = ref<SortOrder[]>(props.sortOrder.map(item => ({ ...item })));
+    const initialSortOrder = selectSortOrder(props.sortOrder);
+    const order = isVue2 ? ref<SortOrder[]>(initialSortOrder) : shallowRef<SortOrder[]>(initialSortOrder);
     const optionsHttp = ref<Record<string, unknown>>(props.httpOptions);
     const instanceFetch = ref<Promise<AxiosResponse>>();
 
@@ -345,7 +372,7 @@ export default defineComponent({
     normalizeSortOrder();
 
     nextTick( () => {
-      emit("vuetable:initialized", tableFields.value);
+      fireEvent("initialized", tableFields.value);
     });
 
     onMounted(() => {
@@ -532,11 +559,11 @@ export default defineComponent({
     function setData (data: any | null) {
       if (data === null || typeof(data) === "undefined") return;
 
-      emit("vuetable:loading");
+      fireEvent("loading");
 
       if (Array.isArray(data)) {
         tableData.value = data;
-        emit("vuetable:loaded");
+        fireEvent("loaded");
         return;
       }
 
@@ -546,8 +573,8 @@ export default defineComponent({
       nextTick( () => {
         checkIfRowIdentifierExists();
         updateHeader();
-        emit("vuetable:pagination-data", tablePagination.value);
-        emit("vuetable:loaded");
+        fireEvent("pagination-data", tablePagination.value);
+        fireEvent("loaded");
       });
     }
 
@@ -590,7 +617,11 @@ export default defineComponent({
     }
 
     function isFieldSlot (fieldName: any | DefineComponent) {
-      return typeof slots[fieldName] !== "undefined";
+      return typeof getSlot(fieldName) !== "undefined";
+    }
+
+    function getSlot (name: string) {
+      return isVue2 ? (app?.proxy as any)?.$scopedSlots?.[name] : slots[name];
     }
 
     function titleCase (str: string) {
@@ -607,7 +638,7 @@ export default defineComponent({
         return;
       }
 
-      emit("vuetable:loading");
+      fireEvent("loading");
 
       optionsHttp.value["params"] = getAppendParams(getAllQueryParams());
 
@@ -635,7 +666,7 @@ export default defineComponent({
     }
 
     function loadSuccess (response: AxiosResponse) {
-      emit("vuetable:load-success", response);
+      fireEvent("load-success", response);
 
       const body = props.transform ? props.transform(response!.data) : response!.data;
 
@@ -652,8 +683,8 @@ export default defineComponent({
       nextTick( () => {
         checkIfRowIdentifierExists();
         updateHeader();
-        emit("vuetable:pagination-data", tablePagination.value);
-        emit("vuetable:loaded");
+        fireEvent("pagination-data", tablePagination.value);
+        fireEvent("loaded");
       });
     }
 
@@ -673,15 +704,15 @@ export default defineComponent({
         const elem = bodyWrapper.value;
         if (elem != null) {
           scrollVisible.value = (elem.scrollHeight > elem.clientHeight);
-          emit("vuetable:scrollbar-visible", scrollVisible.value);
+          fireEvent("scrollbar-visible", scrollVisible.value);
         }
       });
     }
 
     function loadFailed (response?: AxiosResponse) {
       console.error("load-error", response);
-      emit("vuetable:load-error", response);
-      emit("vuetable:loaded");
+      fireEvent("load-error", response);
+      fireEvent("loaded");
     }
 
     function getAllQueryParams () {
@@ -763,20 +794,27 @@ export default defineComponent({
       }
     }
 
+    function notifySortOrderChanged () {
+      if (!isVue2) triggerRef(order);
+    }
+
     function addSortColumn (field: Field, direction?: "asc" | "desc") {
       order.value.push({
         field: field.name as string,
         sortField: field.sortField!,
         direction: direction || "asc"
       });
+      notifySortOrderChanged();
     }
 
     function removeSortColumn (index: number) {
       order.value.splice(index, 1);
+      notifySortOrderChanged();
     }
 
     function setSortColumnDirection (index: number, direction: "asc" | "desc") {
       order.value[index].direction = direction;
+      notifySortOrderChanged();
     }
 
     function multiColumnSort (field: Field) {
@@ -812,10 +850,11 @@ export default defineComponent({
       }
       order.value[0].field = field.name as string;
       order.value[0].sortField = field.sortField!;
+      notifySortOrderChanged();
     }
 
     function clearSortOrder () {
-      order.value = [];
+      order.value = ref<SortOrder[]>([]).value;
     }
 
     function hasFormatter (item: Field) {
@@ -943,9 +982,9 @@ export default defineComponent({
 
       return {
         "total": total,
-        "per_page": props.perPage,
-        "current_page": currentPage.value,
-        "last_page": Math.ceil(total / props.perPage) || 0,
+        "per_page": per_page,
+        "current_page": current_page,
+        "last_page": Math.ceil(total / per_page) || 0,
         "next_page_url": "",
         "prev_page_url": "",
         "from": (current_page -1) * per_page +1,
@@ -953,10 +992,23 @@ export default defineComponent({
       };
     }
 
+    function selectSortOrder (source: SortOrder[]) {
+      const isImmutable = (value: SortOrder[] | SortOrder) => isReadonly(value) || Object.isFrozen(toRaw(value));
+      return isImmutable(source) || source.some(isImmutable)
+        ? ref<SortOrder[]>(source.map(item => ({ ...item }))).value
+        : source;
+    }
+
     function normalizeSortOrder () {
+      let changed = false;
       order.value.forEach(item => {
-        item.sortField = item.sortField || item.field;
+        const sortField = item.sortField || item.field;
+        if (item.sortField !== sortField) {
+          set(item, "sortField", sortField);
+          changed = true;
+        }
       });
+      if (changed) notifySortOrderChanged();
     }
 
     function handleDataMode () {
@@ -1009,40 +1061,40 @@ export default defineComponent({
     }
 
     function onRowClicked (data: any, index: number, event: Event) {
-      emit("vuetable:row-clicked", { data, index, event });
+      fireEvent("row-clicked", { data, index, event });
       return true;
     }
 
     function onRowDoubleClicked (data: any, index: number, event: Event) {
-      emit("vuetable:row-dblclicked", { data, index, event });
+      fireEvent("row-dblclicked", { data, index, event });
     }
 
     function onDetailRowClick (data: any, index: number, event: Event) {
-      emit("vuetable:detail-row-clicked", { data, index, event });
+      fireEvent("detail-row-clicked", { data, index, event });
     }
 
     function onCellClicked (data: any, index: number, field: Field, event: Event) {
-      emit("vuetable:cell-clicked", { data, index, field, event });
+      fireEvent("cell-clicked", { data, index, field, event });
     }
 
     function onCellDoubleClicked (data: any, index: number, field: Field, event: Event) {
-      emit("vuetable:cell-dblclicked", { data, index, field, event });
+      fireEvent("cell-dblclicked", { data, index, field, event });
     }
 
     function onCellRightClicked (data: any, index: number, field: Field, event: Event) {
-      emit("vuetable:cell-rightclicked", { data, index, field, event });
+      fireEvent("cell-rightclicked", { data, index, field, event });
     }
 
     function onMouseOver (data: any, index: number, event: Event) {
-      emit("vuetable:row-mouseover", { data, index, event });
+      fireEvent("row-mouseover", { data, index, event });
     }
 
     function onFieldEvent (type: string, payload: any) {
-      emit("vuetable:field-event", type, payload, app?.proxy);
+      fireEvent("field-event", type, payload, app?.proxy);
     }
 
     function onHeaderEvent (type: string, payload: any) {
-      emit("vuetable:header-event", type, payload, app?.proxy);
+      fireEvent("header-event", type, payload, app?.proxy);
     }
 
     function onCheckboxToggled (isChecked: boolean, fieldName: string, dataItem: any) {
@@ -1058,7 +1110,7 @@ export default defineComponent({
         unselectId(key);
       }
 
-      emit("vuetable:checkbox-toggled", isChecked, fieldName);
+      fireEvent("checkbox-toggled", isChecked, fieldName);
     }
 
     function onCheckboxToggledAll (isChecked: boolean) {
@@ -1072,7 +1124,7 @@ export default defineComponent({
         });
       }
 
-      emit("vuetable:checkbox-toggled-all", isChecked);
+      fireEvent("checkbox-toggled-all", isChecked);
     }
 
     /*
@@ -1093,7 +1145,24 @@ export default defineComponent({
     }
 
     function fireEvent (name: string, ...args: any[]) {
-      return (emit as (event: string, ...payload: any[]) => void)(`vuetable:${name}`, ...args);
+      return emit(`${props.eventPrefix}${name}`, ...args);
+    }
+
+    function getRootAttrs () {
+      if (isVue2) return {};
+      const prefixes = [props.eventPrefix, `${props.eventPrefix}x`.replace(/-(\w)/g, (_, letter) => letter.toUpperCase()).slice(0, -1)]
+        .map(prefix => `on${prefix.charAt(0).toUpperCase()}${prefix.slice(1)}`);
+      const rootAttrs: Record<string, unknown> = {};
+      for (const name in attrs) {
+        if (!Object.prototype.hasOwnProperty.call(attrs, name)) continue;
+        if (/^on[^a-z]/.test(name)) {
+          const listener = name.replace(/(?:Once|Passive|Capture)+$/, "");
+          if (!name.startsWith("on:") && !/^on[A-Z][a-z0-9]*$/.test(listener) &&
+            (props.eventPrefix === "" || prefixes.some(prefix => listener.startsWith(prefix)))) continue;
+        }
+        rootAttrs[name] = attrs[name];
+      }
+      return rootAttrs;
     }
 
     function refresh () {
@@ -1104,12 +1173,13 @@ export default defineComponent({
     function resetData () {
       tableData.value = null;
       tablePagination.value = null;
-      emit("vuetable:data-reset");
+      fireEvent("data-reset");
     }
 
     watch(() => props.multiSort, value => {
       if (!value && order.value.length > 1) {
         order.value.splice(1);
+        notifySortOrderChanged();
         loadData();
       }
     });
@@ -1120,15 +1190,17 @@ export default defineComponent({
     watch(() => props.fields, normalizeFields, { immediate: true });
     watch(() => props.perPage, reload);
 
-    // No mutation props
-    watch(() => props.sortOrder, value => {
-      order.value = value.map(item => ({ ...item, sortField: item.sortField || item.field }));
-    }, { immediate: true });
+    watch(() => props.sortOrder, (source, previous) => {
+      if (source !== previous || order.value === source) {
+        order.value = selectSortOrder(source);
+      }
+      normalizeSortOrder();
+    }, { flush: "sync" });
     watch(() => props.httpOptions, value => {
       optionsHttp.value = value;
     }, { immediate: true });
 
-    return { tableContext, fireEvent, bodyWrapper, vuetable, tableFields, tableData, tablePagination, currentPage, selectedTo, visibleDetailRows, lastScrollPosition, scrollBarWidth, scrollVisible, order, optionsHttp, instanceFetch, tableCss, dataIsAvailable, useDetailRow, hasRowIdentifier, countVisibleFields, countTableData, displayEmptyDataRow, emptyDataTable, lessThanMinRows, blankRows, isApiMode, isDataMode, isFixedHeader, getScrollBarWidth, handleScroll, warn, bodyClass, normalizeFields, newField, normalizeFieldName, setData, checkIfRowIdentifierExists, makeTitle, getFieldTitle, renderNormalField, isFieldComponent, isFieldSlot, titleCase, camelCase, loadData, fetch, loadSuccess, updateHeader, checkScrollbarVisibility, loadFailed, getAllQueryParams, getSortParam, getDefaultSortParam, getAppendParams, isSortable, currentSortOrderPosition, fieldIsInSortOrderPosition, orderBy, addSortColumn, removeSortColumn, setSortColumnDirection, multiColumnSort, singleColumnSort, clearSortOrder, hasFormatter, callFormatter, getObjectValue, selectId, unselectId, isSelectedRow, clearSelectedValues, gotoPreviousPage, gotoNextPage, gotoPage, isVisibleDetailRow, showDetailRow, hideDetailRow, toggleDetailRow, showField, hideField, toggleField, makePagination, normalizeSortOrder, handleDataMode, callDataManager, isObject, isPromiseObject, onRowClass, onDetailRowClass, onRowClicked, onRowDoubleClicked, onDetailRowClick, onCellClicked, onCellDoubleClicked, onCellRightClicked, onMouseOver, onFieldEvent, onHeaderEvent, onCheckboxToggled, onCheckboxToggledAll, changePage, reload, refresh, resetData, VuetableColGroup };
+    return { bodyRevision, getSlot, getRootAttrs, tableContext, fireEvent, bodyWrapper, vuetable, tableFields, tableData, tablePagination, currentPage, selectedTo, visibleDetailRows, lastScrollPosition, scrollBarWidth, scrollVisible, order, optionsHttp, instanceFetch, tableCss, dataIsAvailable, useDetailRow, hasRowIdentifier, countVisibleFields, countTableData, displayEmptyDataRow, emptyDataTable, lessThanMinRows, blankRows, isApiMode, isDataMode, isFixedHeader, getScrollBarWidth, handleScroll, warn, bodyClass, normalizeFields, newField, normalizeFieldName, setData, checkIfRowIdentifierExists, makeTitle, getFieldTitle, renderNormalField, isFieldComponent, isFieldSlot, titleCase, camelCase, loadData, fetch, loadSuccess, updateHeader, checkScrollbarVisibility, loadFailed, getAllQueryParams, getSortParam, getDefaultSortParam, getAppendParams, isSortable, currentSortOrderPosition, fieldIsInSortOrderPosition, orderBy, addSortColumn, removeSortColumn, setSortColumnDirection, multiColumnSort, singleColumnSort, clearSortOrder, hasFormatter, callFormatter, getObjectValue, selectId, unselectId, isSelectedRow, clearSelectedValues, gotoPreviousPage, gotoNextPage, gotoPage, isVisibleDetailRow, showDetailRow, hideDetailRow, toggleDetailRow, showField, hideField, toggleField, makePagination, normalizeSortOrder, handleDataMode, callDataManager, isObject, isPromiseObject, onRowClass, onDetailRowClass, onRowClicked, onRowDoubleClicked, onDetailRowClick, onCellClicked, onCellDoubleClicked, onCellRightClicked, onMouseOver, onFieldEvent, onHeaderEvent, onCheckboxToggled, onCheckboxToggledAll, changePage, reload, refresh, resetData, VuetableColGroup };
   }
 });
 </script>

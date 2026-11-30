@@ -11,8 +11,17 @@ for (const directory of process.argv.slice(2)) {
   const fixture = join(directory, "vuetable-public-types-check.ts");
   const vue = JSON.parse(await readFile(join(directory, "node_modules/vue/package.json"), "utf8"));
   await writeFile(fixture, `
-import Vuetable, { VuetableInstance, VuetableFieldMixin, VuetableRowHeader } from "vuetable-next";
-import ExplicitVue2 from "vuetable-next/vue2";
+import Vuetable, { VuetableInstance, VuetableFieldMixin, VuetableRowHeader, createVuetable, CreateVuetableOptions } from "vuetable-next";
+import ExplicitVue2, { createVuetable as createVue2 } from "vuetable-next/vue2";
+const factoryOptions: CreateVuetableOptions = { eventPrefix: "audit:", events: ["custom"] };
+const Factory = createVuetable(factoryOptions);
+const factoryInstance: VuetableInstance = new Factory();
+factoryInstance.fireEvent("custom", 42);
+createVue2(factoryOptions);
+// @ts-expect-error Factory components are not plugins.
+Factory.install;
+// @ts-expect-error Additional event names are strings.
+createVuetable({ events: [42] });
 import { useVuetableField, useVuetableFieldCheckbox, useVuetablePagination, useVuetablePaginationInfo } from "vuetable-next";
 ${vue.version.startsWith("2.6.")
     ? "declare function ref<Value>(value: Value): { value: Value };"
@@ -55,7 +64,12 @@ new Vue({ mixins: [VuetableFieldMixin], render: createElement => createElement(V
 import { createApp, defineComponent, h } from "vue";
 createApp({}).use(Vuetable).component("Vuetable", Vuetable);
 defineComponent({ mixins: [VuetableFieldMixin], render() { return h(Vuetable, { fields: ["id"] }); } });
-import RichVue3 from "vuetable-next/vue3";
+import RichVue3, { createVuetable as createVue3, CreateVuetableOptions as NativeFactoryOptions } from "vuetable-next/vue3";
+const nativeFactoryOptions: NativeFactoryOptions = factoryOptions;
+const NativeFactory = createVue3(nativeFactoryOptions);
+createApp({}).component("Factory", NativeFactory).component("PortableFactory", Factory);
+const nativeTable: InstanceType<typeof RichVue3> = new NativeFactory();
+nativeTable.fireEvent("custom", 42);
 import { useVuetablePagination as useNativePagination, useVuetablePaginationInfo as useNativeInfo } from "vuetable-next/vue3";
 import type { Ref, ComputedRef } from "vue";
 createApp({}).use(RichVue3);
@@ -84,6 +98,10 @@ void nativePrefix;
 import * as root from "vuetable-next";
 import * as vue2 from "vuetable-next/vue2";
 for (const entry of [root, vue2]) {
+  const options: root.CreateVuetableOptions = { eventPrefix: "", events: ["click"] };
+  const Factory = entry.createVuetable(options);
+  const instance: root.VuetableInstance = new Factory();
+  instance.reload();
   const title: string = entry.useVuetableField({ title: "Title" }).title.value;
   const checkbox = entry.useVuetableFieldCheckbox({ rowData: { id: 1 } });
   const selected: boolean = checkbox.isSelected({ id: 1 });

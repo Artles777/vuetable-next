@@ -40,7 +40,7 @@ const exports = [
   "VuetableFieldCheckbox", "VuetableFieldHandle", "VuetableFieldSequence",
   "VuetablePagination", "VuetablePaginationDropdown", "VuetablePaginationInfo",
   "VuetableRowHeader", "install", "useVuetableField", "useVuetableFieldCheckbox",
-  "useVuetablePagination", "useVuetablePaginationInfo"
+  "useVuetablePagination", "useVuetablePaginationInfo", "createVuetable"
 ];
 await writeFile(new URL("../dist/index.js", import.meta.url), [
   'import selected from "./selector.cjs";',

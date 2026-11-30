@@ -233,6 +233,54 @@ The table API is intended to stay familiar on Vue 2 and Vue 3. Framework-level
 differences still apply: use Vue 3 slot/render-function conventions in your own
 components, and follow the setup instructions for your installed Vue version.
 
+### Vue 3: automatic row-render optimization
+
+The standard `Vuetable` avoids rebuilding unchanged rows when parent updates
+only replace event listeners, including inline callbacks. No factory, special
+registration or application-side listener caching is required. The outer
+component can still update to keep listeners and root attributes current.
+Reactive rows, fields and values read by formatters continue to update normally.
+External slots are updated conservatively so their content cannot become stale;
+this is not a promise to skip renders when table content actually changes.
+
+`createVuetable()` remains optional for declaring a fixed component-event
+contract. It is not required for the standard listener-only optimization.
+
+```ts
+import { createVuetable } from "vuetable-next";
+
+const AuditTable = createVuetable({
+  eventPrefix: "audit:",
+  events: ["custom-action"]
+});
+```
+
+Define the component once at module scope, outside `render()` and `setup()`, then
+register it locally or use it directly in `<script setup>`. Keep existing table
+props, slots and refs; listen with `@audit:row-clicked` or `@audit:custom-action`.
+`events` contains **additional unprefixed** names passed to `fireEvent()`; the
+default prefix is `vuetable:`. Vue handles latest listeners, `.once`, errors and
+native DOM listeners normally. With an empty prefix, declaring `click` makes
+`@click` a component event only, not a root DOM click listener.
+
+The prefix is fixed for each factory component: overriding its `eventPrefix`
+prop is unsupported and warns in development. Undeclared factory events also
+warn in development. Create another factory for a different prefix or event set.
+Factory results are local components, not plugins (`app.use()` is unsupported).
+For the generic component, single-word listeners such as `onCustom` are ambiguous:
+they fall through to the root DOM element as well as receiving component events.
+Use the factory with `events: ["custom"]` when a listener must be component-only.
+Explicit Vue DOM listeners such as `on:custom-event` remain DOM listeners.
+The generic `Vuetable` remains fully dynamic and warning-free for arbitrary
+prefixes/custom events. Vue 2 users keep the generic component:
+importing the factory is safe, but calling it throws a Vue-3-only error.
+
+For sorting state, inspect the live table ref’s `order`. `clearSortOrder()`
+detaches the table’s local order and leaves the owner’s `sortOrder` input
+unchanged; do not rely on Vue 2 prop-mutation quirks or treat that input as the
+live order after clearing. Replacing the owner’s `sortOrder` array resynchronizes
+the table with the new input.
+
 ### Moving an existing table
 
 1. Replace the `vuetable-2` dependency with the verified `vuetable-next` release or archive.
@@ -328,6 +376,12 @@ network access to install the temporary consumers.
 Try selecting and clearing rows, replacing data, opening details, and reloading.
 The live state panel shows the runtime version, selected IDs, emitted custom
 events and any captured runtime errors.
+
+On the Vue 3 page, choose **Factory playground** (`/vue-3/factory/`) for the
+interactive `createVuetable()` demo: sortable and paginated orders, checkboxes,
+details, custom row actions, and measured generic-versus-factory listener updates
+(both avoid rebuilding unchanged rows in the listener-only scenario).
+It uses the same freshly packed archive; Vue 2 pages keep the generic component.
 
 For source-level Vue 3 development, `npm run dev` starts the Vite demo. The legacy
 `dev:2` source demo is not the cross-version compatibility gate; use the packed

@@ -3,6 +3,8 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import process from "node:process";
+import { JSDOM } from "jsdom";
 import { createDemoHandler, loadManifest, parsePort } from "../scripts/serve-demo.mjs";
 
 function fixture (context) {
@@ -15,7 +17,7 @@ function fixture (context) {
   ].map(consumer => {
     const directory = join(root, consumer.name);
     mkdirSync(directory);
-    for (const asset of ["index.html", "browser.js", "browser.css"]) {
+    for (const asset of ["index.html", "browser.js", "browser.css", "factory-showcase.html", "factory-showcase.js", "factory-showcase.css"]) {
       writeFileSync(join(directory, asset), `${consumer.name}:${asset}`);
     }
     writeFileSync(join(directory, "package.json"), "PRIVATE");
@@ -50,6 +52,91 @@ test("ports accept CLI overrides and reject invalid or ambiguous options", () =>
   for (const args of [["--port"], ["--host", "0.0.0.0"], ["--port", "8001", "--port=8002"]]) {
     assert.throws(() => parsePort(args, {}), /port|argument/i);
   }
+});
+
+test("factory routes expose only Vue 3 showcase assets with the same file guards", async context => {
+  const { root, manifest, metadata } = fixture(context);
+  const handler = createDemoHandler(() => loadManifest(manifest, root));
+  assert.equal((await request(handler, "/vue-3/factory")).headers.Location, "/vue-3/factory/");
+  for (const [path, asset, type] of [["", "factory-showcase.html", "html"], ["index.html", "factory-showcase.html", "html"], ["factory-showcase.js", "factory-showcase.js", "javascript"], ["factory-showcase.css", "factory-showcase.css", "css"]]) {
+    const response = await request(handler, `/vue-3/factory/${path}?cache=1`);
+    assert.equal(response.status, 200);
+    assert.equal(response.body, `vue-3:${asset}`);
+    assert.ok(response.headers["Content-Type"].includes(type));
+    assert.equal(response.headers["X-Content-Type-Options"], "nosniff");
+  }
+  assert.equal((await request(handler, "/vue-3/factory/", "HEAD")).body, "");
+  assert.equal((await request(handler, "/vue-3/factory/", "POST")).status, 405);
+  for (const path of ["/vue-2.6/factory/", "/vue-2.7/factory/", "/vue-3/factory/package.json", "/vue-3/factory/../package.json", "/vue-3/factory/%2e%2e/browser.js", "/vue-3/factory/factory.html"]) {
+    assert.equal((await request(handler, path)).status, 404, path);
+  }
+  const bundle = join(metadata.consumers[2].directory, "factory-showcase.js");
+  rmSync(bundle);
+  symlinkSync(join(metadata.consumers[2].directory, "package.json"), bundle);
+  assert.equal((await request(handler, "/vue-3/factory/factory-showcase.js")).status, 404);
+});
+
+test("fresh packed interactive factory supports controls and measured listener comparison", {
+  skip: !process.env.VUETABLE_FACTORY_CONSUMER && "Run through verify-consumers.mjs for the fresh packed UI smoke check"
+}, async context => {
+  const directory = process.env.VUETABLE_FACTORY_CONSUMER;
+  const dom = new JSDOM(readFileSync(join(directory, "factory-showcase.html"), "utf8"), { runScripts: "outside-only", pretendToBeVisual: true, url: "http://localhost/vue-3/factory/" });
+  context.after(() => dom.window.close());
+  const errors = [];
+  dom.window.addEventListener("error", event => errors.push(event.error));
+  dom.window.eval(readFileSync(join(directory, "factory-showcase.js"), "utf8"));
+  const document = dom.window.document;
+  const settle = () => new Promise(resolve => setTimeout(resolve, 20));
+  const click = async selector => { const control = document.querySelector(selector); assert.ok(control, selector); control.click(); await settle(); };
+  await settle();
+  assert.equal(document.querySelectorAll("#orders tbody tr").length, 4);
+  assert.match(document.querySelector("#page-summary").textContent, /1–4 of 12/);
+  await click('#orders tbody input[type="checkbox"]');
+  assert.match(document.querySelector("#selection-summary").textContent, /1 selected/);
+  assert.equal(document.querySelector('#orders tbody input[type="checkbox"]').checked, true);
+  assert.equal(document.querySelector('#orders thead input[type="checkbox"]').indeterminate, true);
+  await click('#orders thead input[type="checkbox"]');
+  assert.match(document.querySelector("#selection-summary").textContent, /4 selected/);
+  assert.ok([...document.querySelectorAll('#orders tbody input[type="checkbox"]')].every(input => input.checked));
+  await click("#clear-selection");
+  assert.match(document.querySelector("#selection-summary").textContent, /0 selected/);
+  await click("#next-page");
+  assert.match(document.querySelector("#page-summary").textContent, /5–8 of 12/);
+  await click("#previous-page");
+  const select = document.querySelector("#per-page");
+  select.value = "6";
+  select.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
+  await settle();
+  assert.equal(document.querySelectorAll("#orders tbody tr").length, 6);
+  await click("#orders th.sortable");
+  assert.match(document.querySelector("#sort-summary").textContent, /asc/);
+  assert.match(document.querySelector("#orders tbody tr").textContent, /Amelia Brooks/);
+  await click("#orders th.sortable");
+  assert.match(document.querySelector("#sort-summary").textContent, /desc/);
+  assert.match(document.querySelector("#orders tbody tr").textContent, /Sophia Martin/);
+  await click('#orders button[data-action="detail"]');
+  assert.match(document.querySelector("#orders .vuetable-detail-row").textContent, /Table ref connected/);
+  await click('#orders button[data-action="custom"]');
+  assert.match(document.querySelector("#event-log").textContent, /orders:row-action/);
+  await click("#run-comparison");
+  assert.equal(document.querySelector("#factory-delta").textContent, "0");
+  assert.equal(document.querySelector("#generic-delta").textContent, "0");
+  await click("#generic-comparison tbody tr");
+  assert.match(document.querySelector("#latest-handler").textContent, /Generic listener revision 5/);
+  await click("#factory-comparison tbody tr");
+  assert.match(document.querySelector("#latest-handler").textContent, /5/);
+  await click("#run-comparison");
+  assert.equal(document.querySelector("#generic-delta").textContent, "0");
+  assert.equal(document.querySelector("#factory-delta").textContent, "0");
+  await click("#generic-comparison tbody tr");
+  assert.match(document.querySelector("#latest-handler").textContent, /Generic listener revision 10/);
+  await click("#factory-comparison tbody tr");
+  assert.match(document.querySelector("#latest-handler").textContent, /10/);
+  assert.match(document.querySelector("#runtime-status").textContent, /No runtime errors/);
+  assert.ok(document.querySelectorAll("#event-log li").length <= 12);
+  assert.match(document.querySelector("#ref-status").textContent, /Public ref verified/);
+  assert.deepEqual(errors, []);
+  for (const runtime of ["vue-2.6", "vue-2.7", "vue-3"]) assert.ok(document.querySelector(`a[href="/${runtime}/"]`));
 });
 
 test("manifest requires exactly three unique runtimes inside its owned root", context => {

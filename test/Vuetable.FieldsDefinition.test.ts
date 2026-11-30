@@ -136,6 +136,7 @@ describe("Vuetable - Fields Definition", () => {
   it("should use the given dataClass to render field title", context => new Promise(done => {
     const app = createApp({});
     const wrapper = shallowMount(Vuetable, {
+      global: { stubs: { RenderBoundary: false, SlotOutlet: false } },
       propsData: {
         apiMode: false,
         fields: [
@@ -203,6 +204,7 @@ describe("Vuetable - Fields Definition", () => {
     };
 
     const wrapper = shallowMount(Vuetable, {
+      global: { stubs: { RenderBoundary: false, SlotOutlet: false } },
       propsData: {
         apiMode: false,
         fields: [

@@ -64,6 +64,9 @@ export {
 
 export default Vuetable;
 
+export { createVuetable } from "./components/createVuetable";
+export type { CreateVuetableOptions } from "./components/createVuetable";
+
 export type { VuetableFieldContext, VuetableFieldDefinition, VuetableFieldProps, VuetableFieldResult, VuetableFieldRow } from "./components/useVuetableField";
 export type { VuetableFieldCheckboxContext, VuetableFieldCheckboxProps, VuetableFieldCheckboxResult } from "./components/useVuetableFieldCheckbox";
 export type { VuetablePaginationOptions, VuetablePaginationResult } from "./components/useVuetablePagination";

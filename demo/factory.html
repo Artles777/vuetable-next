@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vuetable Next · Factory playground</title>
+  <link rel="stylesheet" href="factory-showcase.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #edf4f0; color: #17382d; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    header { padding: 38px max(24px, calc((100vw - 1100px) / 2)) 58px; background: #142f29; color: white; }
+    header small { color: #8ed8b5; font-size: 11px; letter-spacing: 2px; font-weight: 700; }
+    h1 { font-size: clamp(30px, 5vw, 43px); letter-spacing: -1.3px; margin: 12px 0; }
+    header p { color: #bad2c6; margin: 0; max-width: 680px; }
+    nav, .actions, .pager { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+    nav { margin-top: 22px; }
+    nav a { color: #bad2c6; border: 1px solid #4f7666; border-radius: 24px; padding: 7px 13px; text-decoration: none; font-size: 12px; }
+    nav a[aria-current] { background: #b9f1d4; color: #142f29; border-color: #b9f1d4; }
+    main { max-width: 1148px; padding: 0 24px; margin: -28px auto 32px; }
+    .card { background: white; border: 1px solid #dfe9e3; border-radius: 16px; box-shadow: 0 8px 28px #163c3610; padding: 26px; margin-bottom: 20px; min-width: 0; }
+    h2 { margin: 0 0 7px; font-size: 22px; letter-spacing: -.4px; }
+    h3 { margin: 0 0 12px; font-size: 16px; }
+    .eyebrow { color: #288a60; font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 700; }
+    .muted, .note { color: #6b8174; font-size: 13px; }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .tag, .badge { display: inline-block; background: #e6f5ed; color: #20724d; border-radius: 20px; padding: 6px 11px; font-size: 12px; white-space: nowrap; }
+    .actions { margin: 20px 0 12px; }
+    button, select { color: #365c49; border: 1px solid #d9e6de; border-radius: 8px; background: white; padding: 9px 12px; font: inherit; font-size: 12px; cursor: pointer; }
+    button.primary { background: #288a60; border-color: #288a60; color: white; font-weight: 600; }
+    button:hover:not(:disabled) { filter: brightness(.95); }
+    button:disabled { opacity: .45; cursor: default; }
+    button:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid #66b998; outline-offset: 3px; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    thead { color: #6b8174; background: #f3f7f4; font-size: 11px; text-transform: uppercase; letter-spacing: .7px; }
+    td, th { padding: 15px 13px !important; border-bottom: 1px solid #edf1ee; text-align: left !important; }
+    #orders table { min-width: 690px; }
+    th.sortable { cursor: pointer; }
+    th.sortable::after { content: ' ↕'; color: #288a60; }
+    th.sorted-asc::after { content: ' ↑'; }
+    th.sorted-desc::after { content: ' ↓'; }
+    input { accent-color: #288a60; width: 16px; height: 16px; }
+    td button { padding: 6px 9px; margin: 2px; }
+    .vuetable-detail-row td { background: #eff9f3; color: #2b7651; }
+    .pager { justify-content: space-between; margin-top: 18px; }
+    .pager > div { display: flex; gap: 8px; align-items: center; }
+    .columns, .comparisons { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .comparison { border: 1px solid #dfe9e3; border-radius: 12px; padding: 18px; min-width: 0; }
+    .comparison.factory { background: #f6fcf8; border-color: #add8bd; }
+    .metric { font-size: 38px; line-height: 1.2; letter-spacing: -1px; font-weight: 700; color: #288a60; }
+    .metric-label { font-size: 12px; color: #6b8174; }
+    .comparison table { margin-top: 18px; }
+    .comparison tbody tr { cursor: pointer; }
+    .comparison tbody tr:hover { background: #e6f5ed; }
+    .comparison td, .comparison th { padding: 10px 9px !important; }
+    #runtime-status { color: #20724d; font-size: 13px; }
+    #event-log { padding: 0; margin: 12px 0 0; list-style: none; max-height: 260px; overflow: auto; }
+    #event-log li { border-bottom: 1px solid #edf1ee; padding: 9px 0; font: 12px/1.6 ui-monospace, monospace; overflow-wrap: anywhere; }
+    pre { background: #f5f8f6; border-radius: 10px; padding: 16px; overflow: auto; color: #476454; font: 12px/1.8 ui-monospace, monospace; }
+    code { font-family: ui-monospace, monospace; }
+    footer { text-align: center; color: #6b8174; font-size: 12px; padding: 5px 24px 30px; }
+    @media (max-width: 700px) { .columns, .comparisons { grid-template-columns: 1fr; } .top { align-items: start; flex-direction: column; } main { padding: 0 14px; } .card { padding: 20px; } .pager { align-items: start; flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <header>
+    <small>VUETABLE NEXT / VUE 3</small>
+    <h1>A table. Your events. Less work.</h1>
+    <p>Explore real local orders, native Vue events and automatic row-render optimization in both the standard table and the opt-in factory.</p>
+    <nav aria-label="Demo navigation">
+      <a href="/vue-2.6/">Vue 2.6</a><a href="/vue-2.7/">Vue 2.7</a><a href="/vue-3/">Vue 3</a><a href="/vue-3/factory/" aria-current="page">Factory playground</a>
+    </nav>
+  </header>
+  <main>
+    <section class="card" aria-labelledby="orders-title">
+      <div class="top"><div><span class="eyebrow">01 / Interactive orders</span><h2 id="orders-title">Built for everyday table work</h2><div class="muted">Sort a heading, select a page, open a detail or send a custom row action.</div></div><span class="tag">createVuetable · orders:</span></div>
+      <div class="actions"><button id="reload-orders" class="primary" type="button">Reload orders</button><button id="clear-selection" type="button">Clear selection</button><span id="selection-summary" class="badge" role="status">0 selected</span><span id="sort-summary" class="muted">Original order</span></div>
+      <div class="table-scroll" id="orders"></div>
+      <div class="pager"><div><label for="per-page">Rows per page</label><select id="per-page"><option value="4">4</option><option value="6">6</option><option value="12">12</option></select><span id="page-summary" class="muted" role="status"></span></div><div><button id="previous-page" type="button">← Previous</button><button id="next-page" type="button">Next →</button></div></div>
+      <p class="note">12 local records. Sorting and pagination are performed by the application’s <code>dataManager</code>; no API requests or invented backend data.</p>
+    </section>
+    <section class="card" aria-labelledby="comparison-title">
+      <span class="eyebrow">02 / Automatic optimization</span><h2 id="comparison-title">Same rows. Same props. Fresh listeners.</h2>
+      <p class="muted">Each button press performs five unrelated parent updates with new inline callbacks. Counters measure actual <code>rowClass</code> calls, not estimated render counts. Click a row afterwards to check its current listener.</p>
+      <div class="actions"><button id="run-comparison" class="primary" type="button">Run 5 parent updates</button><span id="comparison-status" class="muted" role="status">Ready · both tables have two rows</span></div>
+      <div class="comparisons">
+        <div class="comparison"><h3>Generic Vuetable</h3><div id="generic-delta" class="metric">—</div><div class="metric-label">Extra rowClass calls · last run</div><div class="table-scroll" id="generic-comparison"></div></div>
+        <div class="comparison factory"><h3>Factory Vuetable</h3><div id="factory-delta" class="metric">—</div><div class="metric-label">Extra rowClass calls · last run</div><div class="table-scroll" id="factory-comparison"></div></div>
+      </div>
+      <p id="latest-handler" role="status" class="note">Click a comparison row to inspect its listener revision.</p>
+      <p class="note">Both tables avoid rebuilding unchanged rows when only listeners change. The standard component needs no factory or event declarations. Reactive data, fields, formatters and slot content still update; this isolated check is not a general speed benchmark.</p>
+    </section>
+    <div class="columns">
+      <section class="card" aria-labelledby="migration-title"><span class="eyebrow">03 / Small migration</span><h2 id="migration-title">Declare once. Register locally.</h2><pre><code>import { createVuetable } from "vuetable-next";
+
+// Module scope, outside setup() / render()
+const OrdersTable = createVuetable({
+  eventPrefix: "orders:",
+  events: ["row-action"]
+});
+
+// Existing props, slots and table refs stay useful
+// @orders:row-action="handleRowAction"
+tableRef.fireEvent("row-action", row);</code></pre><p class="note">Additional event names are unprefixed. The factory’s prefix is fixed; use another factory for a different event set. Vue 3 only; keep generic Vuetable on Vue 2. Factory components are not plugins.</p><p id="ref-status" class="note"></p></section>
+      <section class="card" aria-labelledby="events-title"><span class="eyebrow">04 / Live evidence</span><h2 id="events-title">Events, not guesses</h2><p id="runtime-status" role="status">Mounting the packed library…</p><ol id="event-log" aria-label="Recent table events" aria-live="polite"></ol><p class="note">Latest 12 events. Selection, paging and custom actions use real component APIs. Runtime errors appear here rather than being hidden.</p></section>
+    </div>
+  </main>
+  <footer>Vue {{VUE_VERSION}} · fresh packed library · local demo · green theme is application CSS</footer>
+  <script src="factory-showcase.js"></script>
+</body>
+</html>

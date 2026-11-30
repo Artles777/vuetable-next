@@ -12,7 +12,10 @@ const runtimeNames = ["vue-2.6", "vue-2.7", "vue-3"];
 const contentTypes = {
   "index.html": "text/html; charset=utf-8",
   "browser.js": "text/javascript; charset=utf-8",
-  "browser.css": "text/css; charset=utf-8"
+  "browser.css": "text/css; charset=utf-8",
+  "factory-showcase.html": "text/html; charset=utf-8",
+  "factory-showcase.js": "text/javascript; charset=utf-8",
+  "factory-showcase.css": "text/css; charset=utf-8"
 };
 
 export function parsePort (args, environment) {
@@ -68,11 +71,13 @@ export function createDemoHandler (getManifest) {
     }
     if (pathname === "/") return send(302, "Open the Vue 3 showcase", { Location: "/vue-3/" });
     if (runtimeNames.some(name => pathname === `/${name}`)) return send(302, "Open showcase", { Location: `${pathname}/` });
+    if (pathname === "/vue-3/factory") return send(302, "Open factory playground", { Location: "/vue-3/factory/" });
+    const factory = /^\/vue-3\/factory\/(index\.html|factory-showcase\.js|factory-showcase\.css)?$/.exec(pathname);
     const match = /^\/(vue-2\.6|vue-2\.7|vue-3)\/(index\.html|browser\.js|browser\.css)?$/.exec(pathname);
-    if (!match) return send(404, "Not found");
-    const consumer = manifest.consumers.get(match[1]);
+    if (!match && !factory) return send(404, "Not found");
+    const consumer = manifest.consumers.get(factory ? "vue-3" : match[1]);
     if (!consumer) return send(404, "Not found");
-    const asset = match[2] || "index.html";
+    const asset = factory ? (!factory[1] || factory[1] === "index.html" ? "factory-showcase.html" : factory[1]) : match[2] || "index.html";
     let descriptor;
     try {
       descriptor = openSync(join(consumer.directory, asset), constants.O_RDONLY | constants.O_NOFOLLOW);
@@ -146,6 +151,7 @@ async function runDemo () {
     for (const consumer of manifest.consumers.values()) {
       console.log(`  Vue ${consumer.version}: http://127.0.0.1:${port}/${consumer.name}/`);
     }
+    console.log(`  Vue 3 factory playground: http://127.0.0.1:${port}/vue-3/factory/`);
     console.log("\nShowcase theme is application CSS, not the library default. Press Ctrl+C to stop and remove this run's temporary files.");
     await new Promise(resolveClose => server.once("close", resolveClose));
   } catch (error) {

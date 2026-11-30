@@ -41,6 +41,7 @@ export interface VuetableProps {
   apiUrl?: string;
   httpMethod?: "get" | "post";
   loadOnStart?: boolean;
+  eventPrefix?: string;
   data?: any;
   perPage?: number;
   initialPage?: number;
@@ -103,6 +104,11 @@ export declare function install(app: {
 }): void;
 
 export declare const Vuetable: VuetableComponent<VuetableInstance> & { install: typeof install };
+export interface CreateVuetableOptions {
+  eventPrefix?: string;
+  events?: string[];
+}
+export declare function createVuetable(options?: CreateVuetableOptions): VuetableComponent<VuetableInstance>;
 export declare const VuetableColGutter: VuetableComponent;
 export declare const VuetableFieldCheckbox: VuetableComponent;
 export declare const VuetableFieldHandle: VuetableComponent;
