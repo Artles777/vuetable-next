@@ -38,8 +38,25 @@ for (const consumer of cases) {
     timeout: 180000
   });
   const fixture = readFileSync(join(root, "test/consumers/mount.cjs"), "utf8");
+  writeFileSync(join(directory, "columns.cjs"), readFileSync(join(root, "test/consumers/columns.cjs")));
+  execFileSync(process.execPath, ["columns.cjs", root], {
+    cwd: directory, stdio: "inherit", timeout: 30000
+  });
+  writeFileSync(join(directory, "table-layout.cjs"), readFileSync(join(root, "test/consumers/table-layout.cjs")));
+  execFileSync(process.execPath, ["table-layout.cjs", root], {
+    cwd: directory, stdio: "inherit", timeout: 30000
+  });
   writeFileSync(join(directory, "verify.cjs"), fixture);
+  writeFileSync(join(directory, "fixed-columns.cjs"), readFileSync(join(root, "test/consumers/fixed-columns.cjs")));
+  execFileSync(process.execPath, ["fixed-columns.cjs", root], {
+    cwd: directory, stdio: "inherit", timeout: 30000
+  });
   execFileSync(process.execPath, ["verify.cjs", root], {
+    cwd: directory,
+    stdio: "inherit",
+    timeout: 30000
+  });
+  execFileSync(process.execPath, [join(root, "test/consumers/opus-findings.cjs"), root, directory], {
     cwd: directory,
     stdio: "inherit",
     timeout: 30000

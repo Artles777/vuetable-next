@@ -35,7 +35,7 @@ await writeFile(new URL("../dist/selector.cjs", import.meta.url),
   'module.exports = Object.assign({}, require("vue-demi").isVue2 ? require("./vue2.cjs") : require("./vue3.cjs"));\n');
 
 const exports = [
-  "Vuetable", "VuetableFieldMixin", "VuetableFieldCheckboxMixin",
+  "Vuetable", "VuetableColumn", "VuetableFieldMixin", "VuetableFieldCheckboxMixin",
   "VuetablePaginationInfoMixin", "VuetablePaginationMixin", "VuetableColGutter",
   "VuetableFieldCheckbox", "VuetableFieldHandle", "VuetableFieldSequence",
   "VuetablePagination", "VuetablePaginationDropdown", "VuetablePaginationInfo",

@@ -21,7 +21,7 @@
     .tag { background: #e6f5ed; color: #20724d; border-radius: 20px; padding: 8px 13px; font-size: 12px; font-weight: 600; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0; }
     button { border: 1px solid #d9e6de; border-radius: 8px; background: white; padding: 10px 14px; font: inherit; font-size: 12px; font-weight: 600; color: #365c49; cursor: pointer; }
-    button:first-child { background: #288a60; color: white; border-color: #288a60; }
+    button:first-child:not([aria-pressed]), button[aria-pressed="true"] { background: #288a60; color: white; border-color: #288a60; }
     button:hover { filter: brightness(.97); }
     button:focus-visible, a:focus-visible { outline: 3px solid #66b998; outline-offset: 3px; }
     .table-scroll { overflow-x: auto; }
@@ -30,6 +30,10 @@
     td, th { padding: 17px 18px !important; border-bottom: 1px solid #edf1ee; text-align: left !important; }
     input { accent-color: #288a60; }
     .vuetable-detail-row td { background: #eff9f3; color: #2b7651; padding: 20px !important; }
+    .layout-example .vuetable-group-end { border-right: 1px solid #b9d1c2; }
+    .layout-example .vuetable-header-groups th { background: #e6f5ed; color: #20724d; }
+    .layout-example [data-layout-row="subheader"] th { font-weight: normal; text-transform: none; letter-spacing: normal; }
+    .layout-example [data-layout-row="totals"] td { font-weight: 700; }
     .bottom { display: grid; grid-template-columns: 1fr 1.2fr; gap: 18px; }
     .bottom .card { margin: 0; min-width: 0; }
     #status { color: #24734f; font-size: 12px; line-height: 1.7; }
@@ -48,6 +52,9 @@
       .top { display: block; }
       .tag { display: inline-block; margin-top: 12px; }
     }
+    .pinned-example .vuetable { min-width: 1120px; }
+    .pinned-example { --vuetable-fixed-header-background: #f3f7f4; }
+    .pinned-example .vuetable-body-wrapper { overflow-x: auto; }
   </style>
 </head>
 <body>
@@ -94,6 +101,81 @@
         <span class="muted">Live rows, selection, custom events and runtime errors</span>
         <pre id="result" aria-live="polite"></pre>
       </div>
+    </section>
+    <section id="columns-section" class="card" aria-labelledby="columns-title">
+      <div class="top">
+        <div>
+          <h2 id="columns-title">Declarative columns</h2>
+          <span class="muted">Real VuetableColumn declarations · custom cell and header templates</span>
+        </div>
+        <span class="tag">Opt-in additive API</span>
+      </div>
+      <p id="columns-instructions" class="note">Reorder swaps the keyed declarations. Toggle hides or restores Amount.
+        Update changes the Customer caption and row values together: both header and cell templates must refresh.
+        Click a header to change sort state; the original Orders overview remains independent. Repeat on each Vue runtime above.</p>
+      <div id="columns-actions" class="actions">
+        <button id="columns-reorder" type="button" aria-pressed="false">Reorder columns</button>
+        <button id="columns-toggle" type="button" aria-pressed="true">Show Amount column</button>
+        <button id="columns-update" type="button">Update caption + rows</button>
+      </div>
+      <div class="table-scroll"><div id="columns-table"></div></div>
+      <p id="columns-status" class="note" role="status">Loading declarative columns</p>
+      <pre id="columns-result" aria-live="polite" aria-label="Declarative columns live JSON"></pre>
+    </section>
+    <section class="card" aria-labelledby="layout-title">
+      <h2 id="layout-title">Grouped headers, subheaders and totals</h2>
+      <p class="note">Groups follow visible column order. Hide Leads to shrink Traffic; move Revenue between Clicks and Leads to split Traffic into two runs. Fixed header mode keeps custom rows in the header table.</p>
+      <div class="actions">
+        <button id="layout-hide" type="button" aria-pressed="true">Show Leads</button>
+        <button id="layout-reorder" type="button" aria-pressed="false">Split / join Traffic</button>
+        <button id="layout-caption" type="button" aria-pressed="false">Rename Traffic</button>
+        <button id="layout-fixed" type="button" aria-pressed="false">Toggle fixed header</button>
+        <button id="layout-overflow" type="button" aria-pressed="false">Toggle many rows</button>
+      </div>
+      <div class="table-scroll layout-example"><div id="layout-table"></div></div>
+      <p id="layout-status" class="note" role="status">Loading grouped table</p>
+      <pre id="layout-result" aria-live="polite"></pre>
+      <details>
+        <summary>Example: keep standard headers, add a subheader and separators</summary>
+        <pre><code>&lt;Vuetable class="report-table" group-by="headerName"
+          :fields="fields" :data="rows" :api-mode="false"&gt;
+  &lt;template #afterHeader="{ columnCount }"&gt;
+    &lt;tr&gt;&lt;th :colspan="columnCount"&gt;Current page&lt;/th&gt;&lt;/tr&gt;
+  &lt;/template&gt;
+  &lt;template #afterFooter="{ columnCount }"&gt;
+    &lt;tr&gt;&lt;td :colspan="columnCount"&gt;Your totals or footnote&lt;/td&gt;&lt;/tr&gt;
+  &lt;/template&gt;
+&lt;/Vuetable&gt;
+
+const fields = [
+  { name: "clicks", headerName: "Traffic" },
+  { name: "leads", headerName: "Traffic" },
+  { name: "revenue", headerName: "Finance" }
+];
+
+/* Unscoped example CSS; scoped styles need your Vue deep selector. */
+.report-table .vuetable-group-end { border-right: 1px solid #b9d1c2; }</code></pre>
+        <p class="note">This short example uses a nonfixed header. The full guide in docs/table-layout.md covers fixed-header gutters, empty overrides, every scope property and declarative-column examples.</p>
+      </details>
+    </section>
+    <section class="card pinned-example" aria-labelledby="pinned-title">
+      <h2 id="pinned-title">Pinned columns · left and right</h2>
+      <p class="note">Scroll horizontally inside this table. Two identity columns stay left and two financial columns stay right. Hide Customer, change the middle order, resize the container or switch to fixed headers. The custom subheader and totals use the same public styling helpers.</p>
+      <div class="actions">
+        <button id="pinned-left" type="button" aria-pressed="true">Pin left columns</button>
+        <button id="pinned-right" type="button" aria-pressed="true">Pin right columns</button>
+        <button id="pinned-hide" type="button" aria-pressed="true">Show Customer</button>
+        <button id="pinned-reorder" type="button" aria-pressed="false">Interleave source columns</button>
+        <button id="pinned-preserve" type="button" aria-pressed="false">Keep source order</button>
+        <button id="pinned-ranks" type="button" aria-pressed="false">Custom pin order</button>
+        <button id="pinned-fixed" type="button" aria-pressed="false">Fixed header</button>
+        <button id="pinned-narrow" type="button" aria-pressed="false">Narrow container</button>
+        <button id="pinned-declarations" type="button" aria-pressed="false">Use VuetableColumn</button>
+      </div>
+      <div id="pinned-container" style="max-width:100%;width:100%;"><div id="pinned-table"></div></div>
+      <p id="pinned-status" class="note" role="status">Loading pinned columns</p>
+      <p class="note">Pinned areas must fit inside the viewport. On a small screen, hide Customer or disable one side to leave room for scrolling columns.</p>
+      <pre id="pinned-result" aria-live="polite"></pre>
     </section>
   </main>
   <footer>vuetable-next · Vue {{VUE_VERSION}} compatibility showcase</footer>

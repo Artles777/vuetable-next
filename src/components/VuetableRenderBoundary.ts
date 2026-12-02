@@ -6,8 +6,12 @@ export interface SlotOutletProps {
   scope: Record<string, unknown>;
 }
 
-const renderBoundary: FunctionalComponent = (_props, { slots }) => slots.default?.()[0];
-renderBoundary.props = ["revision"];
+const renderBoundary: FunctionalComponent<{ onRendered?: () => void }> = (props, { slots }) => {
+  const content = slots.default?.()[0];
+  props.onRendered?.();
+  return content;
+};
+renderBoundary.props = ["revision", "onRendered"];
 renderBoundary.inheritAttrs = false;
 
 const slotOutlet: FunctionalComponent<SlotOutletProps> = (props, { slots }) =>
@@ -17,7 +21,12 @@ slotOutlet.inheritAttrs = false;
 
 export const RenderBoundary = Vue.isVue2 ? {
   functional: true,
-  render: (_createElement: any, context: any) => context.scopedSlots.default?.()[0] ?? context.children[0]
+  props: ["revision", "onRendered"],
+  render: (_createElement: any, context: any) => {
+    const content = context.scopedSlots.default?.()[0] ?? context.children[0];
+    context.props.onRendered?.();
+    return content;
+  }
 } : renderBoundary;
 
 export const SlotOutlet = Vue.isVue2 ? {

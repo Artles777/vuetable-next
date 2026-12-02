@@ -1,12 +1,13 @@
 <template>
   <th
-    :style="{ width: vuetable.scrollBarWidth }"
+    :style="{ width: vuetable.scrollBarWidth, position: pinned ? 'sticky' : undefined, right: pinned ? '0px' : undefined }"
+    :class="{ 'vuetable-fixed-column': pinned, 'vuetable-fixed-header': pinned }"
     class="vuetable-th-gutter">
   </th>
 </template>
 
 <script lang="ts">
-import { defineComponent } from "vue-demi";
+import { computed, defineComponent } from "vue-demi";
 import { inject } from "vue-demi";
 import type { VuetableContext } from "./VuetableContext";
 
@@ -16,8 +17,9 @@ export default defineComponent({
   setup () {
 
     const vuetable = inject<VuetableContext>("vuetable")!;
+    const pinned = computed(() => vuetable.hasFixedRightColumn && vuetable.tableLayout.isFixedHeader);
 
-    return { vuetable };
+    return { vuetable, pinned };
   }
 });
 </script>

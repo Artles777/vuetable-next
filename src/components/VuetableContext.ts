@@ -1,4 +1,16 @@
+import type { VuetableTableScope } from "./useVuetableColumnGroups";
+import type { VuetableCellProps, VuetableCellRegion } from "./useVuetableFixedColumns";
+
 export interface VuetableContext {
+  hasFixedRightColumn: boolean;
+  getHeaderWidth(field: any): string | undefined;
+  getColumnKey(field: any): string | number;
+  tableLayout: VuetableTableScope<any>;
+  getCellProps(field: any, region?: VuetableCellRegion): VuetableCellProps;
+  getSpanProps(fields: any[], region?: VuetableCellRegion): VuetableCellProps;
+  groupClass(field: any): string[];
+  getColumnSlot(name: string, header?: boolean): ((scope: any) => any) | undefined;
+  columnRevision: number;
   [key: string]: any;
   fieldPrefix: string;
   tableFields: any[];

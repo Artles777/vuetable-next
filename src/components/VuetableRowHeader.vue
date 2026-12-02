@@ -1,33 +1,49 @@
 <template>
   <tr>
-    <template v-for="(field, fieldIndex) in headerTable.tableFields">
+    <template :key="headerTable.getColumnKey(field)" v-for="(field, fieldIndex) in headerTable.tableFields">
       <template v-if="field.visible">
         <template v-if="headerTable.isFieldComponent(field.name)">
           <component :is="field.name"
-                     :key="fieldIndex"
+                     :key="headerTable.getColumnKey(field)"
                      is-header
                      :vuetable="headerTable"
                      :row-field="field"
                      :title="renderTitle(field)"
+                     :data-vuetable-column="headerTable.getCellProps(field, 'header')['data-vuetable-column']"
                      :class="headerClass('vuetable-th-component', field)"
-                     :style="{width: field.width}"
+                     :style="[{ width: field.width }, headerTable.getCellProps(field, 'header').style]"
                      @vuetable:header-event="headerTable.onHeaderEvent"
                      @click="onColumnHeaderClicked(field, $event)">
           </component>
         </template>
         <template v-else-if="headerTable.isFieldSlot(field.name)">
-          <th :key="fieldIndex"
+          <th :key="headerTable.getColumnKey(field)"
+              :data-vuetable-column="headerTable.getCellProps(field, 'header')['data-vuetable-column']"
               :class="headerClass('vuetable-th-slot', field)"
-              :style="{ width: field.width }"
+              :style="[{ width: field.width }, headerTable.getCellProps(field, 'header').style]"
               v-html="renderTitle(field)"
               @click="onColumnHeaderClicked(field, $event)">
           </th>
         </template>
-        <template v-else>
-          <th :key="fieldIndex"
+        <template v-else-if="getHeaderSlot(field)">
+          <th :key="headerTable.getColumnKey(field)"
               :id="'_' + field.name"
+              :data-vuetable-column="headerTable.getCellProps(field, 'header')['data-vuetable-column']"
               :class="headerClass('vuetable-th', field)"
-              :style="{ width: field.width }"
+              :style="[{ width: field.width }, headerTable.getCellProps(field, 'header').style]"
+              @click="onColumnHeaderClicked(field, $event)">
+            <slot-outlet :content="getHeaderSlot(field)" :scope="{ column: field, index: fieldIndex }">
+            </slot-outlet>
+            <span v-html="renderTitle(field, true)">
+            </span>
+          </th>
+        </template>
+        <template v-else>
+          <th :key="headerTable.getColumnKey(field)"
+              :id="'_' + field.name"
+              :data-vuetable-column="headerTable.getCellProps(field, 'header')['data-vuetable-column']"
+              :class="headerClass('vuetable-th', field)"
+              :style="[{ width: field.width }, headerTable.getCellProps(field, 'header').style]"
               v-html="renderTitle(field)"
               @click="onColumnHeaderClicked(field, $event)">
           </th>
@@ -48,8 +64,13 @@ import VuetableColGutter from "./VuetableColGutter.vue";
 import type { DefineComponent } from "vue-demi";
 import { inject } from "vue-demi";
 import type { VuetableContext } from "./VuetableContext";
+import type { VuetableFixedSide } from "./useVuetableFixedColumns";
+import { SlotOutlet } from "./VuetableRenderBoundary";
 
 export interface Field {
+  fixed?: VuetableFixedSide
+  fixedOrder?: number
+  $_columnKey?: string
   name: string | DefineComponent
   sortField: string | null
   title: string | ((str?: any) => string)
@@ -66,6 +87,7 @@ export default defineComponent({
 
   name: "vuetable-row-header",
   components: {
+    SlotOutlet,
     "vuetable-field-checkbox": VuetableFieldCheckbox,
     "vuetable-field-handle": VuetableFieldHandle,
     "vuetable-field-sequence": VuetableFieldSequence,
@@ -78,6 +100,11 @@ export default defineComponent({
 
     const headerTable = inject<VuetableContext>("vuetable")!;
 
+    function getHeaderSlot (field: Field) {
+      void headerTable.columnRevision;
+      return headerTable.getColumnSlot(field.name as string, true);
+    }
+
     function stripPrefix (name: string) {
       return name.replace(headerTable.fieldPrefix, "");
     }
@@ -86,6 +113,8 @@ export default defineComponent({
       return [
         `${ base }-${ toSnakeCase(field.name) }`,
         field.titleClass || "",
+        headerTable.groupClass(field),
+        headerTable.getCellProps(field, "header").class,
         sortClass(field),
         { "sortable": headerTable.isSortable(field) }
       ];
@@ -134,10 +163,10 @@ export default defineComponent({
       return headerTable.sortOrder![index].field === field.name && headerTable.sortOrder![index].sortField === field.sortField;
     }
 
-    function renderTitle (field: Field) {
-      const title = getTitle(field);
+    function renderTitle (field: Field, headerSlot = false) {
+      const title = headerSlot ? "" : getTitle(field);
 
-      if (title.length > 0 && isInCurrentSortGroup(field) || hasSortableIcon(field)) {
+      if ((headerSlot || title.length > 0) && isInCurrentSortGroup(field) || hasSortableIcon(field)) {
         const style = `opacity:${sortIconOpacity(field)};position:relative;float:right`;
         const iconTag = headerTable.showSortIcons ? renderIconTag(["sort-icon", sortIcon(field)], `style="${style}"`) : "";
         return title + " " + iconTag;
@@ -188,7 +217,7 @@ export default defineComponent({
       headerTable.orderBy(field, event as Event & { [key: string]: string });
     }
 
-    return { headerTable, stripPrefix, headerClass, toSnakeCase, sortClass, sortIcon, isInCurrentSortGroup, hasSortableIcon, currentSortOrderPosition, fieldIsInSortOrderPosition, renderTitle, getTitle, sortIconOpacity, renderIconTag, onColumnHeaderClicked, VuetableColGutter };
+    return { headerTable, getHeaderSlot, stripPrefix, headerClass, toSnakeCase, sortClass, sortIcon, isInCurrentSortGroup, hasSortableIcon, currentSortOrderPosition, fieldIsInSortOrderPosition, renderTitle, getTitle, sortIconOpacity, renderIconTag, onColumnHeaderClicked, VuetableColGutter };
   }
 });
 </script>

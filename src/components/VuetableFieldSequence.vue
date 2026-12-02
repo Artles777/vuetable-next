@@ -1,9 +1,11 @@
 <template>
   <th v-if="isHeader"
+      v-bind="$attrs"
       class="vuetable-th-component-sequence"
       v-html="title">
   </th>
   <td v-else
+      v-bind="$attrs"
       class="vuetable-td-component-sequence"
       v-html="renderSequence()">
   </td>
@@ -17,6 +19,7 @@ import type { VuetableContext } from "./VuetableContext";
 export default defineComponent({
 
   name: "vuetable-field-sequence",
+  inheritAttrs: false,
   props: {
     rowIndex: { type: Number, required: false, default: 0 },
     isHeader: { type: Boolean, required: false, default: false },

@@ -1,5 +1,20 @@
 # Mixins and composables
 
+[Documentation index](README.md) · [Package overview](../README.md)
+
+## Contents
+
+- [Choose the matching helper](#choose-the-matching-helper)
+- [Bootstrap: what differs between Vue versions?](#bootstrap-what-differs-between-vue-versions)
+- [1. Custom field: mixin → composable](#1-custom-field-mixin--composable)
+- [2. Checkbox field: mixin → composable](#2-checkbox-field-mixin--composable)
+- [3. Pagination controls: mixin → composable](#3-pagination-controls-mixin--composable)
+- [4. Pagination summary: mixin → composable](#4-pagination-summary-mixin--composable)
+- [Defaults, reactivity and extension](#defaults-reactivity-and-extension)
+- [TypeScript ref interop](#typescript-ref-interop)
+
+---
+
 [Back to README](../README.md)
 
 Use **mixins** to keep existing Options API components working. Use **composables**

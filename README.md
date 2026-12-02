@@ -1,25 +1,31 @@
-<p align="center">
-  <img src="docs/images/hero.svg" alt="Vuetable Next — one familiar table API for Vue 2.6, Vue 2.7 and Vue 3" width="100%">
-</p>
+# Vuetable Next
 
-<p align="center">
-  <strong>A familiar table API. A smoother path from Vue 2 to Vue 3.</strong><br>
-  Data tables, custom fields, selection, pagination and expandable rows — across Vue generations.
-</p>
+![Vuetable Next — one familiar table API for Vue 2.6, Vue 2.7 and Vue 3](https://raw.githubusercontent.com/Artles777/vuetable-next/main/docs/images/hero.svg)
 
-<p align="center">
-  <a href="#compatibility"><img src="https://img.shields.io/badge/Vue-2.6%20%7C%202.7%20%7C%203-41b883?style=flat-square" alt="Vue 2.6, Vue 2.7 and Vue 3"></a>
-  <a href="https://vuetable.com/guide/"><img src="https://img.shields.io/badge/API-vuetable--2-35495e?style=flat-square" alt="vuetable-2-compatible API"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-438b70?style=flat-square" alt="MIT license"></a>
-</p>
+**A familiar table API. A smoother path from Vue 2 to Vue 3.**
 
-<p align="center">
-  <a href="#quick-start">Quick start</a> ·
-  <a href="#screenshots">Screenshots</a> ·
-  <a href="#live-demos">Live demos</a> ·
-  <a href="https://vuetable.com/guide/">Documentation</a> ·
-  <a href="CONTRIBUTING.md">Contributing</a>
-</p>
+Data tables, custom fields, selection, pagination and expandable rows — across Vue generations.
+
+[![Vue 2.6, Vue 2.7 and Vue 3](https://img.shields.io/badge/Vue-2.6%20%7C%202.7%20%7C%203-41b883?style=flat-square)](#compatibility)
+[![vuetable-2-compatible API](https://img.shields.io/badge/API-vuetable--2-35495e?style=flat-square)](https://vuetable.com/guide/)
+[![MIT license](https://img.shields.io/badge/license-MIT-438b70?style=flat-square)](https://github.com/Artles777/vuetable-next/blob/main/LICENSE)
+
+## Contents
+
+- [Why Vuetable Next?](#why-vuetable-next)
+- [Quick start](#quick-start): [install](#install) · [Vue 3](#vue-3) · [Vue 2.6](#vue-26) · [Vue 2.7](#vue-27)
+- [Compatibility](#compatibility)
+- [Features in 1.1.0](#features-in-110): [declarative columns](#declarative-columns-opt-in) · [grouped headers and slots](#grouped-headers-and-extra-rows-opt-in) · [fixed columns](#fixed-columns-opt-in)
+- [Documentation and migration](#documentation-and-migration): [upstream API](#familiar-vuetable-2-documentation) · [performance](#vue-3-automatic-row-render-optimization) · [migration](#moving-an-existing-table) · [mixins and composables](#mixins-or-composables) · [TypeScript](#explicit-framework-entries-and-types)
+- [Live demos](#live-demos) · [screenshots](#screenshots)
+- [Development and checks](#development-and-checks) · [contributing](#contributing)
+- [Limitations and security](#limitations-and-security) · [license and credits](#license-and-credits)
+
+**First time here?** Start with your Vue version in [Quick start](#quick-start).
+For task-oriented guides and complete API examples, open the [documentation index](https://github.com/Artles777/vuetable-next/blob/main/docs/README.md).
+For release history, see the [changelog](https://github.com/Artles777/vuetable-next/blob/main/CHANGELOG.md).
+
+---
 
 ## Why Vuetable Next?
 
@@ -36,60 +42,24 @@ familiar table API while supporting both Vue 2 and Vue 3 applications.
 - **Keep dependencies shared.** Vue, `vue-demi` and Axios are external, not private copies embedded in the bundle.
 - **Use TypeScript.** Portable root declarations work across supported Vue generations; the explicit Vue 3 entry provides richer generated types.
 
-> **Version 1.0.11:** introduces the Vue 2.6 / Vue 2.7 / Vue 3 packaging,
+> **Compatibility note:** releases from `1.0.11` onward include the Vue 2.6 / Vue 2.7 / Vue 3 packaging,
 > public composables and portable declarations described here. The older
 > `1.0.10` release does not contain these compatibility changes.
 
-## Screenshots
-
-### Vue 3 · selection and expandable details
-
-![Real Vuetable Next component on Vue 3, with a selected row and expanded detail](docs/images/vue3-table.jpg)
-
-<details>
-<summary><strong>See the same component on Vue 2.6 and Vue 2.7</strong></summary>
-
-#### Vue 2.6 + Composition API
-
-![Real Vuetable Next component on Vue 2.6](docs/images/vue26-table.jpg)
-
-#### Vue 2.7 · native Composition API
-
-![Real Vuetable Next component on Vue 2.7](docs/images/vue27-table.jpg)
-
-</details>
-
-These are real browser captures of the **same packed library** in three isolated
-Vue applications. The surrounding dashboard and green theme are showcase styles,
-not a theme automatically installed by the library. No live customer data is used.
-
-## Compatibility
-
-| Application runtime | Declared support | Tested runtime | Composition API plugin |
-| --- | --- | --- | --- |
-| Vue 2.6 | `^2.6.14` | `2.6.14` | Install `@vue/composition-api` |
-| Vue 2.7 | Included in the Vue 2 range | `2.7.16` | Not needed |
-| Vue 3 | `^3.5.3` | `3.5.46` | Not needed |
-
-The package contains separately compiled Vue 2 and Vue 3 render functions.
-`vue-demi` selects the correct build for the installed runtime; no application
-alias or manual dependency patch is needed for normal root imports.
-
-Checks cover actual rendering, reactive data updates, legacy field mixins, custom
-fields, checkbox selection, events, detail-row parent access, component methods,
-teardown, module resolution and public declarations. Vue 2.6 is also checked with
-a webpack 4 consumer toolchain. This is not a claim that every upstream example
-or every possible consumer integration has been exhaustively tested.
+---
 
 ## Quick start
 
 ### Install
 
-Install the compatibility release:
+Install the latest stable release:
 
 ```sh
-npm install vuetable-next@^1.0.11
+npm install vuetable-next@latest
 ```
+
+`@latest` uses the package's current npm `latest` tag, so this command does not
+need to change for each release. Your application's lockfile records the resolved version.
 
 For Vue 2.6, also install the Composition API plugin:
 
@@ -104,10 +74,11 @@ npm install --legacy-peer-deps --package-lock=false
 npm pack
 ```
 
-Then install the generated archive from your application directory:
+Then install the generated archive from your application directory, replacing
+`VERSION` with the version in the filename printed by `npm pack`:
 
 ```sh
-npm install /absolute/path/to/vuetable-next/vuetable-next-1.0.11.tgz
+npm install /absolute/path/to/vuetable-next/vuetable-next-VERSION.tgz
 ```
 
 `npm pack` runs the dual build and package checks through `prepack`. The archive
@@ -221,6 +192,91 @@ new Vue({ render: createElement => createElement(App) }).$mount("#app");
 For global registration on either Vue 2 version, import `Vuetable` in your
 entry point and call `Vue.use(Vuetable)` before creating the root instance.
 
+---
+
+## Compatibility
+
+| Application runtime | Declared support | Tested runtime | Composition API plugin |
+| --- | --- | --- | --- |
+| Vue 2.6 | `^2.6.14` | `2.6.14` | Install `@vue/composition-api` |
+| Vue 2.7 | Included in the Vue 2 range | `2.7.16` | Not needed |
+| Vue 3 | `^3.5.3` | `3.5.46` | Not needed |
+
+The package contains separately compiled Vue 2 and Vue 3 render functions.
+`vue-demi` selects the correct build for the installed runtime; no application
+alias or manual dependency patch is needed for normal root imports.
+
+Checks cover actual rendering, reactive data updates, legacy field mixins, custom
+fields, checkbox selection, events, detail-row parent access, component methods,
+teardown, module resolution and public declarations. Vue 2.6 is also checked with
+a webpack 4 consumer toolchain. This is not a claim that every upstream example
+or every possible consumer integration has been exhaustively tested.
+
+---
+
+## Features in 1.1.0
+
+The new column, layout and pinning APIs are additive. Existing `fields` tables
+keep working without migration. See [1.1.0 release notes](https://github.com/Artles777/vuetable-next/blob/main/CHANGELOG.md#110---2026-12-02).
+
+### Declarative columns (opt-in)
+
+For left/right column pinning, dynamic group headers and custom totals, see
+[fixed columns](https://github.com/Artles777/vuetable-next/blob/main/docs/fixed-columns.md) and [table layout](https://github.com/Artles777/vuetable-next/blob/main/docs/table-layout.md).
+
+Alongside the existing `fields` API, declarations can provide column metadata and
+scoped templates. Import `Vuetable, { VuetableColumn }` from `vuetable-next`:
+
+```vue
+<Vuetable :data="rows" :api-mode="false">
+  <VuetableColumn field="name" label="Customer" sortable width="180px">
+    <template #default="{ row }"><strong>{{ row.name }}</strong></template>
+  </VuetableColumn>
+</Vuetable>
+```
+
+See the [declarative columns guide](https://github.com/Artles777/vuetable-next/blob/main/docs/declarative-columns.md) for all three
+runtime setups, both APIs, precedence and migration limits. This is additive,
+not full Buefy compatibility; existing `fields` tables need no migration.
+The [shared showcase](https://github.com/Artles777/vuetable-next/blob/main/demo/README.md#declarative-columns) has interactive controls.
+
+### Grouped headers and extra rows (opt-in)
+
+Keep the standard sortable header and add subheaders or totals with
+`beforeHeader`, `afterHeader`, `beforeFooter` and `afterFooter`. Enable
+`group-by="headerName"` for field objects or `group-by="group"` for declarative
+columns. Visible groups calculate their own spans and expose semantic boundary
+classes when columns are hidden or reordered.
+
+See [table layout and grouped headers](https://github.com/Artles777/vuetable-next/blob/main/docs/table-layout.md) for slot scope,
+precedence, gutter alignment and migration examples. Available starting with `1.1.0`.
+
+### Fixed columns (opt-in)
+
+Pin multiple columns on either side with `fixed: "left"` or `fixed: "right"`.
+Pinned columns move to their edge by default; `fixedOrder` sets their rank from
+that edge, and automatic ranks follow pin activation order. Choose
+`fixed-mode="in-place"` to keep the original column positions.
+
+
+For example, with object fields:
+
+```js
+const fields = [
+  { name: "customer", title: "Customer", fixed: "left", width: "180px" },
+  { name: "campaign", title: "Campaign", width: "320px" },
+  { name: "revenue", title: "Revenue", fixed: "right", fixedOrder: 1, width: "130px" }
+];
+```
+
+The same metadata works on `VuetableColumn`. Generated headers, grouped headers,
+custom subheaders and totals can share pinning styles through the public slot
+helpers. See the [fixed columns guide](https://github.com/Artles777/vuetable-next/blob/main/docs/fixed-columns.md) for ordering,
+custom rows, theme variables and viewport limits, then try the
+[scrolling playground](https://github.com/Artles777/vuetable-next/blob/main/demo/README.md#pinned-columns-playground).
+
+---
+
 ## Documentation and migration
 
 ### Familiar Vuetable-2 documentation
@@ -275,11 +331,13 @@ The generic `Vuetable` remains fully dynamic and warning-free for arbitrary
 prefixes/custom events. Vue 2 users keep the generic component:
 importing the factory is safe, but calling it throws a Vue-3-only error.
 
-For sorting state, inspect the live table ref’s `order`. `clearSortOrder()`
-detaches the table’s local order and leaves the owner’s `sortOrder` input
-unchanged; do not rely on Vue 2 prop-mutation quirks or treat that input as the
-live order after clearing. Replacing the owner’s `sortOrder` array resynchronizes
-the table with the new input.
+For sorting state, inspect the live table ref’s `sortOrder` or `order`.
+`clearSortOrder()` detaches the table’s local order and leaves the owner’s input
+array unchanged. For legacy compatibility, when the parent explicitly supplies
+`sortOrder`, its next update restores that input; replacing or extending the
+input array also resynchronizes the table. Without a supplied `sortOrder`, local
+sorting remains local. This behavior applies to Vue 2.6, Vue 2.7 and Vue 3 without
+prop-mutation warnings.
 
 ### Moving an existing table
 
@@ -327,7 +385,7 @@ import {
 } from "vuetable-next";
 ```
 
-See [Mixins and composables](docs/mixins-and-composables.md) for paired component
+See [Mixins and composables](https://github.com/Artles777/vuetable-next/blob/main/docs/mixins-and-composables.md) for paired component
 examples, props, event wiring, pagination data, and complete Vue 2.6 / Vue 2.7 /
 Vue 3 startup examples. Vue 2.6 registers `@vue/composition-api` once; Vue 2.7 and
 Vue 3 do not need that plugin. Existing mixins remain public — no forced migration.
@@ -348,7 +406,9 @@ declarations are portable; `/vue3` exposes the richer generated Vue 3 types.
 Portable composable refs support `.value`, reactive inputs and template usage.
 For native Vue 3 branded `Ref`/`ComputedRef` types or direct-ref `watch()`
 inference, import from `/vue3`; with the root entry, watch a getter instead.
-See the [typing examples](docs/mixins-and-composables.md#typescript-ref-interop).
+See the [typing examples](https://github.com/Artles777/vuetable-next/blob/main/docs/mixins-and-composables.md#typescript-ref-interop).
+
+---
 
 ## Live demos
 
@@ -387,10 +447,37 @@ For source-level Vue 3 development, `npm run dev` starts the Vite demo. The lega
 `dev:2` source demo is not the cross-version compatibility gate; use the packed
 demo and consumer matrix for Vue 2 verification.
 
+---
+
+## Screenshots
+
+### Vue 3 · selection and expandable details
+
+![Real Vuetable Next component on Vue 3, with a selected row and expanded detail](https://raw.githubusercontent.com/Artles777/vuetable-next/main/docs/images/vue3-table.jpg)
+
+<details>
+<summary><strong>See the same component on Vue 2.6 and Vue 2.7</strong></summary>
+
+#### Vue 2.6 + Composition API
+
+![Real Vuetable Next component on Vue 2.6](https://raw.githubusercontent.com/Artles777/vuetable-next/main/docs/images/vue26-table.jpg)
+
+#### Vue 2.7 · native Composition API
+
+![Real Vuetable Next component on Vue 2.7](https://raw.githubusercontent.com/Artles777/vuetable-next/main/docs/images/vue27-table.jpg)
+
+</details>
+
+These are real browser captures of the **same packed library** in three isolated
+Vue applications. The surrounding dashboard and green theme are showcase styles,
+not a theme automatically installed by the library. No live customer data is used.
+
+---
+
 ## Development and checks
 
 Use Node.js 22 for the documented development workflow. See
-[CONTRIBUTING.md](CONTRIBUTING.md) for complete setup, fork/collaborator Git
+[CONTRIBUTING.md](https://github.com/Artles777/vuetable-next/blob/main/CONTRIBUTING.md) for complete setup, fork/collaborator Git
 commands, linting, regression tests, package validation, the three-runtime matrix,
 type checks, browser verification and pull request requirements.
 
@@ -407,6 +494,19 @@ package on each supported framework. The build produces framework-specific
 render artifacts from shared component sources; generated files are not edited
 by hand.
 
+---
+
+## Contributing
+
+Bug reports, focused fixes and documentation improvements are welcome. Both fork
+contributors and repository collaborators should use feature branches and open
+pull requests against **`main`**.
+
+Read the [contribution guide](https://github.com/Artles777/vuetable-next/blob/main/CONTRIBUTING.md), include a reproduction and actual
+validation results, and use the [pull request template](https://github.com/Artles777/vuetable-next/blob/main/.github/pull_request_template.md).
+
+---
+
 ## Limitations and security
 
 - Vue 2.6 needs Composition API; Vue 2.7 and Vue 3 do not.
@@ -415,18 +515,11 @@ by hand.
 - Vue 2 has a known low-severity framework advisory, [GHSA-5j4c-8p2g-v4jx](https://github.com/advisories/GHSA-5j4c-8p2g-v4jx). Compatibility support does not make an end-of-life runtime security-supported.
 - Consumer verification is not a blanket guarantee for every upstream example or application integration. Test your own custom renderers, API contracts and migration scenarios.
 
-## Contributing
-
-Bug reports, focused fixes and documentation improvements are welcome. Both fork
-contributors and repository collaborators should use feature branches and open
-pull requests against **`main`**.
-
-Read the [contribution guide](CONTRIBUTING.md), include a reproduction and actual
-validation results, and use the [pull request template](.github/pull_request_template.md).
+---
 
 ## License and credits
 
-[MIT](LICENSE) · Maintained by Artem Alesenko.
+[MIT](https://github.com/Artles777/vuetable-next/blob/main/LICENSE) · Maintained by Artem Alesenko.
 
 Based on [Vuetable-2](https://github.com/ratiw/vuetable-2). Thanks to its original
 authors and contributors for the table API and documentation that this fork builds on.

@@ -28,7 +28,10 @@ describe("mutable owner sort-order compatibility", () => {
     return { owner, table, wrapper, dataManager, sortedRows };
   }
 
-  afterEach(() => wrappers.splice(0).forEach(wrapper => wrapper.unmount()));
+  afterEach(() => {
+    wrappers.splice(0).forEach(wrapper => wrapper.unmount());
+    vi.restoreAllMocks();
+  });
 
   it("keeps default sort arrays reactive and isolated between tables", async () => {
     const first = mount(Vuetable, { props: { fields, apiMode: false, loadOnStart: false } });
@@ -115,7 +118,7 @@ describe("mutable owner sort-order compatibility", () => {
     expect(dataManager).not.toHaveBeenCalled();
   });
 
-  it("OPUS004 truncates multiSort=false, detaches on clear and sorts locally", async () => {
+  it("SINGER-004 truncates multiSort=false and restores the source after a detached owner push", async () => {
     const { owner, table, dataManager } = setup([
       { field: "name", sortField: "name", direction: "desc" },
       { field: "rank", sortField: "rank", direction: "asc" }
@@ -138,10 +141,11 @@ describe("mutable owner sort-order compatibility", () => {
     expect(entry.direction).toBe("desc");
     array.push({ field: "name", direction: "desc" });
     await nextTick();
-    expect(table.order).toBe(cleared);
+    expect(table.order).toBe(array);
+    expect(table.sortOrder).toBe(array);
     expect(dataManager).toHaveBeenCalledTimes(1);
     table.callDataManager();
-    expect(dataManager.mock.calls[1][0]).toBe(cleared);
+    expect(dataManager.mock.calls[1][0]).toBe(array);
     owner.sortOrder = [{ field: "name", direction: "asc" }];
     await nextTick();
     expect(table.order).toBe(owner.sortOrder);
@@ -161,6 +165,102 @@ describe("mutable owner sort-order compatibility", () => {
     previous.splice(0);
     expect(table.order).toHaveLength(1);
     expect(dataManager).not.toHaveBeenCalled();
+  });
+
+  it.each(["parent render", "owner push"])("SINGER-004 exposes local sortOrder and restores input on %s", async action => {
+    const owner = reactive({ sortOrder: [{ field: "name", sortField: "name", direction: "desc" }], marker: 0 });
+    const rowClass = vi.fn(() => "row");
+    const warnings = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const dataManager = vi.fn(() => rows);
+    const tableProps = { fields, data: rows, rowClass, dataManager, apiMode: false, loadOnStart: false };
+    const parent = mount(defineComponent({ render: () => h("div", [
+      h("span", String(owner.marker)),
+      h(Vuetable, { ...tableProps, sortOrder: owner.sortOrder })
+    ]) }));
+    wrappers.push(parent);
+    const table = parent.findComponent(Vuetable).vm;
+    const source = owner.sortOrder;
+    await nextTick();
+    table.clearSortOrder();
+    const local = table.order;
+    table.singleColumnSort(table.tableFields[1]);
+    expect(table.sortOrder).toBe(local);
+    expect(table.sortOrder[0]).toMatchObject({ field: "rank", direction: "asc" });
+    expect(table.$props.sortOrder).toBe(source);
+    expect(source[0].direction).toBe("desc");
+    await nextTick();
+    expect(table.sortOrder).toBe(local);
+    if (action === "parent render") owner.marker++;
+    else source.push({ field: "rank", sortField: "rank", direction: "desc" });
+    await nextTick();
+    expect(table.sortOrder).toBe(source);
+    expect(table.order).toBe(source);
+    expect(table.getSortParam()).toBe(action === "parent render" ? "name|desc" : "name|desc,rank|desc");
+    expect(dataManager).not.toHaveBeenCalled();
+    rowClass.mockClear();
+    for (let marker = 2; marker <= 6; marker++) {
+      owner.marker = marker;
+      await nextTick();
+    }
+    expect(rowClass).not.toHaveBeenCalled();
+    expect(warnings).not.toHaveBeenCalled();
+    expect(errors).not.toHaveBeenCalled();
+    warnings.mockRestore();
+    errors.mockRestore();
+  });
+
+  it("SINGER-004 removes unmounted tables from shared parent update synchronization", async () => {
+    const owner = reactive({ showFirst: true, marker: 0, sortOrder: [{ field: "name", sortField: "name", direction: "desc" }] });
+    const tableProps = { fields, data: rows, apiMode: false, loadOnStart: false };
+    const parent = mount(defineComponent({ render: () => h("div", [
+      h("span", String(owner.marker)),
+      owner.showFirst ? h(Vuetable, { ...tableProps, key: "first", sortOrder: owner.sortOrder }) : null,
+      h(Vuetable, { ...tableProps, key: "second", sortOrder: owner.sortOrder })
+    ]) }));
+    wrappers.push(parent);
+    const [first, second] = parent.findAllComponents(Vuetable).map(wrapper => wrapper.vm);
+    first.clearSortOrder();
+    second.clearSortOrder();
+    owner.marker++;
+    await nextTick();
+    expect(first.sortOrder).toBe(owner.sortOrder);
+    expect(second.sortOrder).toBe(owner.sortOrder);
+    owner.showFirst = false;
+    await nextTick();
+    first.clearSortOrder();
+    const removedOrder = first.order;
+    second.clearSortOrder();
+    owner.marker++;
+    await nextTick();
+    expect(first.order).toBe(removedOrder);
+    expect(second.sortOrder).toBe(owner.sortOrder);
+    owner.showFirst = true;
+    await nextTick();
+    const remounted = parent.findAllComponents(Vuetable)[0].vm;
+    remounted.clearSortOrder();
+    owner.marker++;
+    await nextTick();
+    expect(remounted.sortOrder).toBe(owner.sortOrder);
+  });
+
+  it("SINGER-004 retains the local default order when no parent sortOrder input exists", async () => {
+    const owner = reactive({ marker: 0 });
+    const tableProps = { fields, data: rows, apiMode: false, loadOnStart: false };
+    const parent = mount(defineComponent({ render: () => h("div", [
+      h("span", String(owner.marker)), h(Vuetable, tableProps)
+    ]) }));
+    wrappers.push(parent);
+    const table = parent.findComponent(Vuetable).vm;
+    table.singleColumnSort(table.tableFields[0]);
+    table.clearSortOrder();
+    const local = table.order;
+    table.singleColumnSort(table.tableFields[1]);
+    await nextTick();
+    owner.marker++;
+    await nextTick();
+    expect(table.sortOrder).toBe(local);
+    expect(table.getSortParam()).toBe("rank|asc");
   });
 
   it("keeps reload, refresh, reset events and data-manager calls bounded", async () => {
@@ -276,7 +376,10 @@ describe("T4-VUETABLE-002 immutable sort-order compatibility", () => {
     table.multiColumnSort(table.tableFields[0]);
     owner.multiSort = false;
     await nextTick();
-    expect(cleared).toHaveLength(1);
+    const restored = table.order;
+    expect(cleared).toHaveLength(2);
+    expect(restored).not.toBe(cleared);
+    expect(restored).toHaveLength(1);
     expect(dataManager).toHaveBeenCalledTimes(2);
     table.clearSortOrder();
     const clearedAgain = table.order;
@@ -286,7 +389,7 @@ describe("T4-VUETABLE-002 immutable sort-order compatibility", () => {
     expect(clearedAgain).not.toBe(cleared);
     expect(wrapper.find("th").classes()).toContain("sorted-asc");
     expect(dataManager).toHaveBeenCalledTimes(3);
-    expect(dataManager.mock.calls.map(([order]) => order)).toEqual([active, cleared, clearedAgain]);
+    expect(dataManager.mock.calls.map(([order]) => order)).toEqual([active, restored, clearedAgain]);
     expect(input).toEqual([{ field: "name", direction: "desc" }, { field: "rank", direction: "asc" }]);
     expect(source).toEqual([{ field: "name", direction: "desc" }, { field: "rank", direction: "asc" }]);
     expect(warnings).not.toHaveBeenCalled();

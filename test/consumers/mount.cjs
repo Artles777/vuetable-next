@@ -384,8 +384,9 @@ async function verifySortOrder (Vue, table, legacy) {
   instance.multiColumnSort(fields[1]);
   owner.multiSort = false;
   await Vue.nextTick();
-  assert.equal(cleared.length, 1);
-  assert.equal(calls.length, 2, "Disabling multiSort must load once without a watcher feedback loop");
+  assert.equal(cleared.length, 2);
+  assert.equal(instance.order, original, "SINGER-004 parent updates must restore the prop order after clear");
+  assert.equal(calls.length, 1, "SINGER-004 restoring an already single-column input must not reload data");
   owner.sortOrder = [{ field: "rank", direction: "desc" }];
   await Vue.nextTick();
   assert.equal(instance.order, owner.sortOrder);
@@ -414,9 +415,9 @@ async function verifySortOrder (Vue, table, legacy) {
   assert.equal(owner.sortOrder[0].field, "rank");
   instance.callDataManager();
   await Vue.nextTick();
-  assert.equal(calls.length, 5, "Only explicit data loads and multiSort truncation may call dataManager");
-  assert.ok(calls.slice(2, 4).every(call => call.order === owner.sortOrder));
-  assert.equal(calls[4].order, clearedReplacement);
+  assert.equal(calls.length, 4, "Only explicit data loads may call dataManager after restoring single-column input");
+  assert.ok(calls.slice(1, 3).every(call => call.order === owner.sortOrder));
+  assert.equal(calls[3].order, clearedReplacement);
   if (legacy) app.$destroy();
   else app.unmount();
   console.log(`PASS mutable owner sorting, rows, normalization reactivity and bounded loads on Vue ${Vue.version}`);
@@ -526,7 +527,10 @@ async function verifyImmutableSortOrder (Vue, table, legacy) {
     instance.multiColumnSort(fields[0]);
     owner.multiSort = false;
     await Vue.nextTick();
-    assert.equal(cleared.length, 1);
+    const restored = instance.order;
+    assert.equal(cleared.length, 2);
+    assert.notEqual(restored, cleared);
+    assert.equal(restored.length, 1);
     assert.equal(calls.length, 2);
     instance.clearSortOrder();
     const clearedAgain = instance.order;
@@ -536,7 +540,7 @@ async function verifyImmutableSortOrder (Vue, table, legacy) {
     assert.notEqual(clearedAgain, cleared);
     assert.ok(instance.$el.querySelector("th").classList.contains("sorted-asc"));
     assert.equal(calls.length, 3);
-    assert.deepEqual(calls.map(call => call.order), [active, cleared, clearedAgain]);
+    assert.deepEqual(calls.map(call => call.order), [active, restored, clearedAgain]);
     const expected = [
       scenario.append ? { field: "name", sortField: "name", direction: "desc" } : { field: "name", direction: "desc" },
       { field: "rank", direction: "asc" }

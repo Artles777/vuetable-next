@@ -32,6 +32,23 @@ describe("T4-VUETABLE-004 event-prefix compatibility", () => {
     vi.restoreAllMocks();
   });
 
+  it("retains rows and legacy stringified event names for a nullable prefix", async () => {
+    const callback = vi.fn();
+    const wrapper = mount(Vuetable, {
+      props: { fields: ["name"], data: [{ id: 1, name: "Alpha" }], apiMode: false, loadOnStart: false, eventPrefix: null as any },
+      attrs: { onNullArbitraryEvent: callback }
+    });
+    wrappers.push(wrapper);
+    await nextTick();
+    expect(wrapper.find("tbody").text()).toContain("Alpha");
+    wrapper.element.dispatchEvent(new CustomEvent("null-arbitrary-event"));
+    expect(callback).not.toHaveBeenCalled();
+    wrapper.vm.fireEvent("-arbitrary-event", "payload");
+    expectOnce(callback, "payload");
+    expect(warnings).not.toHaveBeenCalled();
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["click", "onClick", "click"],
     ["key", "onKeydownCapture", "keydown"],

@@ -1,0 +1,113 @@
+import { isVue2 } from "vue-demi";
+
+interface Declaration {
+  field: Record<string, any>;
+  cell?: (scope: any) => any;
+  header?: (scope: any) => any;
+}
+
+function booleanProp (value: unknown, name: string, fallback: boolean) {
+  return value === undefined ? fallback : value === "" || value === name || Boolean(value);
+}
+
+function templateSlot (template: any) {
+  if (typeof template !== "function") return undefined;
+  return (scope: any) => {
+    const result = template(scope);
+    return Array.isArray(result) ? result : result == null ? [] : [result];
+  };
+}
+
+export function useVuetableColumns (options: {
+  fields: { value: any[] };
+  normalize: (field: any, index: number) => any;
+  warn: (message: string) => void;
+}) {
+  let declarations = new Map<string, Declaration>();
+  let previousMetadata = new Map<string, Record<string, any>>();
+  let previousWarnings = new Set<string>();
+  let declared = false;
+
+  function discover (nodes: any) {
+    const found = new Map<string, Declaration>();
+    const warnings = new Set<string>();
+    function visit (node: any) {
+      if (Array.isArray(node)) {
+        node.forEach(visit);
+        return;
+      }
+      if (!node || typeof node !== "object") return;
+      const component = isVue2 ? node.componentOptions?.Ctor?.options : node.type;
+      if (component?.__vuetableColumn === true) {
+        const raw = isVue2
+          ? { ...node.data?.attrs, ...node.componentOptions?.propsData }
+          : node.props || {};
+        const field = raw.field;
+        if (typeof field !== "string" || !field) {
+          warnings.add("VuetableColumn requires a non-empty field.");
+          return;
+        }
+        if (found.has(field)) {
+          warnings.add(`Duplicate VuetableColumn field: ${field}. The first declaration wins.`);
+          return;
+        }
+        const value = (camel: string, kebab: string) => raw[camel] ?? raw[kebab];
+        const commonClass = isVue2 ? [node.data?.staticClass, node.data?.class] : raw.class;
+        const templates = isVue2 ? node.data?.scopedSlots || {} : node.children || {};
+        const children = isVue2 ? node.componentOptions?.children : Array.isArray(templates) ? templates : undefined;
+        found.set(field, {
+          field: {
+            name: field,
+            title: raw.label,
+            sortField: booleanProp(raw.sortable, "sortable", false) ? value("sortField", "sort-field") || field : null,
+            width: raw.width ?? null,
+            fixed: raw.fixed,
+            fixedOrder: Object.prototype.hasOwnProperty.call(raw, "fixedOrder") ? raw.fixedOrder : raw["fixed-order"],
+            group: raw.group ?? null,
+            visible: booleanProp(raw.visible, "visible", true),
+            titleClass: [commonClass, value("headerClass", "header-class")],
+            dataClass: [commonClass, value("cellClass", "cell-class")],
+            $_columnKey: field
+          },
+          cell: templateSlot(templates.default) || (children?.length ? () => children : undefined),
+          header: templateSlot(templates.header)
+        });
+        return;
+      }
+      if (typeof node.type === "symbol" && Array.isArray(node.children)) visit(node.children);
+    }
+    visit(nodes);
+    warnings.forEach(message => {
+      if (!previousWarnings.has(message)) options.warn(message);
+    });
+    previousWarnings = warnings;
+    declarations = found;
+    declared = found.size > 0;
+  }
+
+  function reconcile () {
+    const nextMetadata = new Map<string, Record<string, any>>();
+    const next = [...declarations].map(([name, declaration], index) => {
+      const metadata = options.normalize(declaration.field, index);
+      nextMetadata.set(name, metadata);
+      const previous = previousMetadata.get(name);
+      const existing = options.fields.value.find(field => field.$_columnKey === name);
+      if (!previous || !existing) return { ...metadata };
+      for (const key of Object.keys(metadata)) {
+        if (JSON.stringify(metadata[key]) !== JSON.stringify(previous[key])) existing[key] = metadata[key];
+      }
+      return existing;
+    });
+    if (next.length !== options.fields.value.length || next.some((field, index) => field !== options.fields.value[index])) {
+      options.fields.value = next;
+    }
+    previousMetadata = nextMetadata;
+  }
+
+  return {
+    discover,
+    reconcile,
+    hasDeclarations: () => declared,
+    getColumnSlot: (name: string, header = false) => header ? declarations.get(name)?.header : declarations.get(name)?.cell
+  };
+}

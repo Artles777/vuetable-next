@@ -1,6 +1,7 @@
 <template>
   <th
     v-if="isHeader"
+    v-bind="$attrs"
     class="vuetable-th-component-checkbox">
     <input
       ref="checkbox"
@@ -11,6 +12,7 @@
   </th>
   <td
     v-else
+    v-bind="$attrs"
     class="vuetable-td-component-checkbox">
     <input
       ref="checkbox"
@@ -30,6 +32,7 @@ type CustomEvent = Event & { target: { checked: boolean } };
 export default defineComponent({
 
   name: "vuetable-field-checkbox",
+  inheritAttrs: false,
   props: {
     rowData: { type: Object, required: false },
     rowIndex: { type: Number, required: false },

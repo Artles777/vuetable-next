@@ -24,6 +24,8 @@ export interface VuetablePaginationData {
 }
 
 export interface VuetableField {
+  fixed?: VuetableFixedSide;
+  fixedOrder?: number;
   name: string | object;
   sortField?: string | null;
   title?: string | ((value?: any) => string);
@@ -36,7 +38,9 @@ export interface VuetableField {
 }
 
 export interface VuetableProps {
-  fields: Array<string | VuetableField>;
+  fixedMode?: "edges" | "in-place";
+  groupBy?: string | null;
+  fields?: Array<string | VuetableField>;
   apiMode?: boolean;
   apiUrl?: string;
   httpMethod?: "get" | "post";
@@ -110,6 +114,77 @@ export interface CreateVuetableOptions {
 }
 export declare function createVuetable(options?: CreateVuetableOptions): VuetableComponent<VuetableInstance>;
 export declare const VuetableColGutter: VuetableComponent;
+export interface VuetableColumnProps {
+  fixed?: VuetableFixedSide;
+  fixedOrder?: number;
+  group?: string | number | null;
+  field: string;
+  label?: string;
+  sortable?: boolean;
+  sortField?: string;
+  width?: string;
+  visible?: boolean;
+  headerClass?: string;
+  cellClass?: string;
+  class?: string | string[] | Record<string, boolean>;
+}
+export interface VuetableColumnDefinition {
+  fixed?: VuetableFixedSide;
+  fixedOrder?: number;
+  name: string | object;
+  title: string | ((value?: any) => string);
+  sortField: string | null;
+  visible: boolean;
+  width: string | null;
+  titleClass: any;
+  dataClass: any;
+  [key: string]: any;
+}
+export interface VuetableColumnCellScope<Row = Record<string, any>> {
+  row: Row;
+  index: number;
+  column: VuetableColumnDefinition;
+}
+export interface VuetableColumnHeaderScope {
+  column: VuetableColumnDefinition;
+  index: number;
+}
+export type VuetableGroupValue = string | number | null;
+export type VuetableFixedSide = "left" | "right";
+export type VuetableCellRegion = "header" | "body" | "footer";
+export interface VuetableCellProps {
+  class: string[];
+  style: Record<string, string>;
+  "data-vuetable-column"?: string;
+}
+export interface VuetableHeaderGroup<Field = VuetableColumnDefinition> extends VuetableColumnGroup<Field> {
+  groupKey: string;
+  fixed?: VuetableFixedSide;
+  isGroupStart: boolean;
+  isGroupEnd: boolean;
+}
+export interface VuetableColumnGroup<Field = VuetableColumnDefinition> {
+  key: string;
+  value: VuetableGroupValue;
+  fields: Field[];
+  colspan: number;
+  startIndex: number;
+  endIndex: number;
+}
+export interface VuetableTableSlotScope<Field = VuetableColumnDefinition> extends Record<string, unknown> {
+  fields: Field[];
+  visibleFields: Field[];
+  groups: VuetableColumnGroup<Field>[];
+  headerGroups: VuetableHeaderGroup<Field>[];
+  getCellProps(field: Field, region?: VuetableCellRegion): VuetableCellProps;
+  getSpanProps(fields: Field[], region?: VuetableCellRegion): VuetableCellProps;
+  columnCount: number;
+  isFixedHeader: boolean;
+  scrollVisible: boolean;
+  scrollBarWidth: string;
+}
+export type VuetableTableScope<Field = VuetableColumnDefinition> = VuetableTableSlotScope<Field>;
+export declare const VuetableColumn: VuetableComponent<{ $props: VuetableColumnProps }>;
 export declare const VuetableFieldCheckbox: VuetableComponent;
 export declare const VuetableFieldHandle: VuetableComponent;
 export declare const VuetableFieldSequence: VuetableComponent;

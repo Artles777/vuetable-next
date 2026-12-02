@@ -1,5 +1,6 @@
 import type { App } from "vue-demi";
 import VuetableComponent from "./components/Vuetable.vue";
+import VuetableColumn from "./components/VuetableColumn";
 import VuetableColGutter from "./components/VuetableColGutter.vue";
 import VuetableFieldCheckbox from "./components/VuetableFieldCheckbox.vue";
 import VuetableFieldHandle from "./components/VuetableFieldHandle.vue";
@@ -26,6 +27,7 @@ if (runtimeGlobal && !runtimeGlobal.Promise) {
 
 function install (Vue: App) {
   Vue.component("vuetable", Vuetable);
+  Vue.component("vuetable-column", VuetableColumn);
   Vue.component("vuetable-col-gutter", VuetableColGutter);
   Vue.component("vuetable-field-checkbox", VuetableFieldCheckbox);
   Vue.component("vuetable-field-handle", VuetableFieldHandle);
@@ -63,6 +65,12 @@ export {
 };
 
 export default Vuetable;
+
+export { VuetableColumn };
+export type { VuetableColumnProps, VuetableColumnDefinition, VuetableColumnCellScope, VuetableColumnHeaderScope } from "./components/VuetableColumn";
+export type { VuetableGroupValue, VuetableColumnGroup, VuetableTableSlotScope, VuetableTableScope } from "./components/useVuetableColumnGroups";
+export type { VuetableHeaderGroup } from "./components/useVuetableColumnGroups";
+export type { VuetableFixedSide, VuetableCellRegion, VuetableCellProps } from "./components/useVuetableFixedColumns";
 
 export { createVuetable } from "./components/createVuetable";
 export type { CreateVuetableOptions } from "./components/createVuetable";

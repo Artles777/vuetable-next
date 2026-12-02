@@ -1,5 +1,17 @@
 # Packed-library showcases
 
+[Package overview](../README.md) · [Documentation index](../docs/README.md)
+
+## Contents
+
+- [Declarative columns](#declarative-columns)
+- [Factory playground](#factory-playground)
+- [Opening the demo and troubleshooting links](#opening-the-demo-and-troubleshooting-links)
+- [Grouped layout playground](#grouped-layout-playground)
+- [Pinned columns playground](#pinned-columns-playground)
+
+---
+
 Run `npm run demo` from the repository root for the Vue 2.6, Vue 2.7 and Vue 3
 showcases. This is the recommended demo command for all three runtimes.
 
@@ -23,6 +35,39 @@ The five buttons call the real table fixture's replace/select/clear/reload/detai
 APIs. The state panel reports actual rows, selection, custom-event counts and
 runtime errors. The surrounding layout and green theme are showcase-owned CSS,
 not the library's default appearance.
+
+## Declarative columns
+
+The **Declarative columns** card appears on all three shared runtime pages
+(`/vue-2.6/`, `/vue-2.7/`, `/vue-3/`). It mounts a second real table using the
+packed library's `VuetableColumn`, without replacing the legacy Orders overview.
+See [the API guide](../docs/declarative-columns.md) for setup and precedence.
+
+- **Reorder columns:** swaps the keyed Customer/Amount declarations and their
+  numbered headers; each custom cell must remain under its matching header.
+- **Show Amount column:** active when Amount is visible; hides/restores it through `visible`, including
+  after reorder. Customer remains visible. The button exposes its pressed state.
+- **Update caption + rows:** increments the Customer caption in both its header
+  and cell template, changes Alex's name, and adds $10 to every amount. Repeat
+  while Amount is hidden, then restore it: updated values must appear.
+- Click a sortable header and inspect its sort icon and the live `sortOrder`.
+  This local fixture demonstrates sort state, not application-owned data sorting.
+  Inspect the compact live JSON (`order` is the
+  normalized field order, including fields hidden with `visible`; `rows` are
+  actual table data). Verify the older selection/detail/replace controls still
+  operate only on Orders overview. Switch runtimes to repeat with fresh state.
+
+New QA selectors all start with `columns-`: `columns-section`, `columns-table`,
+`columns-reorder`, `columns-toggle`, `columns-update`, `columns-status`,
+`columns-result`, `columns-header-name`, `columns-header-amount`, and
+`columns-cell-<field>-<row id>`. The card reports an unavailable export rather
+than pretending to pass when served with an older library build.
+
+`test/consumers/browser.cjs` uses Vue 2 `scopedSlots` versus Vue 3 slot children;
+`demo/vue2/index.vue` and `demo/vue3/index.vue` show declarative SFC syntax.
+These source examples do not replace the recommended packed-runtime demo runner.
+The controls/status are manual QA aids, not proof of a clean consumer/browser
+test run. Pack/build only after the runtime implementation has been integrated.
 
 ## Factory playground
 
@@ -107,3 +152,54 @@ one Vue 3 application. An explicitly selected port also applies to every link.
 The printed loopback URLs work only on the computer running the command. There
 is no hosted public demo in this workflow. Repository changes must also be
 pushed before a new clone from GitHub can contain them.
+
+## Grouped layout playground
+
+Each runtime page also contains **Grouped headers, subheaders and totals**.
+It uses the regular `fields` API with `group-by="headerName"`, not a special
+demo-only wrapper. The title/subheader and totals/footnote use the additive
+header/footer slots; separators use semantic group boundary classes.
+
+1. **Show Leads:** active means the column is visible. Turn it off: Leads
+   disappears, Traffic shrinks from two columns to one and totals align.
+2. **Split / join Traffic:** Revenue moves between Clicks and Leads. Traffic
+   becomes two independent spans instead of incorrectly crossing Finance.
+3. **Rename Traffic:** group captions refresh without changing field names.
+4. **Toggle fixed header:** custom header rows stay above the body, once only.
+5. **Toggle many rows:** enable fixed mode first, then test scrollbar/gutter
+   alignment with two versus twenty rows. Check both header and footer widths.
+
+Repeat on Vue 2.6, Vue 2.7 and Vue 3. Inspect the live JSON for visible field
+order, group spans and runtime errors. These features are being prepared for
+the next package release; use the fresh locally built package when testing.
+
+Toggle controls are highlighted while active and expose `aria-pressed` for
+assistive technology. For **Show Leads**, active means the Leads column is
+visible; the other controls mean split groups, renamed labels, fixed header and
+many rows respectively. Press again to restore the previous mode.
+
+See [the layout guide](../docs/table-layout.md) for copyable slot/field examples,
+override precedence and custom-component class forwarding.
+
+## Pinned columns playground
+
+The **Pinned columns · left and right** section starts with two columns pinned
+on each side. Scroll inside the table; their headers, cells, custom subheader
+and totals should stay aligned. All controls expose their current state.
+
+1. Disable/re-enable each side: only that side should stop/start sticking.
+2. Hide/show Customer: the left offsets close the gap and restore it.
+3. Interleave source columns: fixed columns still collect at their edges by
+   default. Enable Keep source order: the interleaved order is now preserved
+   while sticky positioning remains enabled. Disable it to restore edge groups.
+4. Toggle fixed header: horizontal scrolling keeps header/body/totals aligned.
+5. Narrow the container: right-fixed cells follow the new viewport edge. This
+   example uses explicit widths, so its cell widths and cumulative offsets stay
+   the same; content-driven resize is covered by the library's geometry tests.
+6. Switch to VuetableColumn: the same metadata/visibility/order applies.
+7. Enable Custom pin order: explicit per-side ranks override automatic pinning
+   order. Keep source order ignores relocation while retaining sticky cells.
+
+Repeat on all three Vue runtimes. On a small viewport, hide Customer or disable
+one side so the pinned areas fit. See [the complete guide](../docs/fixed-columns.md)
+for templates, custom component forwarding, groups, themes and limitations.

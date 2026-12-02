@@ -4,6 +4,8 @@ import type { ComputedRef } from "vue-demi";
 export type VuetableFieldRow = Record<string, any>;
 
 export interface VuetableFieldDefinition {
+  fixed?: "left" | "right";
+  fixedOrder?: number;
   name?: string | object;
   [key: string]: any;
 }

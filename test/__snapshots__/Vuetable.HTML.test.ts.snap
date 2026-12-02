@@ -11,23 +11,21 @@ exports[`Vuetable - HTML structure > renders the HTML table 1`] = `
     <table
       class="vuetable ui blue selectable unstackable celled table fixed"
     >
+      
       <colgroup>
-        
-        
         <col
           class="vuetable-col-code code-0"
         />
-        
-        
         <col
           class="vuetable-col-describe describe-1"
         />
+      </colgroup>
+      
+      <thead>
+        
         
         
         <!--v-if-->
-      </colgroup>
-      <thead>
-        
         
         <tr
           index="0"
@@ -58,8 +56,14 @@ exports[`Vuetable - HTML structure > renders the HTML table 1`] = `
         </tr>
         
         
+        
+        
       </thead>
       <tfoot>
+        
+        
+        
+        
         
         
       </tfoot>
