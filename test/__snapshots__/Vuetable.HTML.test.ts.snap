@@ -9,7 +9,7 @@ exports[`Vuetable - HTML structure > renders the HTML table 1`] = `
     class="vuetable-body-wrapper"
   >
     <table
-      class="vuetable ui blue selectable unstackable celled table fixed"
+      class="vuetable ui blue selectable unstackable celled table vuetable-semantic-table fixed"
     >
       
       <colgroup>

@@ -3,6 +3,62 @@
 Notable changes to Vuetable Next. Published releases use semantic versions and
 dates in `YYYY-MM-DD` format.
 
+## [1.1.1] - 2026-12-02
+
+### Fixed
+
+- Ignore superseded API responses so rapid filtering cannot restore old rows or
+  pagination after a newer empty result
+  ([upstream vuetable-2 #618](https://github.com/ratiw/vuetable-2/issues/618)). Guard
+  queued completion events, reentrant handlers and unmounting; isolate request
+  options for overlapping GET/POST loads and preserve custom transport callbacks.
+- Prevent Vuetify 2 color utilities from filling the built-in Semantic UI table
+  and sorting/drag icons with solid backgrounds
+  ([upstream vuetable-2 #691](https://github.com/ratiw/vuetable-2/issues/691)).
+  Preserve existing default classes, fixed-header styling and explicit custom
+  theme overrides; the correction is scoped to Vuetify application containers.
+- Keep custom-field component state attached to record identity during pagination
+  and row reordering, rather than reusing the previous row position's state
+  ([upstream vuetable-2 #737](https://github.com/ratiw/vuetable-2/issues/737)). Custom
+  fields loading data in `mounted` no longer show the previous page's result for
+  new record IDs. Refreshing the same record preserves its instance.
+- Include the complete row as the third `checkbox-toggled` event argument on
+  selection and deselection
+  ([upstream vuetable-2 #716](https://github.com/ratiw/vuetable-2/issues/716)). Keep
+  the existing checked/field-name arguments and the select-all event unchanged.
+
+### Documentation
+
+- Clarify supported programmatic row ordering and the icon-only `__handle` field
+  from [upstream #612](https://github.com/ratiw/vuetable-2/issues/612); include a
+  local-data example and distinguish future drag-and-drop from current behavior.
+- Explain overlapping requests, latest-load ownership, loading events and the
+  boundaries of response suppression versus transport cancellation.
+- Explain `track-by` defaults, internal row keys, missing-ID limitations and when
+  custom-field loaders need watchers, with examples for all supported Vue versions.
+- Clarify numeric `initial-page`, deferred loading, `reload()` versus `refresh()`
+  and query-parameter overrides.
+- Document checkbox event argument order and how to receive the selected row.
+
+### Tests
+
+- Verify zero-based API requests, page controls, navigation boundaries and
+  reset behavior from [upstream #627](https://github.com/ratiw/vuetable-2/issues/627),
+  with documentation distinguishing table `initial-page` / `first-page` and
+  paginator `first-page`. No runtime correction was needed for this scenario.
+- Cover deletion of the final local record from
+  [upstream #631](https://github.com/ratiw/vuetable-2/issues/631): array mutation,
+  replacement, data-manager refresh, empty state and adding records again. The
+  reported stale-row behavior did not reproduce; no runtime change was needed.
+- Verify literal filter values, including `%`, and configurable repeated query
+  keys from [upstream #646](https://github.com/ratiw/vuetable-2/issues/646) and
+  [#650](https://github.com/ratiw/vuetable-2/issues/650). No runtime correction
+  was needed for parameter transport; server-side matching remains API-owned.
+- Protect the already-working API `initial-page` behavior described in
+  [upstream vuetable-2 #727](https://github.com/ratiw/vuetable-2/issues/727): verify
+  GET/POST, custom query parameters and deferred loading on Vue 2.6, Vue 2.7 and
+  Vue 3. No runtime fix was needed for the reported scenario.
+
 ## [1.1.0] - 2026-12-02
 
 ### Added

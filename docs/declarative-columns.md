@@ -276,4 +276,4 @@ See the [shared render-function fixture](../test/consumers/browser.cjs) and
 - The showcase controls are manual QA aids. Syntax/server checks alone do not
   verify the new runtime; packed builds and three-runtime browser verification
   must run after implementation integration. Existing release history is not
-  evidence that this unreleased feature has passed those checks.
+  evidence that a later change has passed those checks.

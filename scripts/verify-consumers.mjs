@@ -47,6 +47,11 @@ for (const consumer of cases) {
     cwd: directory, stdio: "inherit", timeout: 30000
   });
   writeFileSync(join(directory, "verify.cjs"), fixture);
+  writeFileSync(join(directory, "request-concurrency.cjs"), readFileSync(join(root, "test/consumers/request-concurrency.cjs")));
+  execFileSync(process.execPath, ["request-concurrency.cjs", root], {
+    cwd: directory, stdio: "inherit", timeout: 30000
+  });
+  writeFileSync(join(directory, "nested.cjs"), readFileSync(join(root, "test/consumers/nested.cjs")));
   writeFileSync(join(directory, "fixed-columns.cjs"), readFileSync(join(root, "test/consumers/fixed-columns.cjs")));
   execFileSync(process.execPath, ["fixed-columns.cjs", root], {
     cwd: directory, stdio: "inherit", timeout: 30000

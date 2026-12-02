@@ -16,7 +16,8 @@ Data tables, custom fields, selection, pagination and expandable rows — across
 - [Quick start](#quick-start): [install](#install) · [Vue 3](#vue-3) · [Vue 2.6](#vue-26) · [Vue 2.7](#vue-27)
 - [Compatibility](#compatibility)
 - [Features in 1.1.0](#features-in-110): [declarative columns](#declarative-columns-opt-in) · [grouped headers and slots](#grouped-headers-and-extra-rows-opt-in) · [fixed columns](#fixed-columns-opt-in)
-- [Documentation and migration](#documentation-and-migration): [upstream API](#familiar-vuetable-2-documentation) · [performance](#vue-3-automatic-row-render-optimization) · [migration](#moving-an-existing-table) · [mixins and composables](#mixins-or-composables) · [TypeScript](#explicit-framework-entries-and-types)
+- [Documentation and migration](#documentation-and-migration): [upstream API](#familiar-vuetable-2-documentation) · [performance](#vue-3-automatic-row-render-optimization) · [migration](#moving-an-existing-table) · [API request ordering](#overlapping-api-requests) · [initial page](#initial-page-in-api-mode) · [checkbox events](#checkbox-events-and-row-data) · [row identity](#row-identity-and-custom-field-loading) · [row order](#row-order-and-drag-handles) · [mixins and composables](#mixins-or-composables) · [TypeScript](#explicit-framework-entries-and-types)
+- [Semantic UI and Vuetify styles](#semantic-ui-and-vuetify-styles)
 - [Live demos](#live-demos) · [screenshots](#screenshots)
 - [Development and checks](#development-and-checks) · [contributing](#contributing)
 - [Limitations and security](#limitations-and-security) · [license and credits](#license-and-credits)
@@ -363,6 +364,355 @@ import Vuetable, {
 Built-in field components `VuetableFieldCheckbox`, `VuetableFieldHandle` and
 `VuetableFieldSequence`, plus `VuetableColGutter`, are also named exports.
 Internal `.vue` source paths are not public package entry points.
+
+### Semantic UI and Vuetify styles
+
+The built-in class defaults target Semantic UI. Include your Semantic UI theme
+and import the library stylesheet once:
+
+```js
+import "vuetable-next/style.css";
+```
+
+Vuetify 2 uses generic `blue` and `grey` utility classes that can otherwise
+paint the table and sorting/drag icons with solid backgrounds
+([upstream vuetable-2 #691](https://github.com/ratiw/vuetable-2/issues/691)).
+Inside Vuetify's `.v-application` container, the library protects its built-in
+defaults: the table stays white with the standard Semantic UI blue top border,
+and the icons keep transparent backgrounds. This also covers the separate
+header/body tables used by fixed headers. Outside Vuetify, the existing theme
+classes and styling are unchanged.
+
+Explicit `css` entries remain application-owned and are not rewritten. For a
+custom theme, supply its table and icon classes through the existing `css` prop:
+
+```vue
+<Vuetable
+  :fields="fields"
+  :css="{ tableClass: 'my-table', sortableIcon: 'my-sort-icon' }"
+/>
+```
+
+An explicitly supplied `tableClass` containing `blue` still opts into that
+class's framework styles; remove conflicting utilities from your custom theme
+or resolve their cascade in application CSS. The compatibility correction is
+not a replacement for a full Vuetify table theme.
+
+### Overlapping API requests
+
+API tables apply results from the **most recently started load**, not whichever
+response happens to arrive last. This applies to Vue 2.6, Vue 2.7 and Vue 3,
+including `createVuetable()` and custom `http-fetch` transports.
+
+For example, searching `Ju` and then `Junaid` can produce two overlapping
+requests. If the `Junaid` response is empty, a slower `Ju` response must not bring
+the previous rows back. This fixes the request-ordering scenario reported in
+[upstream vuetable-2 #618](https://github.com/ratiw/vuetable-2/issues/618).
+
+```js
+methods: {
+  async searchChanged(value) {
+    this.filters.search = value
+    await this.$nextTick()
+    await this.$refs.table.refresh()
+  }
+}
+```
+
+Bind `filters` with `:append-params="filters"`. `refresh()` resets to `first-page`;
+`reload()` keeps the current page. No debounce or cancellation setup is required
+for correct response ordering. Debouncing remains an optional application-level
+way to reduce network traffic.
+
+- Obsolete responses do not replace rows or pagination, invoke the response
+  transform/custom completion callbacks, or emit new success/error/completion
+  events. Already-emitted events are not undone.
+- Starting another load inside a loading/completion handler also supersedes the
+  older operation. Its remaining work and queued pagination/loaded events are
+  skipped; an old response cannot finish a newer load's spinner.
+- Unmounting, `resetData()` or an explicit non-null `setData()` invalidates pending
+  responses. Overlapping asynchronous data-manager results follow the same rule.
+- Each request receives its own top-level options and query parameters; POST
+  requests do not remove `params` from the supplied `http-options` object.
+- Requests are **not automatically cancelled** on the server. `instanceFetch`
+  remains the raw transport promise; it can still settle even when the table
+  ignores that request's result. The promise returned by `reload()` / `loadData()`
+  still waits for its own request. Arbitrary async side effects inside your own
+  callbacks remain your application's responsibility.
+
+This is response-order protection, not server-side filtering: the API must still
+return the correct records and pagination for the requested filter.
+
+### Initial page in API mode
+
+Use a numeric binding to start the first API request on another page:
+
+```vue
+<Vuetable
+  ref="table"
+  api-url="/api/articles"
+  :fields="fields"
+  :initial-page="3"
+/>
+```
+
+The first request sends `page=3`, not an initial page-one request followed by
+page three. This works with GET, POST, custom `queryParams` mappings/callbacks,
+and all three supported Vue runtimes. Your server must honor the page parameter
+and return matching rows and pagination metadata.
+
+- `initial-page` defaults to `1` and initializes the table when it is created;
+  it is not a controlled current-page prop. Changing it later does not navigate.
+- `reload()` loads the current page. With `:load-on-start="false"`, calling
+  `reload()` for the first time still uses `initial-page`.
+- `refresh()` intentionally resets to `first-page` (default `1`). Sorting and a
+  changed `api-url` with `reactive-api-url` enabled also reset the page.
+- If a saved page number or URL arrives asynchronously, use `v-if` to create the
+  table only after both are ready. Otherwise an initial value of `1` can already
+  have been read, or a later URL change can trigger a reset.
+- A `queryParams` callback owns the generated parameters; forward its `page`
+  argument. Avoid a conflicting page key in `append-params`, whose values
+  override generated query parameters.
+
+[Upstream vuetable-2 #727 — initial-page not working](https://github.com/ratiw/vuetable-2/issues/727)
+reports page one being requested despite an initial page of three. This symptom
+does **not** reproduce in this fork's current implementation. Regression tests
+verify the first request, rendered rows and pagination event across Vue 2.6,
+Vue 2.7 and Vue 3; no runtime behavior was changed for this issue.
+
+#### Zero-based API pagination
+
+For an API whose first page index is `0`, configure the table and the separate
+pagination component consistently:
+
+```vue
+<Vuetable
+  ref="table"
+  api-url="/api/articles"
+  :fields="fields"
+  pagination-path="pagination"
+  :initial-page="0"
+  :first-page="0"
+  @vuetable:pagination-data="onPaginationData"
+/>
+<VuetablePagination
+  ref="pagination"
+  :first-page="0"
+  @vuetable-pagination:change-page="onChangePage"
+/>
+```
+
+```js
+onPaginationData(data) {
+  this.$refs.pagination.setPaginationData(data);
+},
+onChangePage(page) {
+  this.$refs.table.changePage(page);
+}
+```
+
+The handlers belong in the application's `methods`. `initial-page` controls the
+first request; the table's `first-page` controls reset/navigation boundaries;
+the paginator's `first-page` controls emitted page indices. Setting only the
+table's `first-page` does not replace its default `initial-page="1"` behavior.
+`VuetablePaginationDropdown` accepts the same numeric `first-page` setting.
+
+API pagination metadata must use the same zero-based convention: for three
+pages, return `current_page` in `0..2` and `last_page: 2`, not `3`. Visible page
+labels remain human-readable `1`, `2`, `3`; their request indices are `0`, `1`,
+`2`. Forward `vuetable:pagination-data` explicitly; a separate paginator is not
+automatically connected to the table.
+
+[Upstream #627](https://github.com/ratiw/vuetable-2/issues/627) reports confusion
+about this configuration. The configured API flow works in the current package;
+the behavior is covered by regression tests rather than a runtime correction.
+
+### Checkbox events and row data
+
+The built-in `__checkbox` field emits `vuetable:checkbox-toggled` when an
+individual row is checked or unchecked. The handler receives three arguments:
+
+```js
+function onCheckboxToggled(checked, fieldName, rowData) {
+  console.log(checked, fieldName, rowData.id);
+}
+```
+
+```vue
+<Vuetable
+  :fields="['__checkbox', 'name']"
+  :data="rows"
+  :api-mode="false"
+  @vuetable:checkbox-toggled="onCheckboxToggled"
+/>
+```
+
+The same signature applies on Vue 2.6, Vue 2.7 and Vue 3:
+
+- `checked` is the new boolean state.
+- `fieldName` is the normalized checkbox field name, not the record or its ID.
+- `rowData` is the complete current-row object, using your configured `track-by`
+  identifier. It is supplied on both selection and deselection, after the
+  table's selected IDs have been updated.
+
+Existing handlers taking only `(checked, fieldName)` can continue to ignore the
+third argument. Do not treat the first argument (`$event` in an inline listener)
+as the row: it is the boolean. A custom `event-prefix` changes the event name,
+not the argument order.
+
+`vuetable:checkbox-toggled-all` remains a separate bulk event with only the
+`checked` boolean; there is no single row associated with select-all.
+
+This corrects the missing row payload described in
+[upstream vuetable-2 #716](https://github.com/ratiw/vuetable-2/issues/716). Earlier
+builds passed the row into the table's checkbox handler but dropped it when
+emitting the outward event. The correction is included in [1.1.1](CHANGELOG.md#111---2026-12-02).
+
+### Row identity and custom-field loading
+
+**`track-by` selects the identifier; `rowKeys` is the internal render identity.**
+`track-by` is an existing public prop naming the record property used for
+identity. It defaults to `"id"` and is also used by row selection and expanded
+details. The internal computed `rowKeys` derives Vue render keys from those
+values; it is not another prop you need to supply. Neither mechanism searches
+the API or generates a business ID for your records.
+
+#### Can I omit track-by?
+
+Yes, if your records already contain stable, unique `id` values. These two
+declarations are equivalent on Vue 2.6, Vue 2.7 and Vue 3:
+
+```vue
+<!-- rows: [{ id: 101, name: "Ada" }, { id: 102, name: "Sam" }] -->
+<Vuetable :fields="fields" :data="rows" :api-mode="false" />
+<Vuetable :fields="fields" :data="rows" :api-mode="false" track-by="id" />
+```
+
+If the identifier has another name, specify it explicitly:
+
+```vue
+<!-- rows: [{ articleId: "article-101", title: "First article" }] -->
+<Vuetable
+  :fields="fields"
+  :data="rows"
+  :api-mode="false"
+  track-by="articleId"
+/>
+```
+
+The lookup is the direct property `row[trackBy]`, not a nested path. For example,
+`track-by="article.id"` refers to a literal property named `"article.id"`; it
+does not read `row.article.id`. Normalize nested API identifiers to a top-level
+property when needed.
+
+#### Can I omit the identifier itself?
+
+Ordinary cells can still render without IDs, but that is not equivalent to
+having reliable record identity. Give every record a stable, unique identifier:
+it must be unique across pages, not a row number starting again on each page.
+Use string or finite-number IDs (`0` and the empty string are supported). Rows
+with missing, unsupported or duplicated IDs retain positional fallback behavior;
+they cannot reliably preserve record-specific component state across pages.
+Selection and expanded details also need unique IDs; positional render fallback
+does not provide them. Do not generate a fresh random ID on every refresh or use
+the array index as a substitute for a persistent record ID.
+
+#### Why not just use the row index?
+
+Vue uses keys to decide which rendered component belongs to which item; see
+[maintaining state with key](https://vuejs.org/guide/essentials/list.html#maintaining-state-with-key).
+An index identifies a position, not a record: row zero on page two is usually a
+different record from row zero on page one. Reusing the positional component can
+therefore reuse its old local state as well.
+
+The internal key calculation separates numeric and string IDs, keeps fallback
+keys separate from real IDs, and handles every duplicate consistently. It uses
+two linear passes, cached in a computed value. Replacing it with
+`row[trackBy] || index` would lose valid `0`/empty-string IDs and reintroduce key
+collisions; the extra handling is deliberate, not extra configuration for users.
+
+#### Pagination fix: upstream issue #737
+
+The symptom reported in
+[vuetable-2 #737 — calling api in component field error with pagination](https://github.com/ratiw/vuetable-2/issues/737)
+was that a custom field fetching data in `mounted` kept showing the first page's
+result after moving to the second page. We reproduced the same symptom in this
+fork and corrected its positional row keys. This fix is recorded under
+[1.1.1](CHANGELOG.md#111---2026-12-02); it does not change the upstream repository.
+
+Stateful cells follow their record when rows reorder. Changing pages to different
+record IDs creates new cell instances, so a custom field that loads data in
+`mounted` loads it for the new record instead of retaining the previous page's
+result. Refreshing the same ID preserves its component state.
+Expanded details also receive record-specific keys so they cannot display another
+record's cached content. Vue 2 may recreate expanded detail components when rows
+reorder; do not rely on their local state surviving a reorder.
+
+If the loaded data also depends on a property that can change **without changing
+the record ID**, watch that property in your custom component and reload there.
+`mounted` runs once per component instance, not on every data refresh. Cancel or
+ignore stale asynchronous requests when their component is unmounted or their
+input changes.
+
+### Row order and drag handles
+
+**Programmatic row reordering is supported; built-in drag-and-drop is not.**
+In local data mode, the table displays rows in the order supplied through `data`.
+Replace that array with a reordered copy to move records. Use unique, stable
+`track-by` values, not array positions, so selection and record identity keep
+following the same records.
+
+```vue
+<template>
+  <div>
+    <button type="button" @click="moveRow(0, 1)">Move first row down</button>
+    <Vuetable :fields="fields" :data="rows" :api-mode="false" track-by="id" />
+  </div>
+</template>
+
+<script>
+import Vuetable from "vuetable-next"
+
+export default {
+  components: { Vuetable },
+  data() {
+    return {
+      fields: ["name"],
+      rows: [{ id: 1, name: "Alice" }, { id: 2, name: "Bob" }]
+    }
+  },
+  methods: {
+    moveRow(fromIndex, toIndex) {
+      if (!Number.isInteger(fromIndex) || !Number.isInteger(toIndex) ||
+          fromIndex < 0 || toIndex < 0 ||
+          fromIndex >= this.rows.length || toIndex >= this.rows.length) return
+      const reordered = [...this.rows]
+      const [record] = reordered.splice(fromIndex, 1)
+      reordered.splice(toIndex, 0, record)
+      this.rows = reordered
+    }
+  }
+}
+</script>
+```
+
+This Options API example works on Vue 2.6, Vue 2.7 and Vue 3 with the appropriate
+[runtime bootstrap](#quick-start). Vue 3 `createVuetable()` tables use the same
+data-order behavior. Expanded detail components have the Vue 2 lifecycle
+limitation described in [row identity](#row-identity-and-custom-field-loading).
+
+The legacy `__handle` field renders a handle icon with the `.handle-icon` class.
+It does **not** initialize SortableJS, attach drag listeners, update the data array
+or save a new order. The question in
+[upstream vuetable-2 #612](https://github.com/ratiw/vuetable-2/issues/612) concerns
+this distinction. External drag integrations must synchronize application data,
+not only move DOM elements, and must account for expanded detail and empty rows.
+No ready-made SortableJS adapter is shipped or documented as supported.
+
+In API mode the server controls returned order. Persisting a move, handling
+pagination/filtering/sorting conflicts and retaining that order after a reload
+are application/server responsibilities. An opt-in drag-and-drop feature is
+planned for a future feature release, not included in the current bugfix release.
 
 ### Mixins or composables?
 

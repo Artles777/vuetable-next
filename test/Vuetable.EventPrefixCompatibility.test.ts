@@ -204,7 +204,7 @@ describe("T4-VUETABLE-004 event-prefix compatibility", () => {
     expectRelay(callbacks["header-event"], "header-action", row, table.$.proxy);
     table.onCheckboxToggled(true, "name", row);
     table.onCheckboxToggledAll(false);
-    expectOnce(callbacks["checkbox-toggled"], true, "name");
+    expectOnce(callbacks["checkbox-toggled"], true, "name", row);
     expectOnce(callbacks["checkbox-toggled-all"], false);
     table.fireEvent("arbitrary-event", row, 42);
     expectOnce(callbacks["arbitrary-event"], row, 42);

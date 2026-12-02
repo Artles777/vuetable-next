@@ -1,7 +1,7 @@
 {
   "name": "vuetable-next",
   "description": "Data table for Vue 2.6, Vue 2.7 and Vue 3, with a vuetable-2-compatible API.",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "author": "Artem Alesenko",
   "type": "module",
   "files": ["dist", "style.css", "vue2.js", "vue3.js"],

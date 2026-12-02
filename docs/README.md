@@ -35,6 +35,12 @@ to be rewritten. See the [release notes](../CHANGELOG.md#110---2026-12-02).
 | Group columns and style separators | [Groups and separators](table-layout.md#group-columns-without-manual-spans) | Automatic spans, hidden/reordered columns, group-boundary classes and custom group rows |
 | Pin columns to the left or right | [Fixed columns](fixed-columns.md) | `fixed`, `fixedMode`, `fixedOrder`, activation order, custom rows, themes and viewport limits |
 | Extend a field or pagination component | [Mixins and composables](mixins-and-composables.md) | Mixin-to-composable mapping, paired examples, reactivity and TypeScript |
+| Keep custom-cell state correct across pages | [Row identity and custom-field loading](../README.md#row-identity-and-custom-field-loading) | `track-by` defaults, internal row keys, missing IDs and the upstream #737 fix |
+| Change row order | [Row order and drag handles](../README.md#row-order-and-drag-handles) | Controlled array reordering, `__handle` limitations, API persistence and the future drag-and-drop feature |
+| Keep rapid filter changes from restoring old rows | [Overlapping API requests](../README.md#overlapping-api-requests) | Latest-load ownership, loading events, custom transports, unmounting and the upstream #618 fix |
+| Start an API table on a saved page | [Initial page](../README.md#initial-page-in-api-mode) | Numeric bindings, deferred loading, reload/reset behavior and upstream #727 regression coverage |
+| Receive the record behind a checkbox event | [Checkbox events](../README.md#checkbox-events-and-row-data) | Checked state, field name, row data and the upstream #716 fix |
+| Use the default theme inside Vuetify | [Semantic UI and Vuetify styles](../README.md#semantic-ui-and-vuetify-styles) | Default-color isolation, fixed headers and explicit custom-theme boundaries |
 | Keep the familiar Vuetable-2 API | [Upstream guide](https://vuetable.com/guide/) and [API reference](https://vuetable.com/api/) | Fields, remote data, pagination, sorting, events, methods and detail rows |
 
 All package-specific feature guides include their own contents list. The same

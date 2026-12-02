@@ -140,7 +140,15 @@ async function verify () {
   else app.unmount();
   await verifySortOrder(Vue, table, legacy);
   await verifyPaginationArguments(Vue, table, legacy);
+  await verifyInitialPage(Vue, table, legacy);
   await verifyRenderBoundary(Vue, table, legacy);
+  await verifyRowIdentity(Vue, table, legacy);
+  await verifyCheckboxRowEvent(Vue, table, legacy);
+  const verifyNested = require("./nested.cjs");
+  for (const loadOnStart of [false, true]) {
+    const result = await verifyNested(Vue, library, assert, loadOnStart);
+    console.log("PASS upstream #714 nested API tables", result);
+  }
   const warnings = [];
   const originalWarn = console.warn;
   const originalError = console.error;
@@ -162,6 +170,143 @@ async function verify () {
   assert.match(axios.version, /^1\./, "The consumer must not retain Axios 0.x");
   console.log(`Mounted packed vuetable-next on Vue ${Vue.version}, Axios ${axios.version}`);
   dom.window.close();
+}
+
+async function verifyCheckboxRowEvent (Vue, table, legacy) {
+  for (const prefix of ["vuetable:", "records:"]) {
+    const calls = [];
+    const selectedDuringEvent = [];
+    const bulkCalls = [];
+    let activeTable;
+    const { instance, destroy } = mountContractTable(Vue, table, legacy, {
+      fields: ["__checkbox", "name"], apiMode: false, loadOnStart: false,
+      trackBy: "uuid", eventPrefix: prefix,
+      data: [{ uuid: "record-1", name: "First", metadata: { status: "ready" } }]
+    }, {
+      [`${prefix}checkbox-toggled`]: (...args) => {
+        calls.push(args);
+        selectedDuringEvent.push(activeTable.isSelectedRow("record-1"));
+      },
+      [`${prefix}checkbox-toggled-all`]: (...args) => bulkCalls.push(args)
+    });
+    activeTable = instance;
+    try {
+      await Vue.nextTick();
+      const row = instance.tableData[0];
+      const fieldName = instance.tableFields[0].name;
+      const checkbox = instance.$el.querySelector("tbody input[type=checkbox]");
+      for (const checked of [true, false]) {
+        checkbox.checked = checked;
+        checkbox.dispatchEvent(new Event("change", { bubbles: true }));
+        await Vue.nextTick();
+      }
+      assert.deepEqual(calls, [[true, fieldName, row], [false, fieldName, row]], "#716 row events must include the complete record as their third argument");
+      assert.equal(calls[0][2], row, "The event must forward the original current-row object");
+      assert.equal(calls[1][2], row);
+      assert.deepEqual(selectedDuringEvent, [true, false], "Selection must be updated before emitting the event");
+      const header = instance.$el.querySelector("thead input[type=checkbox]");
+      header.checked = true;
+      header.dispatchEvent(new Event("change", { bubbles: true }));
+      await Vue.nextTick();
+      assert.deepEqual(bulkCalls, [[true]], "Bulk selection has no single-row payload and must remain unchanged");
+      assert.equal(calls.length, 2);
+    } finally {
+      destroy();
+    }
+  }
+  console.log(`PASS upstream #716 checkbox row payload, selection timing and event prefixes on Vue ${Vue.version}`);
+}
+
+async function verifyRowIdentity (Vue, table, legacy) {
+  const calls = [];
+  const field = {
+    props: { rowData: Object, isHeader: Boolean },
+    data: () => ({ description: "" }),
+    async mounted () {
+      if (this.isHeader) return;
+      const identity = this.rowData.code;
+      calls.push(identity);
+      this.description = await Promise.resolve(`Description ${identity}`);
+    },
+    render (createElement) {
+      return (legacy ? createElement : Vue.h)(this.isHeader ? "th" : "td", { class: "row-identity-field" }, this.isHeader ? "Description" : this.description);
+    }
+  };
+  let detailMounts = 0;
+  const detail = {
+    props: ["rowData"],
+    data: () => ({ description: "" }),
+    mounted () { detailMounts++; this.description = `Detail ${this.rowData.code}`; },
+    render (createElement) {
+      return (legacy ? createElement : Vue.h)("span", { class: "row-identity-detail" }, `${this.rowData.code}:${this.description}`);
+    }
+  };
+  const requests = [];
+  const props = {
+    fields: [{ name: field }], trackBy: "code", detailRowComponent: detail, apiUrl: "/articles", paginationPath: "pagination", perPage: 2,
+    httpFetch: async (_url, options) => {
+      const page = options.params.page;
+      requests.push(page);
+      return { data: {
+        data: (page === 1 ? [1, 2] : [3, 4]).map(code => ({ code })),
+        pagination: { current_page: page, last_page: 2, total: 4, per_page: 2 }
+      } };
+    }
+  };
+  let instance;
+  const target = document.createElement("div");
+  document.body.appendChild(target);
+  const configuration = {
+    render (createElement) {
+      return (legacy ? createElement : Vue.h)(table, legacy ? { ref: "table", props } : {
+        ...props, ref: value => { instance = value; }
+      });
+    }
+  };
+  const app = legacy ? new Vue(configuration).$mount(target) : Vue.createApp(configuration);
+  if (legacy) instance = app.$refs.table;
+  else app.mount(target);
+  const settle = async () => {
+    for (let tick = 0; tick < 8; tick++) { await Promise.resolve(); await Vue.nextTick(); }
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await Vue.nextTick();
+  };
+  const descriptions = () => [...instance.$el.querySelectorAll("tbody .row-identity-field")].map(cell => cell.textContent);
+  const details = () => [...instance.$el.querySelectorAll(".row-identity-detail")].map(cell => cell.textContent);
+  await settle();
+  assert.deepEqual(descriptions(), ["Description 1", "Description 2"]);
+  instance.changePage(2);
+  await settle();
+  assert.deepEqual(requests, [1, 2]);
+  assert.deepEqual(descriptions(), ["Description 3", "Description 4"], "New pages must mount fields for their records, not reuse positional state");
+  instance.showDetailRow(3);
+  instance.showDetailRow(4);
+  await settle();
+  assert.deepEqual(details(), ["3:Detail 3", "4:Detail 4"]);
+  instance.setData([{ code: 4 }, { code: 3 }]);
+  await settle();
+  assert.deepEqual(descriptions(), ["Description 4", "Description 3"], "Field state must follow record identity when rows reorder");
+  assert.deepEqual(details(), ["4:Detail 4", "3:Detail 3"], "Detail content must never retain another record's mounted state");
+  const mountsAfterReorder = detailMounts;
+  instance.setData([{ code: 4, title: "Refreshed" }, { code: 3 }]);
+  await settle();
+  assert.deepEqual([...calls].sort((first, second) => first - second), [1, 2, 3, 4], "Refreshing and reordering the same records must not remount fields");
+  assert.equal(detailMounts, mountsAfterReorder, "Refreshing the same detail records in place must preserve instances");
+  instance.changePage(1);
+  await settle();
+  assert.deepEqual(descriptions(), ["Description 1", "Description 2"]);
+  const identities = [1, "1", 0, "", '["index",0]', "detail:1:0"];
+  instance.setData(identities.map(code => ({ code })));
+  await settle();
+  const typedCells = [...instance.$el.querySelectorAll("tbody .row-identity-field")];
+  const loadsBeforeReorder = calls.length;
+  instance.setData([...identities].reverse().map(code => ({ code })));
+  await settle();
+  assert.deepEqual([...instance.$el.querySelectorAll("tbody .row-identity-field")], typedCells.reverse(), "Numeric/string IDs and delimiter strings must retain distinct DOM identities in every runtime");
+  assert.equal(calls.length, loadsBeforeReorder);
+  if (legacy) app.$destroy();
+  else app.unmount();
+  console.log(`PASS mounted-only API fields, page changes, custom trackBy and row identity on Vue ${Vue.version}`);
 }
 
 async function verifyRenderBoundary (Vue, table, legacy) {
@@ -606,6 +751,59 @@ function mountContractTable (Vue, table, legacy, props, listeners = {}, attrs = 
   return { instance, destroy: () => legacy ? app.$destroy() : app.unmount() };
 }
 
+async function verifyInitialPage (Vue, table, legacy) {
+  const MockAdapter = tooling("axios-mock-adapter");
+  const adapter = new MockAdapter(require("axios"));
+  try {
+    for (const mode of ["get", "post", "mapped", "callback", "deferred"]) {
+      const pages = [];
+      adapter.resetHandlers();
+      adapter.onAny("/initial-page").reply(configuration => {
+        const parameters = configuration.method === "post" ? JSON.parse(configuration.data) : configuration.params;
+        const page = parameters.page_number ?? parameters.page;
+        pages.push(page);
+        return [200, {
+          data: [{ id: page, name: `Page ${page}` }],
+          pagination: { current_page: page, last_page: 5, per_page: 10, total: 50 }
+        }];
+      });
+      const events = [];
+      const { instance, destroy } = mountContractTable(Vue, table, legacy, {
+        fields: ["name"], apiUrl: "/initial-page", initialPage: 3, paginationPath: "pagination",
+        httpMethod: mode === "post" ? "post" : "get", loadOnStart: mode !== "deferred",
+        ...(mode === "mapped" ? { queryParams: { sort: "sort", page: "page_number", perPage: "limit" } } : {}),
+        ...(mode === "callback" ? { queryParams: (_order, page, perPage) => ({ page_number: page, limit: perPage }) } : {})
+      }, { "vuetable:pagination-data": pagination => events.push(pagination.current_page) });
+      const settle = async () => {
+        for (let tick = 0; tick < 8; tick++) { await Promise.resolve(); await Vue.nextTick(); }
+      };
+      try {
+        await settle();
+        if (mode === "deferred") {
+          assert.deepEqual(pages, []);
+          await instance.reload();
+          await settle();
+        }
+        assert.deepEqual(pages, [3], `#727 ${mode}: the first API request must use initialPage, not page one`);
+        assert.deepEqual(events, [3]);
+        assert.equal(instance.currentPage, 3);
+        assert.equal(instance.$el.querySelector("tbody").textContent.trim(), "Page 3");
+        await instance.reload();
+        await settle();
+        assert.deepEqual(pages, [3, 3]);
+        await instance.refresh();
+        await settle();
+        assert.deepEqual(pages, [3, 3, 1], "refresh intentionally starts again at firstPage");
+      } finally {
+        destroy();
+      }
+    }
+  } finally {
+    adapter.restore();
+  }
+  console.log(`PASS upstream #727 initial-page GET/POST, custom queries, deferred loading and refresh on Vue ${Vue.version}`);
+}
+
 async function verifyPaginationArguments (Vue, table, legacy) {
   const { instance, destroy } = mountContractTable(Vue, table, legacy, {
     fields: [], loadOnStart: false, apiMode: false, perPage: 10, initialPage: 7
@@ -704,7 +902,7 @@ async function verifyEventPrefixes (Vue, table, legacy) {
     }
     instance.onCheckboxToggled(true, "name", row);
     instance.onCheckboxToggledAll(false);
-    assert.deepEqual(calls["checkbox-toggled"], [[true, "name"]]);
+    assert.deepEqual(calls["checkbox-toggled"], [[true, "name", row]]);
     assert.deepEqual(calls["checkbox-toggled-all"], [[false]]);
     instance.fireEvent("arbitrary-event", row, 42);
     assert.deepEqual(calls["arbitrary-event"], [[row, 42]]);

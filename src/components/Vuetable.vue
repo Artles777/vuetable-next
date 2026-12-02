@@ -73,7 +73,7 @@
           <tbody
             v-cloak
             class="vuetable-body">
-            <template :key="itemIndex" v-for="(item, itemIndex) in tableData">
+            <template :key="rowKeys[itemIndex]" v-for="(item, itemIndex) in tableData">
               <tr
                 :item-index="itemIndex"
                 :class="onRowClass(item, itemIndex)"
@@ -138,10 +138,11 @@
               </tr>
               <template v-if="useDetailRow">
                 <transition
-                  :key="itemIndex"
+                  :key="'detail:' + rowKeys[itemIndex]"
                   :name="detailRowTransition">
                   <tr
                     v-if="isVisibleDetailRow(item[trackBy])"
+                    :key="'detail:' + rowKeys[itemIndex]"
                     :class="onDetailRowClass(item, itemIndex)"
                     @click="onDetailRowClick(item, itemIndex, $event)">
                     <td :colspan="countVisibleFields">
@@ -399,6 +400,17 @@ export default defineComponent({
     const columns = useVuetableColumns({ fields: normalizedFields, normalize: newField, warn });
     const getColumnSlot = columns.getColumnSlot;
     const tableData = ref<any[] | null>(null);
+    const rowKeys = computed<string[]>(() => {
+      const identityCounts = new Map<string, number>();
+      const identityKeys = (tableData.value || []).map(item => {
+        const identity = item[props.trackBy];
+        if (typeof identity !== "string" && (typeof identity !== "number" || !Number.isFinite(identity))) return null;
+        const key = JSON.stringify(["id", identity]);
+        identityCounts.set(key, (identityCounts.get(key) || 0) + 1);
+        return key;
+      });
+      return identityKeys.map((key, index) => key !== null && identityCounts.get(key) === 1 ? key : JSON.stringify(["index", index]));
+    });
     const tablePagination = ref<Pagination | null>(null);
     const currentPage = ref(props.initialPage);
     const selectedTo = ref<string[]>([]);
@@ -442,8 +454,17 @@ export default defineComponent({
     }
     const optionsHttp = ref<Record<string, unknown>>(props.httpOptions);
     const instanceFetch = ref<Promise<AxiosResponse>>();
+    let requestGeneration = 0;
 
-    const tableCss = computed(() => ({ ...CssSemanticUI.table, ...props.css }));
+    const tableCss = computed(() => {
+      const css = { ...CssSemanticUI.table, ...props.css };
+      for (const key of ["tableClass", "ascendingIcon", "descendingIcon", "sortableIcon", "handleIcon"] as const) {
+        if (!Object.prototype.hasOwnProperty.call(props.css || {}, key)) {
+          css[key] += key === "tableClass" ? " vuetable-semantic-table" : " vuetable-semantic-icon";
+        }
+      }
+      return css;
+    });
 
     const dataIsAvailable = computed(() => !tableData.value?.length ? false : tableData.value?.length > 0);
     const useDetailRow = computed(() => dataIsAvailable.value && props.detailRowComponent !== "");
@@ -467,6 +488,7 @@ export default defineComponent({
     normalizeSortOrder();
 
     nextTick( () => {
+      if (disposed) return;
       fireEvent("initialized", tableFields.value);
     });
 
@@ -508,6 +530,7 @@ export default defineComponent({
     onBeforeUnmount(() => {
       mounted = false;
       disposed = true;
+      requestGeneration++;
       if (updateHeaderTimer !== null) {
         clearTimeout(updateHeaderTimer);
         updateHeaderTimer = null;
@@ -686,21 +709,54 @@ export default defineComponent({
     function setData (data: any | null) {
       if (data === null || typeof(data) === "undefined") return;
 
+      applyData(data, ++requestGeneration);
+    }
+
+    function isCurrentRequest (generation: number) {
+      return !disposed && generation === requestGeneration;
+    }
+
+    function applyData (data: any | null, generation: number) {
+      if (!isCurrentRequest(generation) || data === null || typeof(data) === "undefined") return;
+
       fireEvent("loading");
+      if (!isCurrentRequest(generation)) return;
 
       if (Array.isArray(data)) {
         tableData.value = data;
+        if (!isCurrentRequest(generation)) return;
         fireEvent("loaded");
         return;
       }
 
-      tableData.value = getObjectValue(data, props.dataPath, null);
-      tablePagination.value = getObjectValue(data, props.paginationPath, null);
+      applyResponseData(data, generation);
+    }
+
+    function applyResponseData (body: any, generation: number, warnMissingPagination = false) {
+      const rows = getObjectValue(body, props.dataPath, null);
+      if (!isCurrentRequest(generation)) return;
+      tableData.value = rows;
+      if (!isCurrentRequest(generation)) return;
+      const pagination = getObjectValue(body, props.paginationPath, null);
+      if (!isCurrentRequest(generation)) return;
+      tablePagination.value = pagination;
+      if (!isCurrentRequest(generation)) return;
+
+      if (warnMissingPagination && tablePagination.value === null) {
+        warn(`vuetable: pagination-path ${ props.paginationPath } not found.
+            It looks like the data returned from the server does not have pagination information
+            or you may have set it incorrectly.\n
+            You can explicitly suppress this warning by setting pagination-path="".`);
+      }
 
       nextTick( () => {
+        if (!isCurrentRequest(generation)) return;
         checkIfRowIdentifierExists();
+        if (!isCurrentRequest(generation)) return;
         updateHeader();
+        if (!isCurrentRequest(generation)) return;
         fireEvent("pagination-data", tablePagination.value);
+        if (!isCurrentRequest(generation)) return;
         fireEvent("loaded");
       });
     }
@@ -760,21 +816,38 @@ export default defineComponent({
     }
 
     function loadData (success = loadSuccess, failed = loadFailed) {
+      const generation = ++requestGeneration;
       if (isDataMode.value) {
-        handleDataMode();
+        applyDataMode(generation);
         return;
       }
 
+      if (!isCurrentRequest(generation)) return Promise.resolve();
       fireEvent("loading");
+      if (!isCurrentRequest(generation)) return Promise.resolve();
 
-      optionsHttp.value["params"] = getAppendParams(getAllQueryParams());
+      const httpOptions = { ...optionsHttp.value };
+      const queryParams = getAllQueryParams();
+      if (!isCurrentRequest(generation)) return Promise.resolve();
+      httpOptions.params = getAppendParams({ ...queryParams });
+      if (!isCurrentRequest(generation)) return Promise.resolve();
 
-      instanceFetch.value = fetch(props.apiUrl, optionsHttp.value);
+      const transportPromise = fetch(props.apiUrl, httpOptions);
+      if (isCurrentRequest(generation)) instanceFetch.value = transportPromise;
 
-      return instanceFetch.value.then(
-        success,
-        failed
-      ).catch(() => failed());
+      return transportPromise.then(
+        response => {
+          if (!isCurrentRequest(generation)) return;
+          return success === loadSuccess ? applySuccess(response, generation) : success(response);
+        },
+        response => {
+          if (!isCurrentRequest(generation)) return;
+          return failed === loadFailed ? applyFailure(response, generation) : failed(response);
+        }
+      ).catch(() => {
+        if (!isCurrentRequest(generation)) return;
+        return failed === loadFailed ? applyFailure(undefined, generation) : failed();
+      });
     }
 
     async function fetch (apiUrl: string, httpOptions: Record<string, unknown>): Promise<AxiosResponse> {
@@ -785,34 +858,24 @@ export default defineComponent({
         return axios.get(apiUrl, httpOptions);
       }
       else { // Is a POST request
-        const params = await optionsHttp.value.params;
-        delete httpOptions.params;
-        delete optionsHttp.value.params;
-        return axios.post(apiUrl, params, optionsHttp.value);
+        const { params, ...postOptions } = httpOptions;
+        return axios.post(apiUrl, await params, postOptions);
       }
     }
 
     function loadSuccess (response: AxiosResponse) {
+      applySuccess(response, requestGeneration);
+    }
+
+    function applySuccess (response: AxiosResponse, generation: number) {
+      if (!isCurrentRequest(generation)) return;
       fireEvent("load-success", response);
+      if (!isCurrentRequest(generation)) return;
 
       const body = props.transform ? props.transform(response!.data) : response!.data;
+      if (!isCurrentRequest(generation)) return;
 
-      tableData.value = getObjectValue(body, props.dataPath, null);
-      tablePagination.value = getObjectValue(body, props.paginationPath, null);
-
-      if (tablePagination.value === null) {
-        warn(`vuetable: pagination-path ${ props.paginationPath } not found.
-            It looks like the data returned from the server does not have pagination information
-            or you may have set it incorrectly.\n
-            You can explicitly suppress this warning by setting pagination-path="".`);
-      }
-
-      nextTick( () => {
-        checkIfRowIdentifierExists();
-        updateHeader();
-        fireEvent("pagination-data", tablePagination.value);
-        fireEvent("loaded");
-      });
+      applyResponseData(body, generation, true);
     }
 
     function updateHeader () {
@@ -832,7 +895,9 @@ export default defineComponent({
     }
 
     function checkScrollbarVisibility () {
+      if (disposed) return;
       nextTick( () => {
+        if (disposed) return;
         const elem = bodyWrapper.value;
         if (elem != null) {
           scrollVisible.value = (elem.scrollHeight > elem.clientHeight);
@@ -842,8 +907,15 @@ export default defineComponent({
     }
 
     function loadFailed (response?: AxiosResponse) {
+      applyFailure(response, requestGeneration);
+    }
+
+    function applyFailure (response: AxiosResponse | undefined, generation: number) {
+      if (!isCurrentRequest(generation)) return;
       console.error("load-error", response);
+      if (!isCurrentRequest(generation)) return;
       fireEvent("load-error", response);
+      if (!isCurrentRequest(generation)) return;
       fireEvent("loaded");
     }
 
@@ -1153,27 +1225,37 @@ export default defineComponent({
     }
 
     function handleDataMode () {
+      applyDataMode(++requestGeneration);
+    }
+
+    function applyDataMode (generation: number) {
+      if (!isCurrentRequest(generation)) return;
       // data is array
       if (props.data !== null && Array.isArray(props.data)) {
-        setData(props.data);
+        applyData(props.data, generation);
         return;
       }
 
       // data must be an object, check if dataManager is present
       if (props.dataManager) {
-        callDataManager();
+        applyDataManager(generation);
       } else {
-        setData(props.data);
+        applyData(props.data, generation);
       }
     }
 
     function callDataManager () {
+      applyDataManager(++requestGeneration);
+    }
+
+    function applyDataManager (generation: number) {
+      if (!isCurrentRequest(generation)) return;
       const result = props.dataManager!(order.value, makePagination()) as any;
 
       if (isPromiseObject(result)) {
-        result.then((data: any[]) => setData(data));
+        result.then((data: any[]) => applyData(data, generation));
       } else {
-        setData(result);
+        applyData(result, generation);
       }
     }
 
@@ -1251,7 +1333,7 @@ export default defineComponent({
         unselectId(key);
       }
 
-      fireEvent("checkbox-toggled", isChecked, fieldName);
+      fireEvent("checkbox-toggled", isChecked, fieldName, dataItem);
     }
 
     function onCheckboxToggledAll (isChecked: boolean) {
@@ -1315,8 +1397,12 @@ export default defineComponent({
     }
 
     function resetData () {
+      const generation = ++requestGeneration;
+      if (!isCurrentRequest(generation)) return;
       tableData.value = null;
+      if (!isCurrentRequest(generation)) return;
       tablePagination.value = null;
+      if (!isCurrentRequest(generation)) return;
       fireEvent("data-reset");
     }
 
@@ -1360,12 +1446,21 @@ export default defineComponent({
       optionsHttp.value = value;
     }, { immediate: true });
 
-    return { ...(!isVue2 ? { sortOrder: publicSortOrder } : {}), bodyRevision, getSlot, getRootAttrs, tableContext, fireEvent, bodyWrapper, vuetable, tableFields, tableData, tablePagination, currentPage, selectedTo, visibleDetailRows, lastScrollPosition, scrollBarWidth, scrollVisible, order, optionsHttp, instanceFetch, tableCss, dataIsAvailable, useDetailRow, hasRowIdentifier, countVisibleFields, countTableData, displayEmptyDataRow, emptyDataTable, lessThanMinRows, blankRows, isApiMode, isDataMode, isFixedHeader, getScrollBarWidth, handleScroll, warn, bodyClass, normalizeFields, newField, normalizeFieldName, setData, checkIfRowIdentifierExists, makeTitle, getFieldTitle, renderNormalField, isFieldComponent, isFieldSlot, titleCase, camelCase, loadData, fetch, loadSuccess, updateHeader, checkScrollbarVisibility, loadFailed, getAllQueryParams, getSortParam, getDefaultSortParam, getAppendParams, isSortable, currentSortOrderPosition, fieldIsInSortOrderPosition, orderBy, addSortColumn, removeSortColumn, setSortColumnDirection, multiColumnSort, singleColumnSort, clearSortOrder, hasFormatter, callFormatter, getObjectValue, selectId, unselectId, isSelectedRow, clearSelectedValues, gotoPreviousPage, gotoNextPage, gotoPage, isVisibleDetailRow, showDetailRow, hideDetailRow, toggleDetailRow, showField, hideField, toggleField, makePagination, normalizeSortOrder, handleDataMode, callDataManager, isObject, isPromiseObject, onRowClass, onDetailRowClass, onRowClicked, onRowDoubleClicked, onDetailRowClick, onCellClicked, onCellDoubleClicked, onCellRightClicked, onMouseOver, onFieldEvent, onHeaderEvent, onCheckboxToggled, onCheckboxToggledAll, changePage, reload, refresh, resetData, VuetableColGroup };
+    return { ...(!isVue2 ? { sortOrder: publicSortOrder } : {}), bodyRevision, getSlot, getRootAttrs, tableContext, fireEvent, bodyWrapper, vuetable, tableFields, tableData, rowKeys, tablePagination, currentPage, selectedTo, visibleDetailRows, lastScrollPosition, scrollBarWidth, scrollVisible, order, optionsHttp, instanceFetch, tableCss, dataIsAvailable, useDetailRow, hasRowIdentifier, countVisibleFields, countTableData, displayEmptyDataRow, emptyDataTable, lessThanMinRows, blankRows, isApiMode, isDataMode, isFixedHeader, getScrollBarWidth, handleScroll, warn, bodyClass, normalizeFields, newField, normalizeFieldName, setData, checkIfRowIdentifierExists, makeTitle, getFieldTitle, renderNormalField, isFieldComponent, isFieldSlot, titleCase, camelCase, loadData, fetch, loadSuccess, updateHeader, checkScrollbarVisibility, loadFailed, getAllQueryParams, getSortParam, getDefaultSortParam, getAppendParams, isSortable, currentSortOrderPosition, fieldIsInSortOrderPosition, orderBy, addSortColumn, removeSortColumn, setSortColumnDirection, multiColumnSort, singleColumnSort, clearSortOrder, hasFormatter, callFormatter, getObjectValue, selectId, unselectId, isSelectedRow, clearSelectedValues, gotoPreviousPage, gotoNextPage, gotoPage, isVisibleDetailRow, showDetailRow, hideDetailRow, toggleDetailRow, showField, hideField, toggleField, makePagination, normalizeSortOrder, handleDataMode, callDataManager, isObject, isPromiseObject, onRowClass, onDetailRowClass, onRowClicked, onRowDoubleClicked, onDetailRowClick, onCellClicked, onCellDoubleClicked, onCellRightClicked, onMouseOver, onFieldEvent, onHeaderEvent, onCheckboxToggled, onCheckboxToggledAll, changePage, reload, refresh, resetData, VuetableColGroup };
   }
 });
 </script>
 
 <style>
+  .v-application .vuetable.vuetable-semantic-table {
+    background-color: #fff !important;
+    border-color: rgba(34, 36, 38, 0.15) !important;
+    border-top-color: #2185d0 !important;
+  }
+  .v-application .vuetable .vuetable-semantic-icon {
+    background-color: transparent !important;
+    border-color: transparent !important;
+  }
   .vuetable-fixed-columns .vuetable-body-wrapper {
     overflow-x: auto;
   }
