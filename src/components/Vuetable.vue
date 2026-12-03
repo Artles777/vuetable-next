@@ -1,9 +1,9 @@
 <template>
-  <div v-bind="getRootAttrs()" :class="[tableCss.tableWrapper, { 'vuetable-fixed-columns': tableContext.fixedColumnsEnabled }]">
+  <div v-bind="getRootAttrs()" :class="['vuetable-root', tableCss.tableWrapper, { 'vuetable-fixed-columns': tableContext.fixedColumnsEnabled, 'vuetable-unstyled': tableContext.unstyled, 'vuetable-styled': !tableContext.unstyled }]">
     <div
       v-if="isFixedHeader"
       class="vuetable-head-wrapper">
-      <table :class="['vuetable', 'fixed-header', tableCss.tableClass, tableCss.tableHeaderClass]">
+      <table :style="{ width: tableContext.headerTableWidth, boxSizing: tableContext.headerTableWidth ? 'border-box' : undefined }" :class="['vuetable', 'fixed-header', tableCss.tableClass, tableCss.tableHeaderClass, { 'vuetable-styled': !tableContext.unstyled }]">
         <vuetable-col-group is-header>
         </vuetable-col-group>
         <thead>
@@ -31,13 +31,13 @@
       </table>
     </div>
 
-    <render-boundary :revision="bodyRevision" :on-rendered="tableContext.fixedColumnsEnabled ? tableContext.scheduleFixedColumns : undefined">
+    <render-boundary :revision="bodyRevision" :on-rendered="isFixedHeader || tableContext.fixedColumnsEnabled ? tableContext.scheduleFixedColumns : undefined">
       <div
         ref="bodyWrapper"
         :class="{'fixed-header' : isFixedHeader}"
         :style="{ height: tableHeight }"
         class="vuetable-body-wrapper">
-        <table :class="['vuetable', isFixedHeader ? 'fixed-header' : '', tableCss.tableClass, tableCss.tableBodyClass]">
+        <table :class="['vuetable', isFixedHeader ? 'fixed-header' : '', tableCss.tableClass, tableCss.tableBodyClass, { 'vuetable-styled': !tableContext.unstyled }]">
           <vuetable-col-group>
           </vuetable-col-group>
           <thead v-if="!isFixedHeader">
@@ -186,9 +186,10 @@
 </template>
 
 <script lang="ts">
+import "../styles/index.css";
 import { defineComponent } from "vue-demi";
 import type { AxiosPromise, AxiosResponse } from "axios";
-import axios from "axios";
+import { fetchAxios } from "./fetchAxios";
 import VuetableRowHeader from "./VuetableRowHeader.vue";
 import VuetableColGroup from "./VuetableColGroup.vue";
 import VuetableColGutter from "./VuetableColGutter.vue";
@@ -199,7 +200,8 @@ import VuetableFieldSequence from "./VuetableFieldSequence.vue";
 import { RenderBoundary, SlotOutlet } from "./VuetableRenderBoundary";
 import { useVuetableColumns } from "./useVuetableColumns";
 import { useVuetableColumnGroups } from "./useVuetableColumnGroups";
-import CssSemanticUI from "./VuetableCssSemanticUI";
+import { useVuetableConfig } from "./useVuetableConfig";
+import { resolveVuetableCss } from "./resolveVuetableCss";
 import {
   ref,
   shallowRef,
@@ -264,6 +266,7 @@ interface Props {
   detailRowOptions?: { [key: string]: any }
   trackBy?: string
   css?: { [key: string]: any }
+  unstyled?: boolean
   minRows?: number
   silent?: boolean
   noDataTemplate?: string
@@ -351,6 +354,7 @@ export default defineComponent({
     detailRowOptions: { type: Object as PropType<Props["detailRowOptions"]>, required: false, default: () => ({}) },
     trackBy: { type: String, required: false, default: "id" },
     css: { type: Object as PropType<Props["css"]>, required: false, default: () => ({}) },
+    unstyled: { type: Boolean, required: false, default: undefined },
     minRows: { type: Number, required: false, default: 0 },
     silent: { type: Boolean, required: false, default: false },
     noDataTemplate: { type: String, required: false, default: "No Data Available" },
@@ -369,6 +373,7 @@ export default defineComponent({
   setup (props, { emit, slots, attrs }) {
 
     const app = getCurrentInstance();
+    const unstyled = useVuetableConfig(props);
 
     const bodyWrapper = ref();
     const bodyRevision = ref(0);
@@ -456,15 +461,8 @@ export default defineComponent({
     const instanceFetch = ref<Promise<AxiosResponse>>();
     let requestGeneration = 0;
 
-    const tableCss = computed(() => {
-      const css = { ...CssSemanticUI.table, ...props.css };
-      for (const key of ["tableClass", "ascendingIcon", "descendingIcon", "sortableIcon", "handleIcon"] as const) {
-        if (!Object.prototype.hasOwnProperty.call(props.css || {}, key)) {
-          css[key] += key === "tableClass" ? " vuetable-semantic-table" : " vuetable-semantic-icon";
-        }
-      }
-      return css;
-    });
+    const tableCss = computed(() => resolveVuetableCss("table", props.css, unstyled.value));
+    watch(tableCss, () => { bodyRevision.value++; });
 
     const dataIsAvailable = computed(() => !tableData.value?.length ? false : tableData.value?.length > 0);
     const useDetailRow = computed(() => dataIsAvailable.value && props.detailRowComponent !== "");
@@ -549,6 +547,7 @@ export default defineComponent({
       getSpanProps,
       fixedColumnsEnabled,
       hasFixedRightColumn: fixedColumns.hasFixedRightColumn,
+      headerTableWidth: fixedColumns.headerTableWidth,
       scheduleFixedColumns: fixedColumns.schedule,
       getHeaderWidth: fixedColumns.getHeaderWidth,
       getColumnKey: fixedColumnOrder.getColumnKey,
@@ -569,6 +568,7 @@ export default defineComponent({
       sortOrder: order,
       css: tableCss,
       $_css: tableCss,
+      unstyled,
       isFieldSlot,
       getColumnSlot,
       columnRevision: bodyRevision,
@@ -851,16 +851,10 @@ export default defineComponent({
     }
 
     async function fetch (apiUrl: string, httpOptions: Record<string, unknown>): Promise<AxiosResponse> {
-      if (props.httpFetch) {
-        return props.httpFetch(apiUrl, httpOptions);
-      }
-      if (props.httpMethod === "get") {
-        return axios.get(apiUrl, httpOptions);
-      }
-      else { // Is a POST request
-        const { params, ...postOptions } = httpOptions;
-        return axios.post(apiUrl, await params, postOptions);
-      }
+      const httpFetch = props.httpFetch;
+      const method = props.httpMethod;
+      if (httpFetch) return httpFetch(apiUrl, httpOptions);
+      return await fetchAxios(apiUrl, httpOptions, method);
     }
 
     function loadSuccess (response: AxiosResponse) {
@@ -1450,59 +1444,3 @@ export default defineComponent({
   }
 });
 </script>
-
-<style>
-  .v-application .vuetable.vuetable-semantic-table {
-    background-color: #fff !important;
-    border-color: rgba(34, 36, 38, 0.15) !important;
-    border-top-color: #2185d0 !important;
-  }
-  .v-application .vuetable .vuetable-semantic-icon {
-    background-color: transparent !important;
-    border-color: transparent !important;
-  }
-  .vuetable-fixed-columns .vuetable-body-wrapper {
-    overflow-x: auto;
-  }
-  .vuetable .vuetable-fixed-column {
-    z-index: var(--vuetable-fixed-z-index, 2);
-    background: var(--vuetable-fixed-background, #fff);
-  }
-  .vuetable .vuetable-fixed-header {
-    z-index: var(--vuetable-fixed-header-z-index, 3);
-    background: var(--vuetable-fixed-header-background, var(--vuetable-fixed-background, #fff));
-  }
-  .vuetable .vuetable-fixed-footer {
-    background: var(--vuetable-fixed-footer-background, var(--vuetable-fixed-background, #fff));
-  }
-  [v-cloak] {
-    display: none;
-  }
-  table.vuetable.fixed-header {
-    table-layout: fixed;
-  }
-  .vuetable th.sortable:hover {
-    color: #2185d0;
-    cursor: pointer;
-  }
-  .vuetable-head-wrapper {
-    overflow-x: hidden;
-  }
-  .vuetable-head-wrapper table.vuetable {
-    border-bottom-left-radius: 0px;
-    border-bottom-right-radius: 0px;
-  }
-  .vuetable-body-wrapper.fixed-header {
-    position:relative;
-    overflow-y:auto;
-  }
-  .vuetable-body-wrapper table.vuetable.fixed-header {
-    border-top:none !important;
-    margin-top:0 !important;
-    border-top-left-radius: 0px;
-    border-top-right-radius: 0px;
-  }
-  .vuetable-empty-result {
-    text-align: center;
-  }
-</style>

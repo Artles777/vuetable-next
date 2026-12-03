@@ -17,7 +17,7 @@
 Pin several columns to either side without cloning tables. Fixed columns move
 to their respective edge by default, using explicit ranks or activation order. This
 opt-in API works with object fields and `VuetableColumn` on
-Vue 2.6, Vue 2.7 and Vue 3, starting with `1.1.0`.
+Vue 2.6, Vue 2.7 and Vue 3.
 
 ## Object fields
 
@@ -183,8 +183,11 @@ your groups as described in [table layout](table-layout.md).
 ## Styling and limits
 
 Pinned cells need an opaque background so scrolling text does not show through.
-The library provides white defaults; customize them for your theme, stripes,
-hover and selected rows:
+The default styled mode provides white surfaces; customize them for your theme,
+stripes, hover and selected rows. In `unstyled` mode,
+the application supplies these surfaces instead: see [unstyled and Tailwind](theming.md#layout-and-pinned-columns).
+
+Styled-mode CSS variables:
 
 ```css
 .report-table {

@@ -19,6 +19,21 @@ const cases = [
   { name: "vue-3", version: "3.5.46", composition: false }
 ];
 
+function renderDemoPage (template, consumer, section) {
+  return template
+    .replaceAll("{{VUE_VERSION}}", consumer.version)
+    .replaceAll("{{RUNTIME_PATH}}", ".")
+    .replaceAll("{{CURRENT_RUNTIME}}", consumer.name)
+    .replace(/<a data-demo-runtime="([^"]+)" href="[^"]*"/g, (link, runtime) => {
+      const path = section === "themes" || (section === "factory" && runtime === "vue-3") ? `${section}/` : "";
+      return `<a data-demo-runtime="${runtime}" href="/${runtime}/${path}"${runtime === consumer.name ? ' aria-current="page"' : ""}`;
+    })
+    .replace(/<a data-demo-section="([^"]+)"[^>]*>[^<]*<\/a>/g, (link, destination) => {
+      if (destination === "factory" && consumer.name !== "vue-3") return "";
+      return destination === section ? link.replace("<a ", '<a aria-current="page" ') : link;
+    });
+}
+
 for (const consumer of cases) {
   const directory = mkdtempSync(join(manifestPath ? dirname(resolve(manifestPath)) : tmpdir(), `vuetable-${consumer.name}-`));
   const dependencies = {
@@ -47,6 +62,14 @@ for (const consumer of cases) {
     cwd: directory, stdio: "inherit", timeout: 30000
   });
   writeFileSync(join(directory, "verify.cjs"), fixture);
+  writeFileSync(join(directory, "unstyled.cjs"), readFileSync(join(root, "test/consumers/unstyled.cjs")));
+  execFileSync(process.execPath, ["unstyled.cjs", root], {
+    cwd: directory, stdio: "inherit", timeout: 30000
+  });
+  writeFileSync(join(directory, "unstyled-esm.mjs"), readFileSync(join(root, "test/consumers/unstyled-esm.mjs")));
+  execFileSync(process.execPath, ["unstyled-esm.mjs", root], {
+    cwd: directory, stdio: "inherit", timeout: 30000
+  });
   writeFileSync(join(directory, "request-concurrency.cjs"), readFileSync(join(root, "test/consumers/request-concurrency.cjs")));
   execFileSync(process.execPath, ["request-concurrency.cjs", root], {
     cwd: directory, stdio: "inherit", timeout: 30000
@@ -132,6 +155,17 @@ for (const consumer of cases) {
       __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: "false"
     }
   });
+  writeFileSync(join(directory, "themes.cjs"), readFileSync(join(root, "test/consumers/themes.cjs")));
+  writeFileSync(join(directory, "tailwind-utilities.css"), readFileSync(join(root, "demo/tailwind-utilities.css")));
+  await build({
+    entryPoints: [join(directory, "themes.cjs")], outfile: join(directory, "themes.js"),
+    bundle: true, platform: "browser", format: "iife",
+    define: { "process.env.NODE_ENV": '"production"', __VUE_OPTIONS_API__: "true", __VUE_PROD_DEVTOOLS__: "false", __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: "false" }
+  });
+  writeFileSync(join(directory, "themes.html"), renderDemoPage(readFileSync(join(root, "demo/themes.html"), "utf8"), consumer, "themes"));
+  execFileSync(process.execPath, [join(root, "test/consumers/themes-state.cjs"), root, directory], {
+    cwd: directory, stdio: "inherit", timeout: 8000
+  });
   writeFileSync(join(directory, "factory-browser.cjs"), [
     'const Vue = require("vue");',
     'const library = require("vuetable-next");',
@@ -151,7 +185,7 @@ for (const consumer of cases) {
       bundle: true, platform: "browser", format: "iife",
       define: { "process.env.NODE_ENV": '"development"', __VUE_OPTIONS_API__: "true", __VUE_PROD_DEVTOOLS__: "false", __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: "false" }
     });
-    writeFileSync(join(directory, "factory-showcase.html"), readFileSync(join(root, "demo/factory.html"), "utf8").replaceAll("{{VUE_VERSION}}", consumer.version));
+    writeFileSync(join(directory, "factory-showcase.html"), renderDemoPage(readFileSync(join(root, "demo/factory.html"), "utf8"), consumer, "factory"));
     execFileSync(process.execPath, ["--test", join(root, "demo/verify-server.mjs")], {
       cwd: root, stdio: "inherit", timeout: 30000,
       env: { ...process.env, VUETABLE_FACTORY_CONSUMER: directory }
@@ -177,11 +211,7 @@ for (const consumer of cases) {
     }));
     console.log("PASS Vue 2.6 / webpack 4 browser bundle");
   }
-  writeFileSync(join(directory, "index.html"), showcase
-    .replaceAll("{{VUE_VERSION}}", consumer.version)
-    .replaceAll("{{RUNTIME_PATH}}", ".")
-    .replace("    </nav>", consumer.name === "vue-3" ? '      <a href="/vue-3/factory/">Factory playground</a>\n    </nav>' : "    </nav>")
-    .replaceAll(`href="/${consumer.name}/"`, `href="/${consumer.name}/" aria-current="page"`));
+  writeFileSync(join(directory, "index.html"), renderDemoPage(showcase, consumer, "overview"));
   consumers.push({ name: consumer.name, version: consumer.version, directory });
   console.log(`PASS ${consumer.name}: ${directory}`);
 }

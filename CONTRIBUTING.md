@@ -186,7 +186,7 @@ npm pack
 ```
 
 The build emits the Vue 2 and Vue 3 bundles, declarations, selectors, and CSS.
-`check:package` checks entry points, selector wiring, CSS, and external Axios.
+`check:package` checks entry points, selector wiring, CSS, presets and the deferred Axios adapter.
 `npm pack` runs `prepack`, which **builds and checks the package again**, and
 creates the installable `.tgz`. Use the filename it prints, rather than assuming
 the package version. Do not commit generated bundles, root CSS, or the archive.
@@ -212,6 +212,28 @@ requires npm registry/network access. It checks packed ESM/CommonJS runtime
 behavior, TypeScript consumer usage, and esbuild browser bundling, and writes
 manual browser fixtures. A successful bundle is not proof that a browser ran it.
 Keep the three `PASS <consumer>: <directory>` paths from its output.
+
+For packaging or dependency changes, also measure the packed browser graph:
+
+```sh
+node scripts/measure-bundle.mjs /absolute/path/to/vue-3-consumer /absolute/path/to/temporary-results
+```
+
+Compare initial and total JavaScript, not just the entry file. Check the deferred
+transport chunks, runtime-specific entries and component-only entries separately.
+Do not include Vue in library-only comparisons or mistake source-map/archive
+reductions for browser-code reductions. See [bundle measurement](docs/bundle-size.md).
+
+For theme changes, open the **Unstyled + Tailwind** page on each runtime. Verify
+raw appearance with the compatibility stylesheet loaded, explicit mode toggles,
+sorting/selection, dark surfaces and fixed headers. The demo utility stylesheet
+is generated with Tailwind 3.4.19 from `src/themes/tailwind.ts`; regenerate it
+when preset utilities change and verify Tailwind 4 source discovery too. A
+pre-generated stylesheet does not prove a consumer's Tailwind configuration works.
+
+```sh
+npx --yes --package tailwindcss@3.4.19 tailwindcss -c demo/tailwind.config.js -i demo/tailwind-input.css -o demo/tailwind-utilities.css --minify
+```
 
 Run the additional strict public-declaration checks against those **freshly
 installed consumer directories**, not against the repository root:

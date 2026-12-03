@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import test from "node:test";
 import process from "node:process";
 import { JSDOM } from "jsdom";
@@ -40,6 +40,110 @@ async function request (handler, url, method = "GET") {
   });
   return response;
 }
+
+for (const template of ["showcase.html", "themes.html", "factory.html"]) {
+  test(`${template} retains runtime and feature navigation`, context => {
+    const dom = new JSDOM(readFileSync(new URL(template, import.meta.url), "utf8"));
+    context.after(() => dom.window.close());
+    const document = dom.window.document;
+    const runtimeNavigation = document.querySelector('nav[aria-label="Vue runtime"]');
+    assert.ok(runtimeNavigation, "Missing Vue runtime navigation");
+    assert.deepEqual([...runtimeNavigation.querySelectorAll("a")].map(link => link.textContent.trim()), ["Vue 2.6", "Vue 2.7", "Vue 3"]);
+    const featureNavigation = document.querySelector('nav[aria-label="Demo section"]');
+    assert.ok(featureNavigation, "Missing demo section navigation");
+    assert.deepEqual([...featureNavigation.querySelectorAll("a")].map(link => link.textContent.trim()), ["Overview", "Unstyled + Tailwind", "Factory playground"]);
+    assert.ok(runtimeNavigation.textContent.includes("Vue runtime"), "Runtime choices need a visible group label");
+    assert.ok(featureNavigation.classList.contains("demo-feature-navigation"), "Feature links must be visually separate from runtime tabs");
+    assert.equal(featureNavigation.classList.contains("demo-navigation"), false);
+    assert.ok(featureNavigation.textContent.includes("Feature demos"), "Feature links need an explicit purpose");
+    assert.equal(document.querySelector("header nav"), runtimeNavigation);
+    for (const link of document.querySelectorAll("nav a")) assert.equal(link.hasAttribute("target"), false);
+  });
+}
+
+test("theme controls identify their scope and stay with the affected preview", context => {
+  const dom = new JSDOM(readFileSync(new URL("themes.html", import.meta.url), "utf8"));
+  context.after(() => dom.window.close());
+  const document = dom.window.document;
+  const rawCard = document.querySelector("#themes-raw").closest(".demo-card");
+  const tailwindCard = document.querySelector("#themes-tailwind-surface");
+  assert.equal(document.querySelector("#themes-unstyled-toggle").closest(".demo-card"), rawCard);
+  assert.equal(document.querySelector("#themes-dark-toggle").closest(".demo-card"), tailwindCard);
+  const globalControls = document.querySelector('[role="group"][aria-label="All tables"]');
+  assert.ok(globalControls, "Shared controls need an All tables label");
+  assert.ok(globalControls.textContent.includes("All tables"));
+  assert.ok(globalControls.contains(document.querySelector("#themes-fixed-toggle")));
+  assert.ok(globalControls.contains(document.querySelector("#themes-many-toggle")));
+  assert.equal(globalControls.querySelectorAll("button").length, 2);
+});
+
+test("dark preview keeps the Tailwind card and explanatory copy readable without changing raw tables", context => {
+  const dom = new JSDOM(readFileSync(new URL("themes.html", import.meta.url), "utf8"));
+  context.after(() => dom.window.close());
+  const document = dom.window.document;
+  const card = document.querySelector("#themes-tailwind-surface");
+  const rawCard = document.querySelector("#themes-raw").closest(".demo-card");
+  const rawBackground = dom.window.getComputedStyle(rawCard).backgroundColor;
+  card.classList.add("dark");
+  assert.equal(dom.window.getComputedStyle(card).backgroundColor, "rgb(15, 23, 42)");
+  assert.equal(dom.window.getComputedStyle(card).color, "rgb(226, 232, 240)");
+  assert.equal(dom.window.getComputedStyle(card.querySelector(".demo-note")).color, "rgb(203, 213, 225)");
+  assert.equal(dom.window.getComputedStyle(rawCard).backgroundColor, rawBackground);
+});
+
+test("generated demo navigation preserves runtimes, sections and same-tab routes", {
+  skip: !process.env.VUETABLE_NAV_MANIFEST && "Set VUETABLE_NAV_MANIFEST to verified consumer output"
+}, async context => {
+  const manifest = process.env.VUETABLE_NAV_MANIFEST;
+  const metadata = loadManifest(manifest, dirname(manifest));
+  const handler = createDemoHandler(() => metadata);
+  for (const runtime of ["vue-2.6", "vue-2.7", "vue-3"]) {
+    for (const section of runtime === "vue-3" ? ["", "themes/", "factory/"] : ["", "themes/"]) {
+      const path = `/${runtime}/${section}`;
+      const response = await request(handler, path);
+      assert.equal(response.status, 200, path);
+      const dom = new JSDOM(response.body, { url: `http://localhost${path}` });
+      context.after(() => dom.window.close());
+      const document = dom.window.document;
+      const runtimeNavigation = document.querySelector('nav[aria-label="Vue runtime"]');
+      const featureNavigation = document.querySelector('nav[aria-label="Demo section"]');
+      assert.ok(runtimeNavigation, path);
+      assert.ok(featureNavigation, path);
+      const expectedSection = section === "themes/" ? "themes/" : "";
+      assert.deepEqual([...runtimeNavigation.querySelectorAll("a")].map(link => link.getAttribute("href")), [
+        `/vue-2.6/${expectedSection}`, `/vue-2.7/${expectedSection}`, `/vue-3/${section}`
+      ], path);
+      assert.equal(runtimeNavigation.querySelectorAll('[aria-current="page"]').length, 1, path);
+      assert.equal(runtimeNavigation.querySelector('[aria-current="page"]').getAttribute("data-demo-runtime"), runtime, path);
+      assert.deepEqual([...featureNavigation.querySelectorAll("a")].map(link => link.getAttribute("href")), [
+        `/${runtime}/`, `/${runtime}/themes/`, ...(runtime === "vue-3" ? ["/vue-3/factory/"] : [])
+      ], path);
+      assert.equal(featureNavigation.querySelectorAll('[aria-current="page"]').length, 1, path);
+      assert.equal(featureNavigation.querySelector('[aria-current="page"]').getAttribute("href"), path, path);
+      for (const link of document.querySelectorAll("nav a")) {
+        assert.equal(link.hasAttribute("target"), false, path);
+        assert.equal((await request(handler, link.getAttribute("href"))).status, 200, link.href);
+      }
+    }
+  }
+});
+
+test("theme routes serve each verified runtime and reject unrelated files", async context => {
+  const { root, manifest, metadata } = fixture(context);
+  for (const consumer of metadata.consumers) {
+    for (const asset of ["themes.html", "themes.js", "themes.css"]) {
+      writeFileSync(join(consumer.directory, asset), `${consumer.name}:${asset}`);
+    }
+  }
+  const handler = createDemoHandler(() => loadManifest(manifest, root));
+  for (const consumer of metadata.consumers) {
+    assert.equal((await request(handler, `/${consumer.name}/themes`)).headers.Location, `/${consumer.name}/themes/`);
+    assert.equal((await request(handler, `/${consumer.name}/themes/`)).body, `${consumer.name}:themes.html`);
+    assert.equal((await request(handler, `/${consumer.name}/themes/themes.js`)).status, 200);
+    assert.equal((await request(handler, `/${consumer.name}/themes/themes.css`)).status, 200);
+    assert.equal((await request(handler, `/${consumer.name}/themes/package.json`)).status, 404);
+  }
+});
 
 test("ports accept CLI overrides and reject invalid or ambiguous options", () => {
   assert.equal(parsePort([], {}), 8000);

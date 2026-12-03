@@ -24,8 +24,7 @@ Buefy table API, all Buefy props, events, slots, or styling.
 ## Runtime setup
 
 Use the root import on all three supported runtimes. `VuetableColumn` is a named
-export; `Vuetable` remains the default export. This additive API is available
-starting with `1.1.0`.
+export; `Vuetable` remains the default export.
 Install the package and its normal runtime peers as described in the
 [main README](../README.md#install).
 

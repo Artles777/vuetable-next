@@ -5,6 +5,7 @@
 ## Contents
 
 - [Declarative columns](#declarative-columns)
+- [Unstyled and Tailwind playground](#unstyled-and-tailwind-playground)
 - [Factory playground](#factory-playground)
 - [Opening the demo and troubleshooting links](#opening-the-demo-and-troubleshooting-links)
 - [Grouped layout playground](#grouped-layout-playground)
@@ -24,7 +25,13 @@ before their browser bundles are served:
 - `/vue-2.6/`
 - `/vue-2.7/`
 - `/vue-3/` (also the root redirect)
+- `/vue-2.6/themes/`, `/vue-2.7/themes/`, `/vue-3/themes/` (styling playgrounds)
 - `/vue-3/factory/` (interactive Vue 3 factory playground)
+
+**Vue runtime** is the first navigation group. **Feature demos** is a separate
+set of links to Overview, Unstyled + Tailwind and the Vue 3-only Factory
+playground. Links open in the same browser tab. Switching runtime on a theme
+page keeps the theme example, but mounts a fresh application with fresh state.
 
 Select another port with `npm run demo -- --port 8001` or `PORT=8001 npm run demo`.
 An occupied or invalid port fails without starting a build, selecting another
@@ -69,6 +76,27 @@ These source examples do not replace the recommended packed-runtime demo runner.
 The controls/status are manual QA aids, not proof of a clean consumer/browser
 test run. Pack/build only after the runtime implementation has been integrated.
 
+## Unstyled and Tailwind playground
+
+Follow **Unstyled + Tailwind** for your selected runtime. Three independent
+tables demonstrate default classes, native unstyled appearance and the optional
+Tailwind preset. The page deliberately does not load the complete Semantic UI
+theme; the first table demonstrates the default class contract, not that theme.
+
+- **All tables → Fixed headers / More rows:** compare header/body alignment and
+  internal scrolling across all three tables.
+- **Raw table: unstyled:** affects only the native-appearance table.
+- **Tailwind preview: dark mode:** affects only the Tailwind card, including its
+  readable heading, controls, pinned-cell surfaces and table rows.
+- Sort a sortable header and select rows in the Tailwind table; inspect the
+  state panel for row count, selection and runtime errors. As in the overview,
+  these local examples demonstrate sort state, not automatic local sorting.
+
+Raw HTML header text may be centered by the browser while body text is
+left-aligned; compare cell boundaries, not text alignment. Unstyled does not
+remove browser or application styles. See [theming](../docs/theming.md) for
+application setup and generating Tailwind utilities.
+
 ## Factory playground
 
 Follow **Factory playground** from the Vue 3 page. The factory is created once at
@@ -95,7 +123,8 @@ inside generated consumers remains separate and is not the interactive demo.
 Press Ctrl+C to stop. The runner cleans up only its own generated temporary root,
 including its archive, consumers and manifest. It does not publish or commit.
 The server is loopback-only and serves only each manifest consumer's `index.html`,
-`browser.js` and `browser.css`, plus the Vue 3 factory route’s explicitly mapped
+`browser.js` and `browser.css`, each theme route's mapped HTML, `themes.js` and
+`themes.css`, plus the Vue 3 factory route’s explicitly mapped
 `factory-showcase.html`, `factory-showcase.js` and `factory-showcase.css`; never
 its installed dependencies or other files.
 

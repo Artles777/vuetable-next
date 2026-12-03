@@ -38,6 +38,7 @@ export interface VuetableField {
 }
 
 export interface VuetableProps {
+  unstyled?: boolean;
   fixedMode?: "edges" | "in-place";
   groupBy?: string | null;
   fields?: Array<string | VuetableField>;
@@ -103,9 +104,21 @@ export interface VuetableMixin {
   [key: string]: any;
 }
 
+export interface VuetableInstallOptions {
+  unstyled?: boolean;
+}
+
+declare module "vue/types/options" {
+  interface ComponentOptions<V> {
+    vuetable?: VuetableInstallOptions & ThisType<V>;
+  }
+}
+
 export declare function install(app: {
   component(name: string, component: any): any;
-}): void;
+  provide?(key: symbol, value: Readonly<VuetableInstallOptions>): unknown;
+  prototype?: { $vuetableConfig?: Readonly<VuetableInstallOptions> };
+}, options?: VuetableInstallOptions): void;
 
 export declare const Vuetable: VuetableComponent<VuetableInstance> & { install: typeof install };
 export interface CreateVuetableOptions {

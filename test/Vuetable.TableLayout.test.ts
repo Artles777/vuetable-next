@@ -52,12 +52,12 @@ describe("table layout and contiguous groups", () => {
       await wrapper.setProps({ data: [{ id: 1, height: 120 }] });
       await nextTick();
       await nextTick();
-      expect(vi.getTimerCount()).toBe(1);
+      expect(vi.getTimerCount()).toBe(2);
       await vi.advanceTimersByTimeAsync(70);
       await wrapper.setProps({ data: [{ id: 1, height: 180 }] });
       await nextTick();
       await nextTick();
-      expect(vi.getTimerCount()).toBe(1);
+      expect(vi.getTimerCount()).toBe(2);
       await vi.advanceTimersByTimeAsync(10);
       expect(wrapper.emitted("vuetable:scrollbar-visible")?.slice(before)).toEqual([]);
       await vi.advanceTimersByTimeAsync(69);
@@ -65,6 +65,8 @@ describe("table layout and contiguous groups", () => {
       await vi.advanceTimersByTimeAsync(1);
       await nextTick();
       expect(wrapper.emitted("vuetable:scrollbar-visible")?.slice(before)).toEqual([[true]]);
+      await vi.runAllTimersAsync();
+      await nextTick();
       expect(vi.getTimerCount()).toBe(0);
     } finally { wrapper.unmount(); vi.clearAllTimers(); vi.useRealTimers(); }
   });
@@ -105,7 +107,7 @@ describe("table layout and contiguous groups", () => {
         await nextTick();
         const visible = tableHeight !== null && height > 100;
         expect((wrapper.vm as any).scrollVisible).toBe(visible);
-        expect(timers).toBe(tableHeight === null ? 0 : 1);
+        expect(timers).toBe(tableHeight === null ? 0 : 2);
         expect(wrapper.findAll(".vuetable-head-wrapper col.vuetable-col-gutter")).toHaveLength(visible ? 1 : 0);
       }
     } finally { wrapper.unmount(); vi.clearAllTimers(); vi.useRealTimers(); }
@@ -134,7 +136,7 @@ describe("table layout and contiguous groups", () => {
         await vi.runAllTimersAsync();
         await nextTick();
         expect(wrapper.emitted("vuetable:scrollbar-visible")?.slice(before)).toEqual([[count > 2]]);
-        expect(timers).toBe(1);
+        expect(timers).toBe(tableHeight === null ? 1 : 2);
       }
     } finally { wrapper.unmount(); vi.clearAllTimers(); vi.useRealTimers(); }
   });
@@ -161,7 +163,7 @@ describe("table layout and contiguous groups", () => {
       await vi.runAllTimersAsync();
       await nextTick();
       expect((wrapper.vm as any).scrollVisible).toBe(tableHeight !== null);
-      expect(growthTimers).toBe(tableHeight === null ? 0 : 1);
+      expect(growthTimers).toBe(tableHeight === null ? 0 : 2);
       expect(wrapper.findAll(".vuetable-head-wrapper col.vuetable-col-gutter")).toHaveLength(tableHeight === null ? 0 : 1);
       if (mode === "replacement") await wrapper.setProps({ data: [{ id: 1 }] });
       else data.value.splice(1);
@@ -172,7 +174,7 @@ describe("table layout and contiguous groups", () => {
       await vi.runAllTimersAsync();
       await nextTick();
       expect((wrapper.vm as any).scrollVisible).toBe(false);
-      expect(shrinkTimers).toBe(tableHeight === null ? 0 : 1);
+      expect(shrinkTimers).toBe(tableHeight === null ? 0 : 2);
       expect(wrapper.findAll(".vuetable-head-wrapper col.vuetable-col-gutter")).toHaveLength(0);
     } finally { wrapper.unmount(); vi.clearAllTimers(); vi.useRealTimers(); }
   });

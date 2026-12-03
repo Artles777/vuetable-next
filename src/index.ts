@@ -1,4 +1,5 @@
-import type { App } from "vue-demi";
+import { installVuetableConfig } from "./components/useVuetableConfig";
+import type { VuetableInstallOptions, VuetablePluginTarget } from "./components/useVuetableConfig";
 import VuetableComponent from "./components/Vuetable.vue";
 import VuetableColumn from "./components/VuetableColumn";
 import VuetableColGutter from "./components/VuetableColGutter.vue";
@@ -25,7 +26,8 @@ if (runtimeGlobal && !runtimeGlobal.Promise) {
   runtimeGlobal.Promise = PromisePolyfill as unknown as PromiseConstructor;
 }
 
-function install (Vue: App) {
+function install (Vue: VuetablePluginTarget, options?: VuetableInstallOptions) {
+  installVuetableConfig(Vue, options);
   Vue.component("vuetable", Vuetable);
   Vue.component("vuetable-column", VuetableColumn);
   Vue.component("vuetable-col-gutter", VuetableColGutter);
@@ -79,3 +81,4 @@ export type { VuetableFieldContext, VuetableFieldDefinition, VuetableFieldProps,
 export type { VuetableFieldCheckboxContext, VuetableFieldCheckboxProps, VuetableFieldCheckboxResult } from "./components/useVuetableFieldCheckbox";
 export type { VuetablePaginationOptions, VuetablePaginationResult } from "./components/useVuetablePagination";
 export type { VuetablePaginationInfoOptions, VuetablePaginationInfoResult } from "./components/useVuetablePaginationInfo";
+export type { VuetableInstallOptions } from "./components/useVuetableConfig";

@@ -1,19 +1,21 @@
 <template>
-  <div v-show="tablePagination && lastPage > firstPage" :class="tableCss.wrapperClass">
+  <div v-show="tablePagination && lastPage > firstPage" :class="[tableCss.wrapperClass, { 'vuetable-unstyled': resolvedUnstyled, 'vuetable-styled': !resolvedUnstyled }]">
     <a :class="['btn-nav', tableCss.linkClass, isOnFirstPage ? tableCss.disabledClass : '']"
+       aria-label="First page"
        @click="loadPage(firstPage)">
-      <i v-if="tableCss.icons.first != ''" :class="[tableCss.icons.first]">
+      <i v-if="tableCss.icons && tableCss.icons.first" :class="[tableCss.icons.first]">
       </i>
       <span v-else>
-        &laquo;
+        First
       </span>
     </a>
     <a :class="['btn-nav', tableCss.linkClass, isOnFirstPage ? tableCss.disabledClass : '']"
+       aria-label="Previous page"
        @click="loadPage('prev')">
-      <i v-if="tableCss.icons.next != ''" :class="[tableCss.icons.prev]">
+      <i v-if="tableCss.icons && tableCss.icons.prev" :class="[tableCss.icons.prev]">
       </i>
       <span v-else>
-        &nbsp;&lsaquo;
+        Previous
       </span>
     </a>
     <template v-if="notEnoughPages">
@@ -29,19 +31,21 @@
       </a>
     </template>
     <a :class="['btn-nav', tableCss.linkClass, isOnLastPage ? tableCss.disabledClass : '']"
+       aria-label="Next page"
        @click="loadPage('next')">
-      <i v-if="tableCss.icons.next != ''" :class="[tableCss.icons.next]">
+      <i v-if="tableCss.icons && tableCss.icons.next" :class="[tableCss.icons.next]">
       </i>
       <span v-else>
-        &rsaquo;&nbsp;
+        Next
       </span>
     </a>
     <a :class="['btn-nav', tableCss.linkClass, isOnLastPage ? tableCss.disabledClass : '']"
+       aria-label="Last page"
        @click="loadPage(lastPage)">
-      <i v-if="tableCss.icons.last != ''" :class="[tableCss.icons.last]">
+      <i v-if="tableCss.icons && tableCss.icons.last" :class="[tableCss.icons.last]">
       </i>
       <span v-else>
-        &raquo;
+        Last
       </span>
     </a>
   </div>
@@ -49,20 +53,23 @@
 
 <script lang="ts">
 import { defineComponent } from "vue-demi";
-import { reactive } from "vue-demi";
-import CssSemanticUI from "./VuetableCssSemanticUI.ts";
+import { computed } from "vue-demi";
+import { resolveVuetableCss } from "./resolveVuetableCss";
+import { useVuetableConfig } from "./useVuetableConfig";
 import { useVuetablePagination } from "./useVuetablePagination";
 
 export default defineComponent({
   props: {
     css: { type: Object, required: false, default: () => ({}) },
+    unstyled: { type: Boolean, required: false, default: undefined },
     onEachSide: { type: Number, required: false, default: 2 },
     firstPage: { type: Number, required: false, default: 1 }
   },
   emits: ["vuetable-pagination:change-page"],
   setup (props, { emit }) {
 
-    const tableCss = reactive({ ...CssSemanticUI.pagination, ...props.css });
+    const resolvedUnstyled = useVuetableConfig(props);
+    const tableCss = computed(() => resolveVuetableCss("pagination", props.css, resolvedUnstyled.value));
 
     const {
       tablePagination,
@@ -82,13 +89,7 @@ export default defineComponent({
       emit("vuetable-pagination:change-page", page);
     }
 
-    return { tableCss, tablePagination, totalPage, lastPage, isOnFirstPage, isOnLastPage, notEnoughPages, windowSize, windowStart, isCurrentPage, setPaginationData, resetData, loadPage };
+    return { resolvedUnstyled, tableCss, tablePagination, totalPage, lastPage, isOnFirstPage, isOnLastPage, notEnoughPages, windowSize, windowStart, isCurrentPage, setPaginationData, resetData, loadPage };
   }
 });
 </script>
-
-<style>
-.vuetable-pagination {
-  background: #f9fafb !important;
-}
-</style>

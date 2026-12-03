@@ -1,0 +1,47 @@
+.v-application .vuetable.vuetable-semantic-table {
+  background-color: #fff !important;
+  border-color: rgba(34, 36, 38, 0.15) !important;
+  border-top-color: #2185d0 !important;
+}
+.v-application .vuetable-semantic-icon {
+  background-color: transparent !important;
+  border-color: transparent !important;
+}
+.vuetable.vuetable-styled > thead > tr > .vuetable-fixed-column,
+.vuetable.vuetable-styled > tbody > tr > .vuetable-fixed-column,
+.vuetable.vuetable-styled > tfoot > tr > .vuetable-fixed-column {
+  background: var(--vuetable-fixed-background, #fff);
+}
+.vuetable.vuetable-styled > thead > tr > .vuetable-fixed-header {
+  background: var(--vuetable-fixed-header-background, var(--vuetable-fixed-background, #fff));
+}
+.vuetable.vuetable-styled > tfoot > tr > .vuetable-fixed-footer {
+  background: var(--vuetable-fixed-footer-background, var(--vuetable-fixed-background, #fff));
+}
+.vuetable.vuetable-styled > thead > tr > th.sortable:hover {
+  color: #2185d0;
+}
+.vuetable-head-wrapper > table.vuetable.vuetable-styled {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.vuetable-body-wrapper > table.vuetable.vuetable-styled.fixed-header {
+  border-top: none !important;
+  margin-top: 0 !important;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.vuetable.vuetable-styled > tbody > tr > .vuetable-empty-result {
+  text-align: center;
+}
+.vuetable.vuetable-styled > thead > tr > .vuetable-th-gutter {
+  border-left: none !important;
+  border-right: none !important;
+}
+.vuetable-pagination:not(.vuetable-unstyled) {
+  background: #f9fafb !important;
+}
+.vuetable-pagination-info.vuetable-styled {
+  margin-top: auto;
+  margin-bottom: auto;
+}

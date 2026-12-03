@@ -118,14 +118,16 @@ export function useVuetableFixedColumns<Field extends VuetableFixedField> (optio
 }) {
   const widths = shallowRef<Record<string, number>>({});
   const headerWidths = shallowRef<Record<string, number>>({});
+  const headerTableWidth = shallowRef<string>();
   const measuredGutter = shallowRef<number>();
   const renderedGutter = shallowRef<number>();
   const fieldIndices = computed(() => new Map(options.fields.value.map((field, index) => [field, index])));
   const visibleFields = computed(() => options.fields.value.filter(field => field.visible));
   const visibleIndices = computed(() => new Map(visibleFields.value.map((field, index) => [field, index])));
   const enabled = computed(() => visibleFields.value.some(field => fixedSide(field)));
+  const geometryEnabled = computed(() => enabled.value || options.isFixedHeader.value);
   const hasFixedRightColumn = computed(() => visibleFields.value.some(field => fixedSide(field) === "right"));
-  const headerGutterWidth = computed(() => enabled.value && options.isFixedHeader.value && measuredGutter.value !== undefined
+  const headerGutterWidth = computed(() => options.isFixedHeader.value && measuredGutter.value !== undefined
     ? `${measuredGutter.value}px` : options.scrollBarWidth.value);
   const offsets = computed(() => {
     const result = new Map<Field, number>();
@@ -178,7 +180,7 @@ export function useVuetableFixedColumns<Field extends VuetableFixedField> (optio
   }
 
   function getHeaderWidth (field: Field) {
-    if (!enabled.value || !options.isFixedHeader.value) return undefined;
+    if (!options.isFixedHeader.value) return undefined;
     const width = headerWidths.value[String(fieldIndices.value.get(field))];
     return width === undefined ? undefined : `${width}px`;
   }
@@ -187,18 +189,19 @@ export function useVuetableFixedColumns<Field extends VuetableFixedField> (optio
     pending = undefined;
     if (disposed || !mounted) return;
     const root = options.root();
-    const bodyWrapper = root && enabled.value ? root.querySelector<HTMLElement>(":scope > .vuetable-body-wrapper") : null;
-    const headWrapper = root && enabled.value ? root.querySelector<HTMLElement>(":scope > .vuetable-head-wrapper") : null;
+    const bodyWrapper = root && geometryEnabled.value ? root.querySelector<HTMLElement>(":scope > .vuetable-body-wrapper") : null;
+    const headWrapper = root && geometryEnabled.value ? root.querySelector<HTMLElement>(":scope > .vuetable-head-wrapper") : null;
     const bodyTable = bodyWrapper?.querySelector<HTMLTableElement>(":scope > table.vuetable");
     const headTable = headWrapper?.querySelector<HTMLTableElement>(":scope > table.vuetable");
-    const targets = new Set<Element>(enabled.value ? [root, bodyWrapper, headWrapper, bodyTable, headTable].filter((element): element is HTMLElement => !!element) : []);
+    const targets = new Set<Element>(geometryEnabled.value ? [root, bodyWrapper, headWrapper, bodyTable, headTable].filter((element): element is HTMLElement => !!element) : []);
     const measuredCells = new Map<Element, number>();
     const nextHeaderWidths: Record<string, number> = {};
     let nextGutter: number | undefined;
     let nextRenderedGutter: number | undefined;
-    if (enabled.value && options.isFixedHeader.value) {
+    let nextHeaderTableWidth: string | undefined;
+    if (options.isFixedHeader.value) {
       const cells = bodyTable?.tBodies[0]?.rows[0]?.cells;
-      if (cells?.length === visibleFields.value.length && Array.from(cells).every(cell => cell.colSpan === 1)) {
+      if (cells?.length === visibleFields.value.length && Array.from(cells).every(cell => cell.colSpan === 1 && !cell.classList.contains("vuetable-empty-result"))) {
         visibleFields.value.forEach((field, index) => {
           const cell = cells[index];
           const width = cell.getBoundingClientRect().width;
@@ -212,6 +215,15 @@ export function useVuetableFixedColumns<Field extends VuetableFixedField> (optio
       if (options.scrollVisible.value && bodyWrapper && bodyWrapper.offsetWidth > 0) {
         const style = window.getComputedStyle(bodyWrapper);
         nextGutter = Math.max(0, bodyWrapper.offsetWidth - bodyWrapper.clientWidth - (Number.parseFloat(style.borderLeftWidth) || 0) - (Number.parseFloat(style.borderRightWidth) || 0));
+      }
+      if (bodyTable && visibleFields.value.length > 0 && Object.keys(nextHeaderWidths).length === visibleFields.value.length) {
+        const tableWidth = bodyTable.getBoundingClientRect().width;
+        if (Number.isFinite(tableWidth) && tableWidth > 0) {
+          const style = window.getComputedStyle(bodyTable);
+          const spacing = style.borderCollapse === "collapse" ? 0 : Number.parseFloat(style.borderSpacing) || 0;
+          const gutter = options.scrollVisible.value ? (nextGutter ?? (Number.parseFloat(options.scrollBarWidth.value) || 0)) + spacing : 0;
+          nextHeaderTableWidth = `${tableWidth + gutter}px`;
+        }
       }
       const gutter = headTable?.querySelector<HTMLElement>(":scope > thead > tr > .vuetable-th-gutter");
       const gutterWidth = gutter?.getBoundingClientRect().width;
@@ -256,13 +268,14 @@ export function useVuetableFixedColumns<Field extends VuetableFixedField> (optio
     const gutterChanged = measuredGutter.value !== nextGutter;
     if (headerChanged) headerWidths.value = nextHeaderWidths;
     if (gutterChanged) measuredGutter.value = nextGutter;
+    if (headerTableWidth.value !== nextHeaderTableWidth) headerTableWidth.value = nextHeaderTableWidth;
     renderedGutter.value = nextRenderedGutter;
     if (headerChanged || gutterChanged) schedule();
   }
 
   function schedule () {
     if (!mounted || disposed || pending !== undefined) return;
-    if (!enabled.value && observed.size === 0 && Object.keys(widths.value).length === 0) return;
+    if (!geometryEnabled.value && observed.size === 0 && Object.keys(widths.value).length === 0) return;
     animationFrame = typeof requestAnimationFrame === "function";
     pending = animationFrame ? requestAnimationFrame(measure) : setTimeout(measure, 0);
   }
@@ -286,5 +299,5 @@ export function useVuetableFixedColumns<Field extends VuetableFixedField> (optio
     }
   });
 
-  return { enabled, hasFixedRightColumn, headerGutterWidth, getHeaderWidth, getCellProps, getSpanProps, schedule };
+  return { enabled, hasFixedRightColumn, headerGutterWidth, headerTableWidth, getHeaderWidth, getCellProps, getSpanProps, schedule };
 }

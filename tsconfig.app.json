@@ -26,7 +26,6 @@
   "include": [
     "src/**/*.ts",
     "src/**/*.tsx",
-    "src/**/*.vue",
-    "node_modules/.pnpm/sweetalert@2.1.2/node_modules/sweetalert/typings/sweetalert.d.ts"
+    "src/**/*.vue"
   ]
 }

@@ -15,8 +15,6 @@
 
 ---
 
-[Back to README](../README.md)
-
 Use **mixins** to keep existing Options API components working. Use **composables**
 when you want explicit state and methods inside `setup()`, easier composition,
 and names you control. Both approaches work on Vue 2.6, Vue 2.7 and Vue 3.
@@ -386,7 +384,7 @@ export default {
 </script>
 ```
 
-Supply an endpoint matching the [Vuetable-2 API response contract](https://vuetable.com/guide/).
+Supply an endpoint matching the [API response contract](data-and-requests.md#get-post-and-response-shape).
 The controls use `current_page` and `last_page`; the summary uses `from`, `to`
 and `total`. Call `resetData()` when the parent resets the displayed data.
 
@@ -400,6 +398,10 @@ and `total`. Call `resetData()` when the parent resets the displayed data.
 - Both pagination helpers expose `customCss` and `mergeCss()`. CSS is shallowly
   merged with the default classes once at setup; call `mergeCss()` explicitly
   after changing CSS. This matches the legacy mixin's manual refresh semantics.
+- Pagination mixins and options-object composable calls accept `unstyled`.
+  Resolve the mode explicitly outside a component
+  context; after changing CSS/mode options, use the same `mergeCss()` contract.
+  See [unstyled, application defaults and Tailwind](theming.md).
 - Preserve each returned ref when renaming state: `const { paginationInfo: summary } =
   useVuetablePaginationInfo()` keeps `summary` reactive. Do not copy `.value` into
   a new plain variable when you need future updates.

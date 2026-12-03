@@ -112,6 +112,14 @@ function vue2 (): Plugin {
 export default defineConfig({
   plugins: [
     {
+      name: "vuetable-canonical-styles",
+      apply: "build",
+      enforce: "pre",
+      load (id) {
+        if (id.split("?")[0] === resolve(root, "src/styles/index.css")) return "";
+      }
+    },
+    {
       name: "html-transform",
       apply: "serve",
       transformIndexHtml: {
@@ -130,8 +138,8 @@ export default defineConfig({
       tsconfigPath: resolve(root, "tsconfig.build.json"),
       entryRoot: resolve(root, "src"),
       outDir: resolve(root, "dist/types"),
-      include: [resolve(root, "src/index.ts"), resolve(root, "src/components/**/*.ts"),
-        resolve(root, "src/components/**/*.vue"), resolve(root, "src/helpers/**/*.ts")],
+      include: [resolve(root, "src/index.ts"), resolve(root, "src/table.ts"), resolve(root, "src/vite-env.d.ts"), resolve(root, "src/themes/**/*.ts"),
+        resolve(root, "src/components/**/*.ts"), resolve(root, "src/components/**/*.vue"), resolve(root, "src/helpers/**/*.ts")],
       afterDiagnostic (diagnostics) {
         if (diagnostics.length) throw new Error("Type declaration generation failed; resolve the diagnostics above.");
       },
@@ -143,16 +151,21 @@ export default defineConfig({
     target: "es2015",
     lib: {
       name: "VuetableNext",
-      entry: resolve(root, "src/index.ts"),
-      formats: ["es", "cjs"],
-      fileName: format => `${target}.${format === "es" ? "js" : "cjs"}`
+      entry: { [target]: resolve(root, "src/index.ts"), [`${target}-table`]: resolve(root, "src/table.ts") },
+      fileName: (format, entryName) => `${entryName}.${format === "es" ? "js" : "cjs"}`
     },
     copyPublicDir: false,
-    sourcemap: true,
+    sourcemap: "hidden",
     rollupOptions: {
       external: id => [...Object.keys(packageJson.dependencies), "vue", "@vue/composition-api"]
         .some(dependency => id === dependency || id.startsWith(`${dependency}/`)),
-      output: { exports: "named" }
+      output: ["es", "cjs"].map(format => ({
+        format: format as "es" | "cjs",
+        exports: "named",
+        inlineDynamicImports: false,
+        dynamicImportInCjs: false,
+        chunkFileNames: `chunks/${target}/[name]-[hash].${format === "cjs" ? "cjs" : "js"}`
+      }))
     }
   }
 });

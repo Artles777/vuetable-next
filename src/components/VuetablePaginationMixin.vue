@@ -1,5 +1,6 @@
 <script lang="ts">
-import CssSemanticUI from "./VuetableCssSemanticUI";
+import { resolveVuetableCss } from "./resolveVuetableCss";
+import { resolveVuetableUnstyled } from "./useVuetableConfig";
 import { defineComponent } from "vue-demi";
 
 interface TablePagination {
@@ -18,6 +19,7 @@ export default defineComponent({
     "vuetable-pagination:change-page",
   ],
   props: {
+    unstyled: { type: Boolean, default: undefined },
     css: {
       type: Object,
       default () {
@@ -49,6 +51,9 @@ export default defineComponent({
   },
 
   computed: {
+    resolvedUnstyled () {
+      return resolveVuetableUnstyled(this.unstyled, this, (this as any).$?.appContext?.provides);
+    },
     totalPage () {
       return this.tablePagination === null
         ? 0
@@ -86,9 +91,14 @@ export default defineComponent({
     },
   },
 
+  watch: {
+    resolvedUnstyled () {
+      this.mergeCss();
+    }
+  },
   methods: {
     mergeCss () {
-      this.customCss = { ...CssSemanticUI.pagination, ...this.css };
+      this.customCss = resolveVuetableCss("pagination", this.css, this.resolvedUnstyled);
     },
     loadPage (page: number) {
       this.$emit("vuetable-pagination:change-page", page);

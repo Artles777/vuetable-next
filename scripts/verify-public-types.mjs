@@ -12,8 +12,24 @@ for (const directory of process.argv.slice(2)) {
   const vue = JSON.parse(await readFile(join(directory, "node_modules/vue/package.json"), "utf8"));
   await writeFile(fixture, `
 import Vuetable, { VuetableInstance, VuetableFieldMixin, VuetableRowHeader, createVuetable, CreateVuetableOptions } from "vuetable-next";
+import LeanVue2, * as leanVue2 from "vuetable-next/vue2/table";
+import tailwind, { tailwind as namedTailwind } from "vuetable-next/themes/tailwind";
+const leanVue2HasNoInstall: "install" extends keyof typeof LeanVue2 ? false : true = true;
+const leanVue2ModuleHasNoInstall: "install" extends keyof typeof leanVue2 ? false : true = true;
+const leanVue2Instance: VuetableInstance = new LeanVue2();
+const portableLeanColumn: typeof leanVue2.VuetableColumn = leanVue2.VuetableColumn;
+leanVue2Instance.reload();
+export { leanVue2HasNoInstall, leanVue2ModuleHasNoInstall, portableLeanColumn, tailwind, namedTailwind };
 import { VuetableColumn, VuetableColumnProps, VuetableColumnCellScope, VuetableColumnHeaderScope } from "vuetable-next";
 import type { VuetableColumnGroup, VuetableTableSlotScope, VuetableTableScope, VuetableGroupValue, VuetableProps } from "vuetable-next";
+import type { VuetableField, VuetablePaginationData } from "vuetable-next";
+interface Campaign { id: number; name: string; }
+const typedFields: VuetableField[] = [{ name: "name", title: "Campaign" }];
+const typedTableProps: VuetableProps = { fields: typedFields, apiMode: false };
+declare const typedPagination: VuetablePaginationData;
+const typedCurrentPage: number = typedPagination.current_page;
+function campaignLabel(scope: VuetableColumnCellScope<Campaign>): string { return scope.row.name; }
+export { typedTableProps, typedCurrentPage, campaignLabel };
 declare const tableScope: VuetableTableSlotScope;
 const slotRecord: Record<string, unknown> = tableScope;
 const compatibleScope: VuetableTableScope = tableScope;
@@ -93,6 +109,15 @@ import { createApp, defineComponent, h } from "vue";
 createApp({}).use(Vuetable).component("Vuetable", Vuetable);
 defineComponent({ mixins: [VuetableFieldMixin], render() { return h(Vuetable, { fields: ["id"] }); } });
 import RichVue3, { createVuetable as createVue3, CreateVuetableOptions as NativeFactoryOptions } from "vuetable-next/vue3";
+import LeanVue3, * as leanVue3 from "vuetable-next/vue3/table";
+type ExplicitProperties<Value> = {
+  [Property in keyof Value as string extends Property ? never : number extends Property ? never : symbol extends Property ? never : Property]: Value[Property];
+};
+const leanVue3HasNoInstall: "install" extends keyof ExplicitProperties<typeof LeanVue3> ? false : true = true;
+const richVue3HasInstall: "install" extends keyof ExplicitProperties<typeof RichVue3> ? true : false = true;
+const leanVue3ModuleHasNoInstall: "install" extends keyof typeof leanVue3 ? false : true = true;
+createApp({}).component("LeanTable", LeanVue3).component("LeanColumn", leanVue3.VuetableColumn);
+export { leanVue3HasNoInstall, richVue3HasInstall, leanVue3ModuleHasNoInstall };
 import { VuetableColumn as NativeColumn, VuetableColumnProps as NativeColumnProps, VuetableColumnCellScope as NativeCellScope, VuetableColumnHeaderScope as NativeHeaderScope } from "vuetable-next/vue3";
 import type { VuetableTableSlotScope as NativeTableScope, VuetableColumnGroup as NativeGroup } from "vuetable-next/vue3";
 declare const nativeScope: NativeTableScope;
@@ -143,6 +168,10 @@ void nativePrefix;
   await writeFile(nodeNextFixture, `
 import * as root from "vuetable-next";
 import * as vue2 from "vuetable-next/vue2";
+import LeanVue2 from "vuetable-next/vue2/table";
+const leanHasNoInstall: "install" extends keyof typeof LeanVue2 ? false : true = true;
+const leanInstance: root.VuetableInstance = new LeanVue2();
+void [leanHasNoInstall, leanInstance];
 for (const entry of [root, vue2]) {
   const declaration: root.VuetableColumnProps = { field: "name", width: "180px" };
   const column = new entry.VuetableColumn();

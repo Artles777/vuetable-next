@@ -29,6 +29,7 @@ export default defineComponent({
     const vuetable = inject<VuetableContext>("vuetable")!;
 
     function renderIconTag (classes: string[], options = "") {
+      if (!vuetable.css.handleIcon && typeof vuetable.css.renderIcon !== "function") return "";
       return typeof(vuetable.css.renderIcon) === "undefined"
         ? `<i class="${classes.join(" ")}" ${options}></i>`
         : vuetable.css.renderIcon(classes, options);

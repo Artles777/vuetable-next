@@ -1,9 +1,13 @@
 <template>
-  <div :class="[tableCss.wrapperClass]">
+  <div :class="[tableCss.wrapperClass, { 'vuetable-unstyled': resolvedUnstyled, 'vuetable-styled': !resolvedUnstyled }]">
     <a :class="[tableCss.linkClass, {[tableCss.disabledClass] : isOnFirstPage}]"
+       aria-label="Previous page"
        @click="loadPage('prev')">
-      <i :class="tableCss.icons.prev">
+      <i v-if="tableCss.icons && tableCss.icons.prev" :class="tableCss.icons.prev">
       </i>
+      <span v-else>
+        Previous
+      </span>
     </a>
     <select :class="['vuetable-pagination-dropdown', tableCss.dropdownClass]" @change="onPageSelected($event)">
       <option :key="n" v-for="(n, i) in totalPage" :class="[tableCss.pageClass]" :value="i+firstPage" :selected="isCurrentPage(i+firstPage)">
@@ -11,23 +15,29 @@
       </option>
     </select>
     <a :class="[tableCss.linkClass, {[tableCss.disabledClass] : isOnLastPage}]"
+       aria-label="Next page"
        @click="loadPage('next')">
-      <i :class="tableCss.icons.next">
+      <i v-if="tableCss.icons && tableCss.icons.next" :class="tableCss.icons.next">
       </i>
+      <span v-else>
+        Next
+      </span>
     </a>
   </div>
 </template>
 
 <script lang="ts">
 import { defineComponent } from "vue-demi";
-import { reactive } from "vue-demi";
+import { computed } from "vue-demi";
 import mitt from "mitt";
-import CssSemanticUI from "./VuetableCssSemanticUI";
+import { resolveVuetableCss } from "./resolveVuetableCss";
+import { useVuetableConfig } from "./useVuetableConfig";
 import { useVuetablePagination } from "./useVuetablePagination.ts";
 
 export default defineComponent({
   props: {
     css: { type: Object, required: false, default: () => ({}) },
+    unstyled: { type: Boolean, required: false, default: undefined },
     pageText: { type: String, required: false, default: "Page" },
     onEachSide: { type: Number, required: false, default: 2 },
     firstPage: { type: Number, required: false, default: 1 }
@@ -37,7 +47,8 @@ export default defineComponent({
 
     const emitter = mitt();
 
-    const tableCss = reactive({ ...CssSemanticUI.pagination, ...props.css });
+    const resolvedUnstyled = useVuetableConfig(props);
+    const tableCss = computed(() => resolveVuetableCss("pagination", props.css, resolvedUnstyled.value));
 
     const {
       tablePagination,
@@ -65,11 +76,7 @@ export default defineComponent({
       setPaginationData(tablePagination as any);
     });
 
-    return { emitter, tableCss, tablePagination, totalPage, lastPage, isOnFirstPage, isOnLastPage, notEnoughPages, windowSize, windowStart, isCurrentPage, setPaginationData, resetData, loadPage, onPageSelected };
+    return { resolvedUnstyled, emitter, tableCss, tablePagination, totalPage, lastPage, isOnFirstPage, isOnLastPage, notEnoughPages, windowSize, windowStart, isCurrentPage, setPaginationData, resetData, loadPage, onPageSelected };
   }
 });
 </script>
-
-<style scoped>
-
-</style>

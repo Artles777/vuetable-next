@@ -1,6 +1,6 @@
 <template>
   <th
-    :style="{ width: vuetable.scrollBarWidth, position: pinned ? 'sticky' : undefined, right: pinned ? '0px' : undefined }"
+    :style="{ width: vuetable.scrollBarWidth, padding: '0 !important', borderLeftWidth: '0 !important', borderRightWidth: '0 !important', position: pinned ? 'sticky' : undefined, right: pinned ? '0px' : undefined }"
     :class="{ 'vuetable-fixed-column': pinned, 'vuetable-fixed-header': pinned }"
     class="vuetable-th-gutter">
   </th>
@@ -23,11 +23,3 @@ export default defineComponent({
   }
 });
 </script>
-
-<style scoped>
-.vuetable-th-gutter {
-  padding: 0 !important;
-  border-left: none  !important;
-  border-right: none  !important;
-}
-</style>

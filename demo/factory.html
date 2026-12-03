@@ -12,10 +12,15 @@
     header small { color: #8ed8b5; font-size: 11px; letter-spacing: 2px; font-weight: 700; }
     h1 { font-size: clamp(30px, 5vw, 43px); letter-spacing: -1.3px; margin: 12px 0; }
     header p { color: #bad2c6; margin: 0; max-width: 680px; }
-    nav, .actions, .pager { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
-    nav { margin-top: 22px; }
-    nav a { color: #bad2c6; border: 1px solid #4f7666; border-radius: 24px; padding: 7px 13px; text-decoration: none; font-size: 12px; }
-    nav a[aria-current] { background: #b9f1d4; color: #142f29; border-color: #b9f1d4; }
+    .actions, .pager { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+    .demo-navigation { display: flex; flex-wrap: wrap; gap: 8px; margin: 23px 0 0; }
+    .demo-navigation a { color: #bad2c6; text-decoration: none; font-size: 12px; padding: 7px 12px; border: 1px solid #4f7666; border-radius: 20px; }
+    .demo-navigation a:hover, .demo-navigation a[aria-current="page"] { color: #142f29; background: #b9f1d4; border-color: #b9f1d4; }
+    .demo-navigation-label { flex-basis: 100%; color: #bad2c6; font-size: 12px; font-weight: 600; }
+    .demo-feature-navigation { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 20px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #4f7666; font-size: 13px; }
+    .demo-feature-navigation-label { color: #bad2c6; font-weight: 600; }
+    .demo-feature-navigation a { color: #b9f1d4; text-underline-offset: 4px; }
+    .demo-feature-navigation a[aria-current="page"] { color: white; font-weight: 700; text-decoration-thickness: 2px; }
     main { max-width: 1148px; padding: 0 24px; margin: -28px auto 32px; }
     .card { background: white; border: 1px solid #dfe9e3; border-radius: 16px; box-shadow: 0 8px 28px #163c3610; padding: 26px; margin-bottom: 20px; min-width: 0; }
     h2 { margin: 0 0 7px; font-size: 22px; letter-spacing: -.4px; }
@@ -67,8 +72,17 @@
     <small>VUETABLE NEXT / VUE 3</small>
     <h1>A table. Your events. Less work.</h1>
     <p>Explore real local orders, native Vue events and automatic row-render optimization in both the standard table and the opt-in factory.</p>
-    <nav aria-label="Demo navigation">
-      <a href="/vue-2.6/">Vue 2.6</a><a href="/vue-2.7/">Vue 2.7</a><a href="/vue-3/">Vue 3</a><a href="/vue-3/factory/" aria-current="page">Factory playground</a>
+    <nav class="demo-navigation" aria-label="Vue runtime">
+      <span class="demo-navigation-label">Vue runtime</span>
+      <a data-demo-runtime="vue-2.6" href="/vue-2.6/">Vue 2.6</a>
+      <a data-demo-runtime="vue-2.7" href="/vue-2.7/">Vue 2.7</a>
+      <a data-demo-runtime="vue-3" href="/vue-3/">Vue 3</a>
+    </nav>
+    <nav class="demo-feature-navigation" aria-label="Demo section">
+      <span class="demo-feature-navigation-label">Feature demos</span>
+      <a data-demo-section="overview" href="/{{CURRENT_RUNTIME}}/">Overview</a>
+      <a data-demo-section="themes" href="/{{CURRENT_RUNTIME}}/themes/">Unstyled + Tailwind</a>
+      <a data-demo-section="factory" href="/vue-3/factory/">Factory playground</a>
     </nav>
   </header>
   <main>

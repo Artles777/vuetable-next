@@ -1,6 +1,8 @@
 import { spawnSync } from "node:child_process";
 import process from "node:process";
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { build } from "esbuild";
+import { fileURLToPath } from "node:url";
 
 const styles = new Set();
 for (const target of ["vue3", "vue2"]) {
@@ -9,12 +11,34 @@ for (const target of ["vue3", "vue2"]) {
     env: { ...process.env, VUETABLE_TARGET: target }
   });
   if (result.status !== 0) process.exit(result.status || 1);
-  styles.add(await readFile(new URL("../dist/style.css", import.meta.url), "utf8"));
+  try {
+    styles.add(await readFile(new URL("../dist/style.css", import.meta.url), "utf8"));
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
 }
 
+await mkdir(new URL("../dist/themes/", import.meta.url), { recursive: true });
+for (const [source, destination] of [["structure.css", "structure.css"], ["semantic.css", "themes/semantic.css"]]) {
+  const css = await readFile(new URL(`../src/styles/${source}`, import.meta.url), "utf8");
+  styles.add(css);
+  await writeFile(new URL(`../dist/${destination}`, import.meta.url), css);
+}
+for (const format of ["esm", "cjs"]) {
+  await build({
+    entryPoints: [fileURLToPath(new URL("../src/themes/tailwind.ts", import.meta.url))],
+    outfile: fileURLToPath(new URL(`../dist/themes/tailwind.${format === "esm" ? "js" : "cjs"}`, import.meta.url)),
+    bundle: true,
+    packages: "external",
+    format,
+    target: "es2015",
+    sourcemap: "external"
+  });
+}
 await writeFile(new URL("../dist/style.css", import.meta.url), [...styles].join("\n"));
 await copyFile(new URL("../dist/style.css", import.meta.url), new URL("../style.css", import.meta.url));
 await copyFile(new URL("../types/public.d.ts", import.meta.url), new URL("../dist/public.d.ts", import.meta.url));
+await copyFile(new URL("../types/table.d.ts", import.meta.url), new URL("../dist/table.d.ts", import.meta.url));
 await mkdir(new URL("../dist/portable/components/", import.meta.url), { recursive: true });
 await mkdir(new URL("../dist/portable/helpers/", import.meta.url), { recursive: true });
 await copyFile(new URL("../types/reactivity.d.ts", import.meta.url), new URL("../dist/portable/reactivity.d.ts", import.meta.url));

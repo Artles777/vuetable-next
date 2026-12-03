@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import { parse } from "@vue/compiler-sfc";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { createSSRApp } from "vue";
 import { renderToString } from "vue/server-renderer";
@@ -43,8 +42,7 @@ const vuetifyCss = `
   border-color: #9e9e9e !important;
 }
 `;
-const { descriptor } = parse(readFileSync("src/components/Vuetable.vue", "utf8"));
-const componentCss = descriptor.styles.map(style => style.content).join("\n");
+const componentCss = ["structure", "semantic"].map(name => readFileSync(`src/styles/${name}.css`, "utf8")).join("\n");
 const hosts: HTMLElement[] = [];
 const styles: HTMLStyleElement[] = [];
 
@@ -96,7 +94,7 @@ describe("Semantic UI / Vuetify CSS compatibility (upstream #691)", () => {
     expect(body.backgroundColor).toBe("rgb(255, 255, 255)");
     const bodyBorderRule = Array.from(styles[0].sheet!.cssRules).find(rule => {
       const styleRule = rule as CSSStyleRule;
-      return styleRule.selectorText === ".vuetable-body-wrapper table.vuetable.fixed-header";
+      return styleRule.selectorText === ".vuetable-body-wrapper > table.vuetable.vuetable-styled.fixed-header";
     }) as CSSStyleRule;
     expect(wrapper.get(".vuetable-body-wrapper table").element.matches(bodyBorderRule.selectorText)).toBe(true);
     expect(bodyBorderRule.style.getPropertyValue("border-top")).toBe("none");
@@ -120,7 +118,7 @@ describe("Semantic UI / Vuetify CSS compatibility (upstream #691)", () => {
   it.each(["blue", "ui blue table", "ui inverted blue table"])("does not rewrite an explicit %s table theme", tableClass => {
     const wrapper = renderTable({ tableClass });
     const table = wrapper.get("table");
-    expect(table.attributes("class")).toBe(`vuetable ${tableClass} fixed`);
+    expect(table.attributes("class")).toBe(`vuetable ${tableClass} fixed vuetable-styled`);
     const reference = document.createElement("table");
     reference.className = `vuetable ${tableClass} fixed`;
     wrapper.element.append(reference);

@@ -1,0 +1,30 @@
+.vuetable-root.vuetable-fixed-columns > .vuetable-body-wrapper {
+  overflow-x: auto;
+}
+.vuetable > thead > tr > .vuetable-fixed-column,
+.vuetable > tbody > tr > .vuetable-fixed-column,
+.vuetable > tfoot > tr > .vuetable-fixed-column {
+  z-index: var(--vuetable-fixed-z-index, 2);
+}
+.vuetable > thead > tr > .vuetable-fixed-header {
+  z-index: var(--vuetable-fixed-header-z-index, 3);
+}
+[v-cloak] {
+  display: none;
+}
+table.vuetable.fixed-header {
+  table-layout: fixed;
+}
+.vuetable > thead > tr > th.sortable {
+  cursor: pointer;
+}
+.vuetable-head-wrapper {
+  overflow-x: hidden;
+}
+.vuetable-body-wrapper.fixed-header {
+  position: relative;
+  overflow-y: auto;
+}
+.vuetable-th-gutter {
+  padding: 0 !important;
+}

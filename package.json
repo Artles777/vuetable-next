@@ -1,10 +1,10 @@
 {
   "name": "vuetable-next",
   "description": "Data table for Vue 2.6, Vue 2.7 and Vue 3, with a vuetable-2-compatible API.",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "author": "Artem Alesenko",
   "type": "module",
-  "files": ["dist", "style.css", "vue2.js", "vue3.js"],
+  "files": ["dist/**/*.js", "dist/**/*.cjs", "dist/**/*.d.ts", "dist/**/*.css", "style.css", "vue2.js", "vue3.js"],
   "private": false,
   "PascalCasedName": "VuetableNext",
   "main": "./dist/selector.cjs",
@@ -13,7 +13,10 @@
   "typesVersions": {
     "*": {
       "vue2": ["dist/public.d.ts"],
-      "vue3": ["dist/types/index.d.ts"]
+      "vue3": ["dist/types/index.d.ts"],
+      "vue2/table": ["dist/table.d.ts"],
+      "vue3/table": ["dist/types/table.d.ts"],
+      "themes/tailwind": ["dist/types/themes/tailwind.d.ts"]
     }
   },
   "sideEffects": ["**/*.css"],
@@ -45,6 +48,23 @@
       "import": "./dist/vue3.js",
       "require": "./dist/vue3.cjs"
     },
+    "./vue2/table": {
+      "types": "./dist/table.d.ts",
+      "import": "./dist/vue2-table.js",
+      "require": "./dist/vue2-table.cjs"
+    },
+    "./vue3/table": {
+      "types": "./dist/types/table.d.ts",
+      "import": "./dist/vue3-table.js",
+      "require": "./dist/vue3-table.cjs"
+    },
+    "./themes/tailwind": {
+      "types": "./dist/types/themes/tailwind.d.ts",
+      "import": "./dist/themes/tailwind.js",
+      "require": "./dist/themes/tailwind.cjs"
+    },
+    "./structure.css": "./dist/structure.css",
+    "./themes/semantic.css": "./dist/themes/semantic.css",
     "./style.css": "./style.css",
     "./package.json": "./package.json"
   },
@@ -71,7 +91,6 @@
   "dependencies": {
     "axios": "^1.21.1",
     "mitt": "^3.0.1",
-    "sweetalert": "^2.1.2",
     "vue-demi": "^0.14.10"
   },
   "peerDependencies": {

@@ -3,6 +3,41 @@
 Notable changes to Vuetable Next. Published releases use semantic versions and
 dates in `YYYY-MM-DD` format.
 
+## [1.2.0] - 2026-12-03
+
+### Fixed
+
+- Keep fixed-header column boundaries aligned with body cells, grouped headers
+  and totals, including unstyled tables and internal scrollbar gutters.
+- Keep demo runtime selection separate from feature-demo navigation, and place
+  raw-table and Tailwind dark-mode controls beside the previews they affect.
+- Snapshot request headers before deferred Axios dispatch so reusing and updating
+  a header object cannot alter an already-started request.
+
+### Added
+
+- Opt-in unstyled tables, pagination and extension helpers, with per-instance
+  overrides and application-level defaults; preserve existing styled behavior.
+- Optional Tailwind class presets and separate structural/decorative stylesheets,
+  with three-runtime theme demos and complete configuration examples.
+- Component-only Vue 2 / Vue 3 imports and reproducible bundle-size reports that
+  distinguish initial JavaScript, deferred transport code and total transfer.
+
+### Changed
+
+- Load the default Axios transport when an API request actually uses it; local
+  data and custom transports do not initiate the default adapter load.
+- Reduce published development-only baggage while retaining compatible root
+  imports, installers, supported runtimes and remote-table contracts.
+
+### Documentation
+
+- Organize setup, styling, data/HTTP, table capabilities, TypeScript and
+  contributor guides by task; keep release and bug-fix history in this changelog.
+- Explain included TypeScript declarations and public `import type` usage,
+  with checked field, instance, pagination and generic column-scope examples;
+  clarify the remaining permissive legacy extension points.
+
 ## [1.1.1] - 2026-12-02
 
 ### Fixed

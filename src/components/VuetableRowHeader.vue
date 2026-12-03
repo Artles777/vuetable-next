@@ -142,7 +142,7 @@ export default defineComponent({
     }
 
     function hasSortableIcon (field: Field) {
-      return headerTable.isSortable(field) && headerTable.css!.sortableIcon != "";
+      return headerTable.isSortable(field) && (!!headerTable.css!.sortableIcon || typeof headerTable.css.renderIcon === "function");
     }
 
     function currentSortOrderPosition (field: Field): number | false {
@@ -168,7 +168,8 @@ export default defineComponent({
 
       if ((headerSlot || title.length > 0) && isInCurrentSortGroup(field) || hasSortableIcon(field)) {
         const style = `opacity:${sortIconOpacity(field)};position:relative;float:right`;
-        const iconTag = headerTable.showSortIcons ? renderIconTag(["sort-icon", sortIcon(field)], `style="${style}"`) : "";
+        const iconTag = headerTable.showSortIcons && (sortIcon(field) || headerTable.css.renderIcon)
+          ? renderIconTag(["sort-icon", sortIcon(field)].filter(Boolean), `style="${style}"`) : "";
         return title + " " + iconTag;
       }
 

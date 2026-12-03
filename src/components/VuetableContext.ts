@@ -2,6 +2,7 @@ import type { VuetableTableScope } from "./useVuetableColumnGroups";
 import type { VuetableCellProps, VuetableCellRegion } from "./useVuetableFixedColumns";
 
 export interface VuetableContext {
+  unstyled: boolean;
   hasFixedRightColumn: boolean;
   getHeaderWidth(field: any): string | undefined;
   getColumnKey(field: any): string | number;

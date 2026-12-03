@@ -6,6 +6,6 @@
     "noUnusedLocals": false,
     "noUnusedParameters": false
   },
-  "include": ["src/index.ts", "src/components/**/*.ts", "src/components/**/*.vue", "src/helpers/**/*.ts", "src/vite-env.d.ts"],
+  "include": ["src/index.ts", "src/table.ts", "src/themes/**/*.ts", "src/components/**/*.ts", "src/components/**/*.vue", "src/helpers/**/*.ts", "src/vite-env.d.ts"],
   "exclude": ["test", "demo", "dist", "node_modules"]
 }

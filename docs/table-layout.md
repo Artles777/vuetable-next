@@ -11,9 +11,6 @@
 
 ---
 
-The additive layout and grouping APIs in this guide are available starting with
-`1.1.0` on all three supported Vue runtimes.
-
 Keep the standard sortable header and insert your own subheader or totals rows.
 You do not need to replace the entire header or calculate group spans from CSS
 positions. The same contract applies to Vue 2.6, Vue 2.7 and Vue 3.

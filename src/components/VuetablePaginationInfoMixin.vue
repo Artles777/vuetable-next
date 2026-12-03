@@ -1,6 +1,7 @@
 <script lang="ts">
 import { defineComponent } from "vue-demi";
-import CssSemanticUI from "./VuetableCssSemanticUI";
+import { resolveVuetableCss } from "./resolveVuetableCss";
+import { resolveVuetableUnstyled } from "./useVuetableConfig";
 
 interface TablePagination {
   from: number;
@@ -15,6 +16,7 @@ interface Data {
 
 export default defineComponent({
   props: {
+    unstyled: { type: Boolean, default: undefined },
     css: {
       type: Object,
       default: () => ({})
@@ -35,6 +37,9 @@ export default defineComponent({
     };
   },
   computed: {
+    resolvedUnstyled () {
+      return resolveVuetableUnstyled(this.unstyled, this, (this as any).$?.appContext?.provides);
+    },
     paginationInfo () {
       if (this.tablePagination == null || this.tablePagination.total === 0) {
         return this.noDataTemplate;
@@ -49,9 +54,14 @@ export default defineComponent({
   created () {
     this.mergeCss();
   },
+  watch: {
+    resolvedUnstyled () {
+      this.mergeCss();
+    }
+  },
   methods: {
     mergeCss () {
-      this.customCss = { ...CssSemanticUI.paginationInfo, ...this.css };
+      this.customCss = resolveVuetableCss("paginationInfo", this.css, this.resolvedUnstyled);
     },
     setPaginationData (tablePagination: TablePagination) {
       this.tablePagination = tablePagination;

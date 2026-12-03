@@ -1,18 +1,20 @@
 <template>
-  <div :class="['vuetable-pagination-info', tableCss.infoClass]"
+  <div :class="['vuetable-pagination-info', tableCss.infoClass, { 'vuetable-unstyled': resolvedUnstyled, 'vuetable-styled': !resolvedUnstyled }]"
        v-html="paginationInfo">
   </div>
 </template>
 
 <script lang="ts">
 import { defineComponent } from "vue-demi";
-import { ref } from "vue-demi";
+import { computed } from "vue-demi";
 import { useVuetablePaginationInfo } from "./useVuetablePaginationInfo.ts";
-import CssSemanticUI from "./VuetableCssSemanticUI.ts";
+import { resolveVuetableCss } from "./resolveVuetableCss";
+import { useVuetableConfig } from "./useVuetableConfig";
 
 export default defineComponent({
   props: {
     css: { type: null, required: false, default: () => ({}) },
+    unstyled: { type: Boolean, required: false, default: undefined },
     infoTemplate: { type: String, required: false, default: "Displaying {from} to {to} of {total} items" },
     noDataTemplate: { type: String, required: false, default: "No relevant data" }
   },
@@ -25,16 +27,10 @@ export default defineComponent({
       resetData
     } = useVuetablePaginationInfo(() => props.noDataTemplate, () => props.infoTemplate);
 
-    const tableCss = ref({ ...CssSemanticUI.paginationInfo, ...props.css });
+    const resolvedUnstyled = useVuetableConfig(props);
+    const tableCss = computed(() => resolveVuetableCss("paginationInfo", props.css, resolvedUnstyled.value));
 
-    return { tablePagination, paginationInfo, setPaginationData, resetData, tableCss };
+    return { resolvedUnstyled, tablePagination, paginationInfo, setPaginationData, resetData, tableCss };
   }
 });
 </script>
-
-<style>
-  .vuetable-pagination-info {
-    margin-top: auto;
-    margin-bottom: auto;
-  }
-</style>

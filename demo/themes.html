@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vuetable Next · unstyled and Tailwind · Vue {{VUE_VERSION}}</title>
+  <link rel="stylesheet" href="themes.css">
+  <style>
+    body { margin: 0; background: #f1f5f9; color: #0f172a; font: 15px/1.6 system-ui, sans-serif; }
+    main { max-width: 1080px; margin: auto; padding: 32px 20px; }
+    h1 { margin-bottom: 4px; font-size: 32px; }
+    h2 { font-size: 18px; margin-top: 0; }
+    .demo-card { background: white; border: 1px solid #cbd5e1; border-radius: 12px; padding: 22px; margin: 20px 0; overflow: auto; }
+    .demo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .demo-actions button { padding: 10px 16px; border: 1px solid #94a3b8; border-radius: 8px; background: white; color: #334155; cursor: pointer; }
+    .demo-actions button[aria-pressed="true"] { background: #0f766e; color: white; border-color: #0f766e; }
+    .demo-note { color: #64748b; font-size: 13px; }
+    pre { overflow: auto; padding: 16px; background: #e2e8f0; border-radius: 8px; font-size: 12px; }
+    a { color: #0f766e; }
+    .demo-navigation-header { background: #142f29; padding: 8px 20px 24px; }
+    .demo-navigation { display: flex; flex-wrap: wrap; gap: 8px; margin: 23px auto 0; max-width: 1080px; }
+    .demo-navigation a { color: #bad2c6; text-decoration: none; font-size: 12px; padding: 7px 12px; border: 1px solid #4f7666; border-radius: 20px; }
+    .demo-navigation a:hover, .demo-navigation a[aria-current="page"] { color: #142f29; background: #b9f1d4; border-color: #b9f1d4; }
+    .demo-navigation a:focus-visible { outline: 3px solid #66b998; outline-offset: 3px; }
+    .demo-navigation-label { flex-basis: 100%; color: #bad2c6; font-size: 12px; font-weight: 600; }
+    .demo-feature-navigation { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 20px; max-width: 1080px; margin: 20px auto 0; padding-top: 16px; border-top: 1px solid #4f7666; font-size: 13px; }
+    .demo-feature-navigation-label { color: #bad2c6; font-weight: 600; }
+    .demo-feature-navigation a { color: #b9f1d4; text-underline-offset: 4px; }
+    .demo-feature-navigation a[aria-current="page"] { color: white; font-weight: 700; text-decoration-thickness: 2px; }
+    .demo-feature-navigation a:focus-visible { outline: 3px solid #66b998; outline-offset: 3px; }
+    #themes-tailwind-surface.dark { background: #0f172a; color: #e2e8f0; border-color: #334155; color-scheme: dark; }
+    #themes-tailwind-surface.dark .demo-note { color: #cbd5e1; }
+    #themes-tailwind-surface.dark .demo-actions button { background: #1e293b; color: #e2e8f0; border-color: #64748b; }
+    #themes-tailwind-surface.dark .demo-actions button[aria-pressed="true"] { background: #0f766e; color: white; border-color: #5eead4; }
+  </style>
+</head>
+<body>
+  <header class="demo-navigation-header">
+    <nav class="demo-navigation" aria-label="Vue runtime">
+      <span class="demo-navigation-label">Vue runtime</span>
+      <a data-demo-runtime="vue-2.6" href="/vue-2.6/">Vue 2.6</a>
+      <a data-demo-runtime="vue-2.7" href="/vue-2.7/">Vue 2.7</a>
+      <a data-demo-runtime="vue-3" href="/vue-3/">Vue 3</a>
+    </nav>
+    <nav class="demo-feature-navigation" aria-label="Demo section">
+      <span class="demo-feature-navigation-label">Feature demos</span>
+      <a data-demo-section="overview" href="/{{CURRENT_RUNTIME}}/">Overview</a>
+      <a data-demo-section="themes" href="/{{CURRENT_RUNTIME}}/themes/">Unstyled + Tailwind</a>
+      <a data-demo-section="factory" href="/vue-3/factory/">Factory playground</a>
+    </nav>
+  </header>
+  <main>
+    <a href="../">← Compatibility showcase</a>
+    <h1>Your table. Your design.</h1>
+    <p>Vue {{VUE_VERSION}} · fresh packed library · no Semantic UI or icon-font dependency on this page.</p>
+    <div class="demo-actions" role="group" aria-label="All tables">
+      <strong>All tables</strong>
+      <button id="themes-fixed-toggle" type="button" aria-pressed="false">Fixed headers</button>
+      <button id="themes-many-toggle" type="button" aria-pressed="false">More rows</button>
+    </div>
+    <section class="demo-card">
+      <h2>Legacy default classes</h2>
+      <p class="demo-note">The original class contract remains available. A complete Semantic UI theme still belongs to the application; it is deliberately not loaded here.</p>
+      <div id="themes-default"></div>
+    </section>
+    <section class="demo-card">
+      <h2>Unstyled: native HTML appearance</h2>
+      <p class="demo-note">The legacy library stylesheet is loaded on this page too. It must not add decorative defaults to this table. Browser defaults and application styles still apply.</p>
+      <div class="demo-actions">
+        <button id="themes-unstyled-toggle" type="button" aria-pressed="true">Raw table: unstyled</button>
+      </div>
+      <div id="themes-raw"></div>
+    </section>
+    <section class="demo-card" id="themes-tailwind-surface">
+      <h2>Optional Tailwind preset</h2>
+      <p class="demo-note">Real generated utility CSS, not a Tailwind CDN runtime. Try sort state and selecting rows; fixed-cell surfaces belong to the preset.</p>
+      <div class="demo-actions">
+        <button id="themes-dark-toggle" type="button" aria-pressed="false">Tailwind preview: dark mode</button>
+      </div>
+      <div id="themes-tailwind"></div>
+    </section>
+    <pre id="themes-result">Mounting tables…</pre>
+    <p class="demo-note">Styling and pinned-column geometry are separate. Unstyled pinned cells are transparent unless your application supplies a background.</p>
+  </main>
+  <script src="themes.js"></script>
+</body>
+</html>

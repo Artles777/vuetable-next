@@ -2,7 +2,7 @@ import type { ComputedRef, Ref } from "vue-demi";
 import { computed, isRef, ref } from "vue-demi";
 import type { MaybeRefOrGetter } from "../helpers/toValue.ts";
 import { toValue } from "../helpers/toValue.ts";
-import CssSemanticUI from "./VuetableCssSemanticUI";
+import { resolveVuetableCss } from "./resolveVuetableCss";
 
 export interface TablePagination {
   last_page?: number
@@ -16,6 +16,7 @@ export interface VuetablePaginationInfoOptions {
   noDataTemplate?: MaybeRefOrGetter<string>
   infoTemplate?: MaybeRefOrGetter<string>
   css?: MaybeRefOrGetter<Record<string, any>>
+  unstyled?: MaybeRefOrGetter<boolean>
 }
 
 export interface VuetablePaginationInfoResult {
@@ -52,7 +53,7 @@ export function useVuetablePaginationInfo (
     .replace("{total}", `${ tablePagination.value!.total || 0 }`));
 
   function mergeCss () {
-    customCss.value = { ...CssSemanticUI.paginationInfo, ...toValue(options.css === undefined ? {} : options.css) };
+    customCss.value = resolveVuetableCss("paginationInfo", toValue(options.css === undefined ? {} : options.css), toValue(options.unstyled === undefined ? false : options.unstyled));
   }
 
   function setPaginationData (value: TablePagination | null) {
