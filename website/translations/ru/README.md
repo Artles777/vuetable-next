@@ -9,7 +9,8 @@
 [![Vue 2.6, Vue 2.7 и Vue 3](https://img.shields.io/badge/Vue-2.6%20%7C%202.7%20%7C%203-41b883?style=flat-square)](#compatibility)
 [![Лицензия MIT](https://img.shields.io/badge/license-MIT-438b70?style=flat-square)](https://github.com/Artles777/vuetable-next/blob/main/LICENSE)
 
-**[Документация на GitHub](https://github.com/Artles777/vuetable-next/blob/main/docs/README.md)** ·
+**[Документация](https://artles777.github.io/vuetable-next/ru/guide/)** ·
+[Запасная документация на GitHub](https://github.com/Artles777/vuetable-next/blob/main/docs/README.md) ·
 [Руководство по установке](https://github.com/Artles777/vuetable-next/blob/main/docs/getting-started.md) ·
 [Основы работы с таблицей](https://github.com/Artles777/vuetable-next/blob/main/docs/table-basics.md) ·
 [История изменений](https://github.com/Artles777/vuetable-next/blob/main/CHANGELOG.md)

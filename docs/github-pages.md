@@ -25,13 +25,14 @@ checks the actual `npm pack` file inventory to keep those files excluded.
 Cloning the GitHub repository still includes the website source so contributors
 can maintain it; installing its development tools is a separate command.
 
-The planned project address is:
+The project address is:
 
 ```text
-https://Artles777.github.io/vuetable-next/
+https://artles777.github.io/vuetable-next/
 ```
 
-This is the intended deployment address; Pages may not be enabled yet.
+Pages uses GitHub Actions in the canonical repository. Check the latest
+deployment in Actions and verify the site in a browser before an npm release.
 The default `/vuetable-next/` base is required for a project website.
 If the repository name or host changes, rebuild with the appropriate
 `DOCS_BASE_PATH`; do not move generated HTML without rebuilding its links.
@@ -116,10 +117,11 @@ complete checked pipeline.
 
 ## Enable and publish Pages
 
-Preparing the site does not enable Pages or publish it. After the changes have
-been reviewed and pushed with the maintainer's approval:
+Pages is already enabled in the canonical repository. Preparing the site locally
+does not publish it. After changes have been reviewed and pushed with the
+maintainer's approval:
 
-1. In the canonical repository, choose **Settings → Pages → Build and deployment
+1. In the canonical repository, confirm **Settings → Pages → Build and deployment
    → Source → GitHub Actions**. Keep the intended `github-pages` environment
    protection rules in place.
 2. Open **Actions → Documentation → Run workflow**, select `main`, and leave
@@ -138,12 +140,12 @@ workflow, and it does not enable Pages or change repository settings for you.
 
 ## Connect the npm package
 
-Do not advertise an unverified Pages URL in the npm package. After a successful
-deployment and browser checks, update package metadata and the leading README
-documentation links to the confirmed site address:
+The package homepage and leading README documentation links point to the Pages
+site. Before publishing the package, confirm a successful deployment
+and complete the browser checks above. The package homepage is:
 
-```sh
-npm pkg set homepage="https://Artles777.github.io/vuetable-next/"
+```text
+https://artles777.github.io/vuetable-next/
 ```
 
 Retain a GitHub documentation fallback. Rebuild and inspect the final npm archive

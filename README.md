@@ -9,7 +9,8 @@ Data tables, custom fields, selection, pagination and expandable rows — across
 [![Vue 2.6, Vue 2.7 and Vue 3](https://img.shields.io/badge/Vue-2.6%20%7C%202.7%20%7C%203-41b883?style=flat-square)](#compatibility)
 [![MIT license](https://img.shields.io/badge/license-MIT-438b70?style=flat-square)](https://github.com/Artles777/vuetable-next/blob/main/LICENSE)
 
-**[Documentation on GitHub](https://github.com/Artles777/vuetable-next/blob/main/docs/README.md)** ·
+**[Documentation](https://artles777.github.io/vuetable-next/guide/)** ·
+[GitHub documentation fallback](https://github.com/Artles777/vuetable-next/blob/main/docs/README.md) ·
 [Installation guide](https://github.com/Artles777/vuetable-next/blob/main/docs/getting-started.md) ·
 [Table basics](https://github.com/Artles777/vuetable-next/blob/main/docs/table-basics.md) ·
 [Changelog](https://github.com/Artles777/vuetable-next/blob/main/CHANGELOG.md)

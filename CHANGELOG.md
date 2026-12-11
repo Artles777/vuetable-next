@@ -3,6 +3,15 @@
 Notable changes to Vuetable Next. Published releases use semantic versions and
 dates in `YYYY-MM-DD` format.
 
+## [1.3.1] - 2026-12-11
+
+### Fixed
+
+- Set the package documentation homepage and leading README links to the GitHub
+  Pages site, retaining GitHub documentation fallbacks. No runtime logic changes.
+- Fixed documentation/consumer builds using published `vuetable-dnd` without a
+  neighbouring source checkout or source maps, including macOS path alias handling.
+
 ## [1.3.0] - 2026-12-11
 
 Reorder rows and columns with optional drag-and-drop tools, merge body cells,
