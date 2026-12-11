@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Vuetable Next · {{TITLE}}</title>
+    <link rel="stylesheet" href=".build/example.css">
+    <script>
+      const query = new URLSearchParams(location.search);
+      document.documentElement.lang = query.get("lang") === "ru" ? "ru" : "en";
+      document.documentElement.dataset.theme = query.get("theme") === "dark" ? "dark" : "light";
+    </script>
+  </head>
+  <body>
+    <main id="app"></main>
+    <script src=".build/example.js"></script>
+  </body>
+</html>

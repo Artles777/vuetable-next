@@ -1,4 +1,5 @@
 import { isVue2 } from "vue-demi";
+import { sanitizeHeaderAttrs } from "./headerAttrs";
 
 interface Declaration {
   field: Record<string, any>;
@@ -42,7 +43,8 @@ export function useVuetableColumns (options: {
         const raw = isVue2
           ? { ...node.data?.attrs, ...node.componentOptions?.propsData }
           : node.props || {};
-        const field = raw.field;
+        const fixedField = component.__vuetableColumnField;
+        const field = fixedField ?? raw.field;
         if (typeof field !== "string" || !field) {
           warnings.add("VuetableColumn requires a non-empty field.");
           return;
@@ -52,6 +54,7 @@ export function useVuetableColumns (options: {
           return;
         }
         const value = (camel: string, kebab: string) => raw[camel] ?? raw[kebab];
+        const headerAttrs = value("headerAttrs", "header-attrs");
         const commonClass = isVue2 ? [node.data?.staticClass, node.data?.class] : raw.class;
         const templates = isVue2 ? node.data?.scopedSlots || {} : node.children || {};
         const children = isVue2 ? node.componentOptions?.children : Array.isArray(templates) ? templates : undefined;
@@ -59,13 +62,14 @@ export function useVuetableColumns (options: {
           field: {
             name: field,
             title: raw.label,
-            sortField: booleanProp(raw.sortable, "sortable", false) ? value("sortField", "sort-field") || field : null,
+            sortField: !fixedField && booleanProp(raw.sortable, "sortable", false) ? value("sortField", "sort-field") || field : null,
             width: raw.width ?? null,
             fixed: raw.fixed,
             fixedOrder: Object.prototype.hasOwnProperty.call(raw, "fixedOrder") ? raw.fixedOrder : raw["fixed-order"],
             group: raw.group ?? null,
             visible: booleanProp(raw.visible, "visible", true),
             titleClass: [commonClass, value("headerClass", "header-class")],
+            headerAttrs: headerAttrs == null ? null : sanitizeHeaderAttrs(headerAttrs),
             dataClass: [commonClass, value("cellClass", "cell-class")],
             $_columnKey: field
           },

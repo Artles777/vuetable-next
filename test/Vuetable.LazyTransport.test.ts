@@ -7,6 +7,7 @@ import { resolve } from "node:path";
 afterEach(() => {
   vi.resetModules();
   vi.doUnmock("axios");
+  vi.doUnmock("../src/components/axiosLoader");
 });
 
 describe("deferred Axios transport", () => {
@@ -199,11 +200,10 @@ describe("deferred Axios transport", () => {
   it("retries loading after an import failure", async () => {
     const get = vi.fn().mockResolvedValue({ data: [] });
     const loaded = vi.fn().mockRejectedValueOnce(new Error("import failed"))
-      .mockResolvedValue({ default: { get } });
-    vi.doMock("axios", loaded);
+      .mockResolvedValue({ get });
+    vi.doMock("../src/components/axiosLoader", () => ({ default: loaded }));
     const { fetchAxios } = await import("../src/components/fetchAxios");
-    await expect(fetchAxios("/records", {}, "get")).rejects.toMatchObject({ cause: { message: "import failed" } });
-    vi.doMock("axios", loaded);
+    await expect(fetchAxios("/records", {}, "get")).rejects.toThrow("import failed");
     await fetchAxios("/records", {}, "get");
     expect(loaded).toHaveBeenCalledTimes(2);
     expect(get).toHaveBeenCalledOnce();
@@ -230,6 +230,8 @@ describe("deferred Axios transport", () => {
 
       const source = readFileSync(${JSON.stringify(resolve("src/components/fetchAxios.ts"))}, "utf8");
       const { code } = transformSync(source, { loader: "ts", format: "esm" });
+      const loaderSource = readFileSync(${JSON.stringify(resolve("src/components/axiosLoader.ts"))}, "utf8");
+      const loaderCode = transformSync(loaderSource, { loader: "ts", format: "esm" }).code;
       const unhandled = [];
       process.on("unhandledRejection", reason => unhandled.push(reason));
       let releaseImport;
@@ -241,14 +243,15 @@ describe("deferred Axios transport", () => {
       });
       await axiosModule.link(() => {});
       await axiosModule.evaluate();
-      const transport = new SourceTextModule(code, {
+      const loader = new SourceTextModule(loaderCode, {
         importModuleDynamically: async () => {
           importStarted = true;
           await importGate;
           return axiosModule;
         }
       });
-      await transport.link(() => {});
+      const transport = new SourceTextModule(code);
+      await transport.link(() => loader);
       await transport.evaluate();
       let rejectParams;
       const params = new Promise((resolve, reject) => { rejectParams = reject; });

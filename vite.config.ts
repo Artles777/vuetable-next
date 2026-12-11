@@ -9,11 +9,13 @@ import dts from "vite-plugin-dts";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { resolve } from "node:path";
+import { relative, resolve, sep } from "node:path";
+import { sharedPureOutput, sharedPurePlugin } from "./scripts/shared-pure-modules.mjs";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const target = process.env.VUETABLE_TARGET === "vue2" ? "vue2" : "vue3";
 const packageJson = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
+const axiosLoader = resolve(root, "src/components/axiosLoader.ts");
 
 interface Vue2TemplateNode {
   type: number;
@@ -111,6 +113,17 @@ function vue2 (): Plugin {
 
 export default defineConfig({
   plugins: [
+    sharedPurePlugin(root) as Plugin,
+    {
+      name: "vuetable-private-axios-loader",
+      apply: "build",
+      enforce: "pre",
+      resolveId (source, importer) {
+        if (source === "./axiosLoader" && importer === resolve(root, "src/components/fetchAxios.ts")) {
+          return { id: axiosLoader, external: "relative" };
+        }
+      }
+    },
     {
       name: "vuetable-canonical-styles",
       apply: "build",
@@ -151,7 +164,10 @@ export default defineConfig({
     target: "es2015",
     lib: {
       name: "VuetableNext",
-      entry: { [target]: resolve(root, "src/index.ts"), [`${target}-table`]: resolve(root, "src/table.ts") },
+      entry: {
+        [target]: resolve(root, "src/index.ts"),
+        [`${target}-table`]: resolve(root, "src/table.ts")
+      },
       fileName: (format, entryName) => `${entryName}.${format === "es" ? "js" : "cjs"}`
     },
     copyPublicDir: false,
@@ -164,6 +180,8 @@ export default defineConfig({
         exports: "named",
         inlineDynamicImports: false,
         dynamicImportInCjs: false,
+        paths: id => id === axiosLoader ? `private/axios-loader.${format === "cjs" ? "cjs" : "js"}`
+          : sharedPureOutput(relative(root, id).split(sep).join("/"), format) || id,
         chunkFileNames: `chunks/${target}/[name]-[hash].${format === "cjs" ? "cjs" : "js"}`
       }))
     }

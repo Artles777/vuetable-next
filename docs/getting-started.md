@@ -19,9 +19,9 @@ Install the package in an existing Vue application:
 npm install vuetable-next@latest
 ```
 
-The `latest` tag selects the current published npm release; your lockfile records
-the installed version. These repository guides describe the current checkout,
-which can contain changes not yet published. See [release history](../CHANGELOG.md)
+The `latest` tag installs the latest published npm release; your lockfile records
+the installed version. These guides may describe changes not yet published on npm.
+See [release history](../CHANGELOG.md)
 and [supported Vue versions](../README.md#compatibility).
 
 ## Vue 3
@@ -135,7 +135,7 @@ plugin and call `Vue.use(Vuetable)` before creating the root instance.
 - **Tailwind:** use `unstyled`, the optional class preset and your generated
   utility CSS. Follow [Tailwind setup](theming.md#tailwind-css).
 - **Smaller deterministic imports:** use `/vue2/table` or `/vue3/table` for local
-  registration. These component-only entries are not plugins for `Vue.use` or
+  registration. These component-only entries cannot be used as plugins with `Vue.use` or
   `app.use`. See [import choices](bundle-size.md#choose-an-entry).
 
 Styling is separate from Vue runtime selection and data loading. Changing a

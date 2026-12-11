@@ -6,7 +6,9 @@
 
 - [Runtime setup](#runtime-setup)
 - [Minimal SFC (all three runtimes)](#minimal-sfc-all-three-runtimes)
+- [Checkbox column](#checkbox-column)
 - [Props and normalized fields](#props-and-normalized-fields)
+- [Header attributes](#header-attributes)
 - [Slots](#slots)
 - [Both APIs and precedence](#both-apis-and-precedence)
 - [Conditional columns and keyed loops](#conditional-columns-and-keyed-loops)
@@ -18,8 +20,7 @@
 `VuetableColumn` is an opt-in declaration marker for Vuetable, not a component
 mounted for every cell. Keep existing `fields` tables unchanged, or declare
 columns in the table's default slot. Both APIs use the same table renderer.
-This feature borrows Buefy-style templates; it does **not** implement the full
-Buefy table API, all Buefy props, events, slots, or styling.
+Declarations configure columns and their cell and header templates through Vuetable's own API.
 
 ## Runtime setup
 
@@ -81,14 +82,17 @@ createApp(App).mount("#app");
 <template>
   <Vuetable :data="rows" :api-mode="false" track-by="id">
     <VuetableColumn field="name" label="Customer" sortable width="180px">
-      <template #header="{ column, index }">
-        <span>{{ index + 1 }}. {{ column.title }}</span>
+      <template #header="{ column, index, rows }">
+        <span>{{ index + 1 }}. {{ column.title }} ({{ rows.length }})</span>
       </template>
       <template #default="{ row, index, column }">
         <strong :title="column.title">{{ row.name }} (#{{ index + 1 }})</strong>
       </template>
     </VuetableColumn>
     <VuetableColumn field="amount" label="Amount" sortable sort-field="amount">
+      <template #header="{ column, rows }">
+        <span>{{ column.title }} (${{ totalAmount(rows).toFixed(2) }})</span>
+      </template>
       <template #default="{ row }">${{ row.amount.toFixed(2) }}</template>
     </VuetableColumn>
   </Vuetable>
@@ -107,6 +111,11 @@ export default {
         { id: 2, name: "Sam Rivera", amount: 240 }
       ]
     };
+  },
+  methods: {
+    totalAmount (displayedRows) {
+      return displayedRows.reduce((total, row) => total + row.amount, 0);
+    }
   }
 };
 </script>
@@ -118,6 +127,52 @@ For global components, the existing default-export plugin also registers
 `<vuetable>` / `<vuetable-column>` without local component registration. Import
 the stylesheet once either way. Explicit `/vue2` and `/vue3` entries expose the
 marker too; normal applications need no entry alias or extra helper imports.
+
+## Checkbox column
+
+Use `VuetableCheckbox` inside the table to declare its built-in selection column.
+It uses the same native checkboxes and selection state as `__checkbox`, including
+the header checkbox that selects or deselects rows on the current page.
+
+```vue
+<script>
+import Vuetable, { VuetableColumn, VuetableCheckbox } from "vuetable-next";
+
+export default {
+  components: { Vuetable, VuetableColumn, VuetableCheckbox },
+  data: () => ({
+    rows: [{ id: 1, name: "Alex Morgan" }, { id: 2, name: "Sam Rivera" }]
+  })
+};
+</script>
+
+<template>
+  <Vuetable :data="rows" :api-mode="false" track-by="id">
+    <VuetableCheckbox width="48px" />
+    <VuetableColumn field="name" label="Name" />
+  </Vuetable>
+</template>
+```
+
+This example works in Vue 2.6, Vue 2.7 and Vue 3 with the runtime setup above.
+In Vue 3, you can import the components in `<script setup>` instead. The table
+plugin also registers `vuetable-checkbox`; lean table entries export the marker
+for local registration without installing the plugin.
+
+`VuetableCheckbox` is equivalent to `<VuetableColumn field="__checkbox" />`:
+no `field` prop is needed. It accepts column layout options such as `width`,
+`visible`, `fixed`, `fixed-order`, `group`, `header-attrs`, `header-class`,
+`cell-class` and `class`. It does not declare a data field or a sortable column.
+Use one selection column per table, rather than both forms at once.
+
+Existing `fields: ["__checkbox", "name"]` and
+`fields: ["vuetable-field-checkbox", "name"]` need no changes.
+`VuetableFieldCheckbox` remains the cell renderer, not a declaration marker.
+This shortcut does not add custom checkbox slots or a new selection model.
+Selection still uses the table's `track-by` key and existing methods
+`selectId(id)`, `unselectId(id)`, `isSelectedRow(id)` and
+`clearSelectedValues()`, with the usual `vuetable:checkbox-toggled` and
+`vuetable:checkbox-toggled-all` events when a checkbox changes.
 
 ## Props and normalized fields
 
@@ -133,20 +188,112 @@ marker too; normal applications need no entry alias or extra helper imports.
 | `group` | Optional string/number group value; use `group-by="group"` to render grouped headers. |
 | `visible` | Boolean visibility, defaults to visible; use `:visible="false"` to hide. |
 | `header-class` | Header classes, mapped to `column.titleClass`. |
+| `header-attrs` | Optional object of HTML attributes for the generated header cell, mapped to `column.headerAttrs`. |
 | `cell-class` | Body-cell classes, mapped to `column.dataClass`. |
 | `class` | Normal class binding applied to both header and body, combined with the respective classes above. |
 
 Use Vue Boolean bindings, not strings such as `visible="false"`. In render
 functions, use camelCase props such as `sortField`, `headerClass`, `cellClass`.
-Sorting still uses Vuetable's existing sorting/event/data contract. A cell
+Sorting still uses Vuetable's existing sort state, events and data handling. A cell
 template formats its output; it does not change the underlying sort value.
+
+## Header attributes
+
+Use `header-attrs` to put attributes on the generated column header `<th>`,
+including when its content comes from the `header` slot:
+
+```vue
+<VuetableColumn
+  field="name"
+  label="Customer"
+  sortable
+  :header-attrs="{
+    'data-testid': 'customer-header',
+    'aria-label': 'Customer name',
+    title: 'Sort customers by name',
+    scope: 'col'
+  }"
+/>
+```
+
+Object fields use the same `headerAttrs` property:
+
+```js
+const fields = [{
+  name: "name",
+  title: "Customer",
+  sortField: "name",
+  headerAttrs: {
+    "data-testid": "customer-header",
+    "aria-label": "Customer name",
+    title: "Sort customers by name",
+    scope: "col"
+  }
+}];
+```
+
+Both forms work in Vue 2.6, Vue 2.7 and Vue 3, including `createVuetable()`.
+Render functions use the camelCase `headerAttrs` prop. An explicit `fields`
+array remains authoritative: matching declarations supply templates, not
+replacement attributes.
+
+### Supported values and boundaries
+
+- Allowed names are `data-*`, `aria-*`, `title`, `scope`, `abbr`, `headers`,
+  `role`, `tabindex`, `lang` and `dir`. Names are normalized to lowercase.
+- Values can be strings, finite numbers or booleans. Numbers and booleans become
+  strings, so `aria-hidden: false` produces `aria-hidden="false"` on every
+  supported Vue version. A `null` or `undefined` value removes that attribute.
+- Pass a plain object, optionally with a null prototype. Functions, arrays,
+  non-primitive attribute values and unsupported names are ignored. This is an
+  attribute map, not a callback or a Vue VNode-props object.
+- Internal `data-vuetable*` markers, `id`, event handlers, HTML content,
+  `class`, `style`, dimensions and cell spans cannot be overridden through this
+  map. Use `header-class` / `titleClass`, `width`, column visibility and the
+  [layout APIs](table-layout.md) for those settings. For header interactions,
+  use the existing events or header slot rather than `onClick` in `headerAttrs`.
+
+Replacing the object updates the attributes; `null` or `{}` clears them. Existing
+keys are reactive too. Vue 2 requires `Vue.set` / `Vue.delete` for newly added or
+deleted keys, or you can replace the object. These updates do not reset column
+visibility, order or selection. No attributes are added when this option is
+omitted.
+
+Only generated leaf headers receive these attributes: not group headers,
+the scrollbar gutter, body cells or footer cells. Attributes work in both
+normal and fixed-header modes.
+
+### Component headers
+
+The built-in checkbox, sequence and handle headers support these attributes,
+including native HTML `title` tooltips, without replacing their header content.
+Custom header components must forward `$attrs` to their root `<th>` when using
+`inheritAttrs: false`. Attributes matching a declared component prop need
+explicit forwarding by that component.
+
+In particular, the table already passes a `title` prop for header **content**.
+For a custom component's HTML tooltip, read `rowField.headerAttrs.title` and bind
+it to the native `<th title="…">`; do not replace the content prop. A slot inside
+a standard header needs no forwarding: the table applies attributes to the
+enclosing `<th>`.
+
+TypeScript users can import
+`import type { VuetableHeaderAttrs } from "vuetable-next"` for reusable maps.
 
 ## Slots
 
 | Slot on `VuetableColumn` | Scope |
 | --- | --- |
 | `default` | `{ row, index, column }`: row data, zero-based row index, normalized table field. |
-| `header` | `{ column, index }`: normalized table field and zero-based column index. |
+| `header` | `{ column, index, rows }`: normalized table field, zero-based column index and current displayed rows. |
+
+`rows` is a readonly typed view of the current `tableData` array, not a runtime
+freeze or copy. It is `[]` before data is loaded or when the table is empty.
+With a `dataManager`, it contains the rows returned for display; in API mode,
+it contains only the current page, not the full dataset or selected rows.
+Use it for pure calculations such as the count and sum above. Do not mutate
+the array or its records, or make requests during header rendering.
+`index` remains the column index; the `default` slot scope is unchanged.
 
 `column` is not the declaration's raw props: use `column.name` and
 `column.title`, not `column.field` and `column.label`. A missing template uses
@@ -171,9 +318,9 @@ sorting interactions and sort icons remain the table's responsibility.
    existing header renderer: the matching declaration's `#header` template is
    ignored. Use a regular field with declaration templates when both its cell
    and header should be customized through `VuetableColumn`.
-4. Custom `tableHeader` / `headerRows` retain their existing contract. The new
-   per-column header slot is supported by the built-in row header, not a promise
-   to inject templates into custom header implementations.
+4. Custom `tableHeader` / `headerRows` keep their existing behavior. The new
+   per-column header slot works with the built-in header row; it does not
+   inject templates into custom header implementations.
 
 For example, `fields` owns Amount-first order and both captions here; the
 Customer declaration only supplies its cell template:
@@ -264,15 +411,8 @@ See the [shared render-function fixture](../test/consumers/browser.cjs) and
 
 ## Migration boundaries
 
-- No changes are required for existing fields-only applications, custom field
-  components, named slots, pagination, selection or detail rows.
-- Opt in one table at a time. First add matching declarations as templates while
-  keeping `fields`; remove `fields` only when declarations contain the intended
-  metadata and order. The new marker is not a drop-in replacement for every
-  Buefy table column or feature.
-- No new dependency is required by this API. Vue 2.6's existing Composition API
-  prerequisite still applies; Vue 2.7 and Vue 3 require no extra plugin.
-- The showcase controls are manual QA aids. Syntax/server checks alone do not
-  verify the new runtime; packed builds and three-runtime browser verification
-  must run after implementation integration. Existing release history is not
-  evidence that a later change has passed those checks.
+- Declarative columns and header `rows` are opt-in. Existing `fields`, field
+  components, slots, pagination, selection and detail rows keep working without
+  migration for this feature; no new dependency is required.
+- If you choose declarations, keep existing `fields` alongside them. Remove
+  `fields` only when declarations cover the same configuration and column order.

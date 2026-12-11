@@ -10,14 +10,14 @@ export interface VuetableFieldDefinition {
   [key: string]: any;
 }
 
-export interface VuetableFieldContext {
+export interface VuetableFieldContext<Row extends object = VuetableFieldRow> {
   trackBy?: string;
-  tableData?: readonly VuetableFieldRow[] | null;
+  tableData?: readonly Row[] | null;
   [key: string]: any;
 }
 
-export interface VuetableFieldProps<TableContext extends VuetableFieldContext = VuetableFieldContext> {
-  rowData?: VuetableFieldRow | null;
+export interface VuetableFieldProps<TableContext extends VuetableFieldContext = VuetableFieldContext, Row extends object = VuetableFieldRow> {
+  rowData?: Row | null;
   rowIndex?: number;
   rowField?: VuetableFieldDefinition | null;
   isHeader?: boolean;
@@ -25,8 +25,8 @@ export interface VuetableFieldProps<TableContext extends VuetableFieldContext = 
   vuetable?: TableContext | null;
 }
 
-export interface VuetableFieldResult<TableContext extends VuetableFieldContext = VuetableFieldContext> {
-  rowData: ComputedRef<VuetableFieldRow | null>;
+export interface VuetableFieldResult<TableContext extends VuetableFieldContext = VuetableFieldContext, Row extends object = VuetableFieldRow> {
+  rowData: ComputedRef<Row | null>;
   rowIndex: ComputedRef<number | undefined>;
   rowField: ComputedRef<VuetableFieldDefinition | null | undefined>;
   isHeader: ComputedRef<boolean>;
@@ -34,7 +34,7 @@ export interface VuetableFieldResult<TableContext extends VuetableFieldContext =
   vuetable: ComputedRef<TableContext | null>;
 }
 
-export function useVuetableField<TableContext extends VuetableFieldContext = VuetableFieldContext> (props: Readonly<VuetableFieldProps<TableContext>>): VuetableFieldResult<TableContext> {
+export function useVuetableField<TableContext extends VuetableFieldContext<Row>, Row extends VuetableFieldRow = VuetableFieldRow> (props: Readonly<VuetableFieldProps<TableContext, Row>>): VuetableFieldResult<TableContext, Row> {
   const injectedTable = inject<TableContext | null>("vuetable", null);
 
   return {

@@ -25,16 +25,19 @@ request**. You do not need to import Axios or pass it to the table. Axios is a
 normal package dependency installed by npm; lazy loading changes when its code
 loads, not whether the dependency is installed.
 
-Internally this uses `import("axios")`, not an application-side static import.
+The ESM transport uses `import("axios")`; CommonJS defers its existing Axios
+instance until a request starts. No application-side static import is required.
 API mode and `load-on-start` both default to `true`: with an API configured, the
 first request normally starts on mount. Set `:load-on-start="false"` to defer it
 until `reload()` or another API-loading trigger starts a request.
 
 Local data mode (`:api-mode="false"`) and a supplied `http-fetch` do not invoke
-or load the default Axios transport. Use an explicit ESM entry, such as
-`vuetable-next/vue3/table` (or `/vue2/table`), and a code-splitting bundler
-for a separate transport chunk. Compatible root/CommonJS packaging may include
-Axios eagerly; runtime laziness alone does not guarantee a smaller initial bundle.
+or load the default Axios transport. The ordinary `vuetable-next` import also
+supports a separate transport chunk in browser builds that honor the package's
+browser mapping and preserve code splitting, without aliases or new settings.
+Explicit runtime entries remain optional. Single-file builds or bundlers that
+ignore the browser mapping may include Axios eagerly; runtime laziness alone
+does not guarantee a smaller initial bundle.
 See [bundle size and selective imports](bundle-size.md).
 
 ### GET, POST and response shape
@@ -90,7 +93,7 @@ async function fetchArticles(apiUrl, httpOptions) {
 ```
 
 This minimal GET adapter assumes scalar query values and does not forward Axios
-configuration such as headers or credentials. Adapt it to your API's contract;
+configuration such as headers or credentials. Adapt it to your API's requirements;
 see [table basics](table-basics.md) for table wiring and the
 [component's prop definitions](../src/components/Vuetable.vue) for the full
 implementation-level option list.
@@ -255,8 +258,8 @@ not the argument order.
 `track-by` is an existing public prop naming the record property used for
 identity. It defaults to `"id"` and is also used by row selection and expanded
 details. The internal computed `rowKeys` derives Vue render keys from those
-values; it is not another prop you need to supply. Neither mechanism searches
-the API or generates a business ID for your records.
+values; it is not another prop you need to supply. Neither mechanism looks up
+IDs through the API or generates them for your records.
 
 ### Can I omit track-by?
 
@@ -310,7 +313,7 @@ The internal key calculation separates numeric and string IDs, keeps fallback
 keys separate from real IDs, and handles every duplicate consistently. It uses
 two linear passes, cached in a computed value. Replacing it with
 `row[trackBy] || index` would lose valid `0`/empty-string IDs and introduce key
-collisions; the extra handling is deliberate, not extra configuration for users.
+collisions. This handling is internal; no additional configuration is needed.
 
 ### Stateful custom fields and details
 
@@ -379,7 +382,8 @@ The legacy `__handle` field renders a handle icon with the `.handle-icon` class.
 It does **not** initialize SortableJS, attach drag listeners, update the data array
 or save a new order. External drag integrations must synchronize application data,
 not only move DOM elements, and must account for expanded detail and empty rows.
-No ready-made SortableJS adapter is shipped or documented as supported.
+For row and column dragging, use the optional DnD module described in the
+[drag-and-drop guide](drag-and-drop.md).
 
 In API mode the server controls returned order. Persisting a move, handling
 pagination/filtering/sorting conflicts and retaining that order after a reload

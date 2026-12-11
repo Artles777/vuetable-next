@@ -11,6 +11,13 @@ export interface TablePagination {
   total?: number
 }
 
+export interface VuetablePaginationSlotScope {
+  page: number;
+  active: boolean;
+  disabled: boolean;
+  onClick: () => void;
+}
+
 export interface VuetablePaginationOptions {
   onEachSide?: MaybeRefOrGetter<number>
   firstPage?: MaybeRefOrGetter<number>

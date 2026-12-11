@@ -2,9 +2,12 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 import process from "node:process";
+import { runInNewContext } from "node:vm";
 import { JSDOM } from "jsdom";
+import { execFileSync } from "node:child_process";
 import { createDemoHandler, loadManifest, parsePort } from "../scripts/serve-demo.mjs";
 
 function fixture (context) {
@@ -29,6 +32,29 @@ function fixture (context) {
   return { root, manifest, metadata };
 }
 
+test("drag playground exposes native component icons without changing the existing class toggle", context => {
+  const dom = new JSDOM(readFileSync(new URL("dnd.html", import.meta.url), "utf8"));
+  context.after(() => dom.window.close());
+  const document = dom.window.document;
+  assert.ok(document.querySelector("#dnd-icons"));
+  const components = document.querySelector("#dnd-componentIcons");
+  assert.ok(components);
+  assert.equal(components.getAttribute("aria-pressed"), "false");
+  assert.match(components.textContent, /SVG component icons/);
+});
+
+test("drag playground SVG grips do not inherit inline text baseline spacing", context => {
+  const dom = new JSDOM(readFileSync(new URL("dnd.html", import.meta.url), "utf8"));
+  context.after(() => dom.window.close());
+  for (const className of ["vuetable-drag-handle", "vuetable-column-drag-handle"]) {
+    const button = dom.window.document.createElement("button");
+    button.className = className;
+    button.innerHTML = '<span><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"></svg></span>';
+    dom.window.document.body.append(button);
+    assert.equal(dom.window.getComputedStyle(button.querySelector("svg")).display, "block");
+  }
+});
+
 async function request (handler, url, method = "GET") {
   const response = { status: 200, headers: {}, body: "" };
   await handler({ url, method }, {
@@ -41,7 +67,7 @@ async function request (handler, url, method = "GET") {
   return response;
 }
 
-for (const template of ["showcase.html", "themes.html", "factory.html"]) {
+for (const template of ["showcase.html", "themes.html", "factory.html", "dnd.html"]) {
   test(`${template} retains runtime and feature navigation`, context => {
     const dom = new JSDOM(readFileSync(new URL(template, import.meta.url), "utf8"));
     context.after(() => dom.window.close());
@@ -51,7 +77,7 @@ for (const template of ["showcase.html", "themes.html", "factory.html"]) {
     assert.deepEqual([...runtimeNavigation.querySelectorAll("a")].map(link => link.textContent.trim()), ["Vue 2.6", "Vue 2.7", "Vue 3"]);
     const featureNavigation = document.querySelector('nav[aria-label="Demo section"]');
     assert.ok(featureNavigation, "Missing demo section navigation");
-    assert.deepEqual([...featureNavigation.querySelectorAll("a")].map(link => link.textContent.trim()), ["Overview", "Unstyled + Tailwind", "Factory playground"]);
+    assert.deepEqual([...featureNavigation.querySelectorAll("a")].map(link => link.textContent.trim()), ["Overview", "Unstyled + Tailwind", "Drag-and-drop", "Factory playground"]);
     assert.ok(runtimeNavigation.textContent.includes("Vue runtime"), "Runtime choices need a visible group label");
     assert.ok(featureNavigation.classList.contains("demo-feature-navigation"), "Feature links must be visually separate from runtime tabs");
     assert.equal(featureNavigation.classList.contains("demo-navigation"), false);
@@ -60,6 +86,292 @@ for (const template of ["showcase.html", "themes.html", "factory.html"]) {
     for (const link of document.querySelectorAll("nav a")) assert.equal(link.hasAttribute("target"), false);
   });
 }
+
+test("drag playground starts with one table and accessible in-page example tabs", context => {
+  const dom = new JSDOM(readFileSync(new URL("dnd.html", import.meta.url), "utf8"));
+  context.after(() => dom.window.close());
+  const document = dom.window.document;
+  const tabs = [...document.querySelectorAll('[role="tablist"] button[data-dnd-example]')];
+  assert.deepEqual(tabs.map(tab => tab.dataset.dndExample), ["wrapper", "composable", "declarative"]);
+  assert.equal(document.querySelectorAll('[role="tabpanel"]:not([hidden])').length, 1);
+  for (const tab of tabs) {
+    const name = tab.dataset.dndExample;
+    const panel = document.getElementById(tab.getAttribute("aria-controls"));
+    assert.ok(panel?.querySelector(`[data-dnd-demo="${name}"] #dnd-${name}`));
+    assert.equal(panel.getAttribute("role"), "tabpanel");
+    assert.equal(panel.getAttribute("aria-labelledby"), tab.id);
+    assert.equal(panel.hidden, name !== "wrapper");
+    assert.equal(tab.getAttribute("aria-selected"), String(name === "wrapper"));
+    assert.equal(tab.hasAttribute("onclick"), false);
+  }
+  assert.ok(document.querySelector('[data-dnd-summary] [data-dnd-row-order]'));
+  assert.ok(document.querySelector('[data-dnd-summary] [data-dnd-column-order]'));
+  assert.equal(document.querySelector('[data-dnd-status]').getAttribute("role"), "status");
+  assert.match(document.getElementById("dnd-instructions").textContent, /Campaign text/);
+  assert.match(document.getElementById("dnd-instructions").textContent, /Details move with their campaign/);
+  assert.match(document.getElementById("dnd-instructions").textContent, /not independently draggable/);
+});
+
+test("drag playground keeps advanced controls and real runtime examples discoverable but collapsed", context => {
+  const dom = new JSDOM(readFileSync(new URL("dnd.html", import.meta.url), "utf8"));
+  context.after(() => dom.window.close());
+  const document = dom.window.document;
+  for (const name of ["disabled", "loading", "controlled", "reject", "fixed", "constraints", "icons", "grip-right"]) {
+    const control = document.getElementById(`dnd-${name}`);
+    assert.ok(control);
+    assert.equal(control.closest("details").open, false);
+  }
+  assert.ok(document.getElementById("dnd-reset"));
+  assert.equal(document.getElementById("dnd-result").closest("details").open, false);
+  const vue2 = document.querySelector('[data-dnd-code="vue2"]');
+  const vue3 = document.querySelector('[data-dnd-code="vue3"]');
+  assert.match(vue2.textContent, /:rows\.sync="rows"/);
+  assert.match(vue2.textContent, /:column-order\.sync="columnOrder"/);
+  assert.match(vue2.textContent, /import 'vuetable-next\/style\.css'/);
+  assert.doesNotMatch(vue2.textContent, /vuetable-next\/structure\.css/);
+  assert.match(vue3.textContent, /v-model:rows="rows"/);
+  assert.match(vue3.textContent, /v-model:column-order="columnOrder"/);
+  assert.equal(vue2.closest("details").open, false);
+  assert.equal(vue3.closest("details").open, false);
+  assert.equal(document.getElementById("dnd-constraints").getAttribute("aria-pressed"), "false");
+  assert.equal(document.getElementById("dnd-icons").getAttribute("aria-pressed"), "true");
+  assert.equal(document.getElementById("dnd-grip-right").getAttribute("aria-pressed"), "false");
+  assert.match(document.querySelector("style").textContent, /data-column-drag-position="left"/);
+  assert.match(document.querySelector("style").textContent, /data-column-drag-position="right"/);
+  for (const icon of ["neutral", "asc", "desc"]) assert.match(document.querySelector("style").textContent, new RegExp(`demo-sort-${icon}::before`));
+  assert.ok(document.querySelector("[data-dnd-constraints]"));
+  assert.match(vue2.textContent, /handleIcon: 'demo-row-icon'/);
+  assert.match(vue3.textContent, /columnDragIcon: 'demo-column-icon'/);
+  assert.doesNotMatch(document.querySelector("style").textContent, /font-size:\s*0|\.vuetable-(?:column-)?drag-handle::before/);
+  assert.match(document.querySelector("style").textContent, /\[hidden\]\s*\{\s*display:\s*none\s*!important/);
+});
+
+test("DND-DEMO-FOOTER-01 fixed footer cells retain the complete footer background", context => {
+  const dom = new JSDOM(readFileSync(new URL("dnd.html", import.meta.url), "utf8"));
+  context.after(() => dom.window.close());
+  const document = dom.window.document;
+  const table = document.createElement("table");
+  table.innerHTML = '<tfoot><tr><td class="vuetable-fixed-column vuetable-fixed-left vuetable-fixed-footer" colspan="2">Total</td><td>—</td><td class="vuetable-fixed-column vuetable-fixed-right vuetable-fixed-footer">4500</td></tr></tfoot>';
+  document.body.appendChild(table);
+  const footerRule = [...document.styleSheets[0].cssRules].find(rule => rule.selectorText?.split(",").some(selector => selector.includes("tfoot") && selector.includes(".vuetable-fixed-column")));
+  assert.ok(footerRule, "Footer fill explicitly overrides the more specific white fixed-column class");
+  assert.equal(footerRule.style.background, "#f4f8f5");
+  for (const cell of table.querySelectorAll("td")) {
+    assert.equal(dom.window.getComputedStyle(cell).backgroundColor, "rgb(244, 248, 245)", "Every footer cell, including sticky service spans, has the footer fill");
+  }
+});
+
+test("ST3-FOOTER-01 fixed-header demos release the stage minimum width to the body scroller", context => {
+  const dom = new JSDOM(readFileSync(new URL("dnd.html", import.meta.url), "utf8"));
+  context.after(() => dom.window.close());
+  const document = dom.window.document;
+  const stage = document.createElement("div");
+  stage.className = "table-stage";
+  stage.innerHTML = '<div data-dnd-demo="scroll-contract"><div class="vuetable-root"><div class="vuetable-head-wrapper"><table class="vuetable"></table></div><div class="vuetable-body-wrapper"><table class="vuetable"></table></div></div></div>';
+  document.body.appendChild(stage);
+  const demo = stage.querySelector("[data-dnd-demo]");
+  const body = stage.querySelector(".vuetable-body-wrapper");
+  const tables = stage.querySelectorAll("table.vuetable");
+  assert.equal(dom.window.getComputedStyle(demo).minWidth, "680px", "Nonfixed demo retains the existing outer-stage scrolling contract");
+  body.classList.add("fixed-header");
+  for (const table of tables) table.classList.add("fixed-header");
+  assert.equal(dom.window.getComputedStyle(demo).minWidth, "0", "Fixed-header body scroller must fit inside the available stage width");
+  for (const table of tables) {
+    assert.equal(dom.window.getComputedStyle(table).minWidth, "680px", "Both fixed-header tables must retain wide columns inside their constrained wrappers");
+  }
+  body.classList.remove("fixed-header");
+  for (const table of tables) table.classList.remove("fixed-header");
+  assert.equal(dom.window.getComputedStyle(demo).minWidth, "680px", "Switching fixed headers off restores the original minimum width");
+  for (const table of tables) {
+    assert.notEqual(dom.window.getComputedStyle(table).minWidth, "680px", "Nonfixed tables retain their existing sizing rules");
+  }
+});
+
+test("DND-DEMO-GLYPH-01 sort states reserve equal inline glyph space", context => {
+  const dom = new JSDOM(readFileSync(new URL("dnd.html", import.meta.url), "utf8"));
+  context.after(() => dom.window.close());
+  const icon = dom.window.document.createElement("i");
+  dom.window.document.body.appendChild(icon);
+  for (const state of ["neutral", "asc", "desc"]) {
+    icon.className = `sort-icon demo-sort-${state}`;
+    const css = dom.window.getComputedStyle(icon);
+    assert.equal(css.inlineSize, "1em", `${state}: glyph slot has a fixed inline size`);
+    assert.equal(css.flexShrink, "0", `${state}: glyph slot does not shrink`);
+    assert.equal(css.textAlign, "center");
+  }
+});
+
+test("packed drag demo preserves per-tab sorting but reset and visible clear sorting restore row handles", {
+  skip: !process.env.VUETABLE_DND_MANIFEST && "Set VUETABLE_DND_MANIFEST to existing packed consumers"
+}, async context => {
+  const manifest = process.env.VUETABLE_DND_MANIFEST;
+  const metadata = loadManifest(manifest, dirname(manifest));
+  for (const consumer of metadata.consumers.values()) {
+    await context.test(consumer.name, async runtimeContext => {
+      runtimeContext.diagnostic(execFileSync(process.execPath, [fileURLToPath(new URL("../test/consumers/dnd-demo-sorting.cjs", import.meta.url)), consumer.directory], { encoding: "utf8", timeout: 10000 }));
+    });
+  }
+});
+
+test("drag fixture cancels before switching, retains committed state and offers a safe copy fallback", async context => {
+  const dom = new JSDOM(readFileSync(new URL("dnd.html", import.meta.url), "utf8"));
+  context.after(() => dom.window.close());
+  const document = dom.window.document;
+  const cancelled = [];
+  const renders = [];
+  const clipboard = {};
+  const controller = () => ({ cancel: () => cancelled.push(document.getElementById("dnd-panel-wrapper").hidden), refresh () {} });
+  const composition = {
+    install () {}, reactive: value => value, markRaw: value => value, ref: value => ({ value }), computed: getter => ({ get value () { return getter(); } }), defineComponent: value => value, watch () {},
+    h: (component, props, slots) => ({ component, props, slots }),
+    nextTick: callback => Promise.resolve().then(callback)
+  };
+  const Vue = { version: "3.fixture-stub", h: (component, props, slots) => ({ component, props, slots }), createApp: component => ({ config: {}, mount: () => renders.push(component.setup()) }) };
+  const modules = {
+    vue: Vue, "vue-demi": composition, "vuetable-next": { VuetableCheckbox: { name: "VuetableCheckbox" } }, "vuetable-next/structure.css": {},
+    "vuetable-dnd": { useRowDrag: controller, useColumnDrag: controller }
+  };
+  const source = readFileSync(new URL("../test/consumers/dnd-browser.cjs", import.meta.url), "utf8");
+  const fixture = runInNewContext(`${source}\n({ selectExample, reordered, tableRefs, datasets, columns, state, report });`, {
+    require: name => { assert.ok(Object.hasOwn(modules, name), name); return modules[name]; },
+    document, navigator: clipboard, window: dom.window
+  });
+  for (const tableRef of Object.values(fixture.tableRefs)) {
+    tableRef.value = { ...controller(), columns: controller(), tableFields: [{ name: "name", title: "Campaign" }] };
+  }
+  for (const render of renders) {
+    assert.ok(Array.isArray(render().props.sortOrder), "Manual-on-drop demo owns a defined sortOrder binding");
+    assert.equal(Object.hasOwn(render().props, "dataManager"), false, "Demo sorting must not disable row controllers through dataManager");
+    for (const serviceNames of [["__handle", "__checkbox"], ["vuetable-field-handle", "vuetable-field-checkbox"], ["vuetable-field-checkbox", "vuetable-field-handle"], ["__checkbox"], []]) {
+      const visibleFields = [...serviceNames, "revenue", "name", "clicks", "leads"].map(name => ({ name }));
+      const spanCalls = [];
+      const scope = {
+        visibleFields,
+        getCellProps: (field, region) => { assert.equal(region, "footer"); return { class: [field.name], style: {} }; },
+        getSpanProps: (fields, region) => { assert.equal(region, "footer"); spanCalls.push(fields); return { class: ["footer-span"], style: { left: "0px" } }; }
+      };
+      const cells = render().slots.tableFooter(scope)[0].props;
+      assert.equal(cells.length, 4 + Number(serviceNames.length > 0));
+      assert.deepEqual(Array.from(cells.slice(-4), cell => cell.props["data-dnd-footer"]), ["revenue", "name", "clicks", "leads"]);
+      assert.deepEqual(Array.from(cells.slice(-4), cell => cell.slots), ["4500", "—", "828", "108"]);
+      assert.equal(spanCalls.length, Number(serviceNames.length > 0));
+      if (serviceNames.length) {
+        assert.deepEqual(Array.from(spanCalls[0], field => field.name), serviceNames, "Only leading service fields are merged, never numeric columns");
+        assert.equal(cells[0].props.colspan, serviceNames.length);
+        assert.equal(cells[0].props["data-dnd-footer"], serviceNames[0]);
+        assert.equal(cells[0].slots, "Total");
+        assert.equal(cells[0].props.style.left, "0px");
+      }
+      assert.equal(render().slots.tableFooter({ ...scope, visibleFields: [] })[0].props.length, 0);
+    }
+  }
+  for (const [index, name] of ["wrapper", "composable", "declarative"].entries()) {
+    const toggled = [];
+    fixture.tableRefs[name].value.toggleDetailRow = id => toggled.push(id);
+    const rowClicked = renders[index]().props["onVuetable:row-clicked"];
+    const row = document.createElement("tr");
+    row.innerHTML = '<td class="vuetable-td-name"><strong>Campaign 1</strong><input type="checkbox"><label>Selection</label><button><span>Handle</span></button><a href="#campaign">Link</a><select><option>Option</option></select><textarea></textarea><span role="button">Action</span><span class="vuetable-drag-handle">Drag</span><span class="vuetable-column-drag-handle">Column</span></td><td class="vuetable-td-clicks">100</td>';
+    for (const target of row.querySelectorAll('input, label, button span, a, select, textarea, [role="button"], .vuetable-drag-handle, .vuetable-column-drag-handle, .vuetable-td-clicks')) {
+      rowClicked({ data: { id: 1 }, event: { target } });
+      assert.deepEqual(toggled, [], `${name}: ${target.outerHTML} must not toggle details`);
+    }
+    rowClicked({ data: { id: 1 }, event: { target: row.querySelector("strong") } });
+    assert.deepEqual(toggled, [1], `${name}: plain Campaign text toggles its details`);
+    rowClicked({ data: { id: 1 }, event: { target: row.firstElementChild } });
+    assert.deepEqual(toggled, [1, 1], `${name}: Campaign cell can close details`);
+  }
+  await Promise.resolve();
+  const read = () => JSON.parse(document.getElementById("dnd-result").textContent);
+  fixture.reordered("wrapper", [...fixture.datasets.wrapper.value].reverse());
+  await Promise.resolve();
+  assert.equal(read().counters.wrapper.rows, 1);
+  await fixture.selectExample("composable");
+  assert.deepEqual(cancelled, [false, false, false, false, false, false]);
+  assert.equal(document.getElementById("dnd-panel-wrapper").hidden, true);
+  assert.equal(document.getElementById("dnd-panel-composable").hidden, false);
+  assert.equal(read().activeExample, "composable");
+  assert.deepEqual(read().wrapper, [8, 7, 6, 5, 4, 3, 2, 1]);
+  assert.equal(document.querySelector("[data-dnd-counter]").textContent, "Rows: 0 · Columns: 0");
+  await fixture.selectExample("wrapper");
+  assert.equal(document.querySelector("[data-dnd-counter]").textContent, "Rows: 1 · Columns: 0");
+  await document.getElementById("dnd-reject").onclick();
+  fixture.reordered("wrapper", [...fixture.datasets.wrapper.value].reverse());
+  await Promise.resolve();
+  assert.deepEqual(read().wrapper, [8, 7, 6, 5, 4, 3, 2, 1]);
+  assert.equal(read().counters.wrapper.rows, 1);
+  assert.equal(read().events.at(-1).accepted, false);
+  assert.match(document.querySelector("[data-dnd-status]").textContent, /rejected/);
+  const copy = document.querySelector('[data-dnd-copy="vue2"]');
+  await copy.onclick();
+  assert.match(copy.textContent, /Selected/);
+  assert.equal(dom.window.getSelection().toString(), document.querySelector('[data-dnd-code="vue2"]').textContent);
+  let copied = "";
+  clipboard.clipboard = { writeText: async text => { copied = text; } };
+  await copy.onclick();
+  assert.match(copied, /:rows\.sync/);
+  assert.equal(copy.textContent, "Copied");
+  await document.getElementById("dnd-reset").onclick();
+  assert.deepEqual(read().wrapper, [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.equal(read().counters.wrapper.rows, 0);
+  for (const [name, tableRef] of Object.entries(fixture.tableRefs)) {
+    tableRef.value.tableFields = [
+      { name: "vuetable-field-handle", title: "" },
+      { name: "vuetable-field-checkbox", title: "" },
+      { name: "name", title: "Campaign" }
+    ];
+    await fixture.selectExample(name);
+    fixture.report();
+    assert.equal(document.querySelector("[data-dnd-column-order]").textContent, "Row handle · Selection · Campaign", name);
+  }
+  const rowsBeforeConstraints = Object.fromEntries(Object.entries(fixture.datasets).map(([name, rows]) => [name, rows.value]));
+  const business = fields => fields.filter(field => !field.name.startsWith("__"));
+  assert.equal(fixture.state.constraints, false);
+  for (const [name, fields] of Object.entries(fixture.columns)) {
+    assert.deepEqual(Array.from(business(fields.value), field => field.name), ["name", "clicks", "leads", "revenue"], name);
+    assert.ok(business(fields.value).every(field => !field.fixed && !field.group), name);
+    assert.ok(fields.value.slice(0, 2).every(field => field.fixed === "left"), name);
+    assert.ok(business(fields.value).every(field => field.sortField === field.name), name);
+  }
+  assert.equal(renders[0]().props.groupBy, null);
+  assert.equal(renders[0]().props.css.handleIcon, "demo-row-icon");
+  assert.equal(renders[0]().props.css.columnDragIcon, "demo-column-icon");
+  const canonical = Array.from(fixture.columns.wrapper.value, field => field.name);
+  fixture.columns.wrapper.value = [...fixture.columns.wrapper.value].reverse();
+  await document.getElementById("dnd-constraints").onclick();
+  assert.equal(fixture.state.constraints, true);
+  assert.equal(renders[0]().props.groupBy, "group");
+  for (const [name, fields] of Object.entries(fixture.columns)) {
+    assert.deepEqual(Array.from(fields.value, field => field.name), canonical, name);
+    assert.equal(fields.value.find(field => field.name === "clicks").group, "Traffic", name);
+    assert.equal(fields.value.find(field => field.name === "leads").group, "Traffic", name);
+    assert.equal(fields.value.find(field => field.name === "name").group, undefined, name);
+    assert.equal(fields.value.find(field => field.name === "revenue").fixed, "right", name);
+    assert.equal(fixture.datasets[name].value, rowsBeforeConstraints[name], name);
+  }
+  assert.match(document.querySelector("[data-dnd-constraints]").textContent, /Traffic|Clicks/);
+  const declarations = renders[2]().slots.default();
+  assert.equal(declarations.find(column => column.props.field === "clicks").props.group, "Traffic");
+  assert.equal(typeof declarations.find(column => column.props.field === "name").slots.default, "function");
+  await document.getElementById("dnd-constraints").onclick();
+  assert.equal(fixture.state.constraints, false);
+  assert.ok(Object.values(fixture.columns).every(fields => business(fields.value).every(field => !field.fixed && !field.group)));
+  assert.ok(renders[2]().slots.default().filter(column => column.props.field && !column.props.field.startsWith("__")).every(column => !column.props.group && !column.props.fixed));
+  await document.getElementById("dnd-icons").onclick();
+  const css = renders[0]().props.css;
+  assert.equal(css.handleIcon, undefined);
+  assert.equal(css.columnDragIcon, undefined);
+  assert.equal(css.sortableIcon, "demo-sort-neutral");
+  assert.equal(css.ascendingIcon, "demo-sort-asc");
+  assert.equal(css.descendingIcon, "demo-sort-desc");
+  assert.equal(css.columnDragPosition, "left");
+  assert.ok(renders[2]().slots.default().filter(column => column.props.field && !column.props.field.startsWith("__")).every(column => column.props.sortable));
+  await document.getElementById("dnd-grip-right").onclick();
+  assert.equal(document.getElementById("dnd-grip-right").getAttribute("aria-pressed"), "true");
+  assert.ok(renders.every(render => render().props.css.columnDragPosition === "right"));
+  await document.getElementById("dnd-grip-right").onclick();
+  assert.ok(renders.every(render => render().props.css.columnDragPosition === "left"));
+  assert.equal(document.getElementById("dnd-icons").getAttribute("aria-pressed"), "false");
+});
 
 test("theme controls identify their scope and stay with the affected preview", context => {
   const dom = new JSDOM(readFileSync(new URL("themes.html", import.meta.url), "utf8"));
@@ -75,6 +387,20 @@ test("theme controls identify their scope and stay with the affected preview", c
   assert.ok(globalControls.contains(document.querySelector("#themes-fixed-toggle")));
   assert.ok(globalControls.contains(document.querySelector("#themes-many-toggle")));
   assert.equal(globalControls.querySelectorAll("button").length, 2);
+});
+
+test("drag-and-drop routes only expose their three explicit assets for all runtimes", async context => {
+  const { manifest, metadata } = fixture(context);
+  for (const consumer of metadata.consumers) {
+    for (const asset of ["dnd.html", "dnd.js", "dnd.css"]) writeFileSync(join(consumer.directory, asset), asset);
+  }
+  const handler = createDemoHandler(() => loadManifest(manifest, dirname(manifest)));
+  for (const runtime of ["vue-2.6", "vue-2.7", "vue-3"]) {
+    assert.equal((await request(handler, `/${runtime}/dnd/`)).body, "dnd.html");
+    assert.equal((await request(handler, `/${runtime}/dnd/dnd.js`)).status, 200);
+    assert.equal((await request(handler, `/${runtime}/dnd/dnd.css`)).status, 200);
+    assert.equal((await request(handler, `/${runtime}/dnd/package.json`)).status, 404);
+  }
 });
 
 test("dark preview keeps the Tailwind card and explanatory copy readable without changing raw tables", context => {
@@ -98,7 +424,7 @@ test("generated demo navigation preserves runtimes, sections and same-tab routes
   const metadata = loadManifest(manifest, dirname(manifest));
   const handler = createDemoHandler(() => metadata);
   for (const runtime of ["vue-2.6", "vue-2.7", "vue-3"]) {
-    for (const section of runtime === "vue-3" ? ["", "themes/", "factory/"] : ["", "themes/"]) {
+    for (const section of runtime === "vue-3" ? ["", "themes/", "dnd/", "factory/"] : ["", "themes/", "dnd/"]) {
       const path = `/${runtime}/${section}`;
       const response = await request(handler, path);
       assert.equal(response.status, 200, path);
@@ -109,14 +435,14 @@ test("generated demo navigation preserves runtimes, sections and same-tab routes
       const featureNavigation = document.querySelector('nav[aria-label="Demo section"]');
       assert.ok(runtimeNavigation, path);
       assert.ok(featureNavigation, path);
-      const expectedSection = section === "themes/" ? "themes/" : "";
+      const expectedSection = ["themes/", "dnd/"].includes(section) ? section : "";
       assert.deepEqual([...runtimeNavigation.querySelectorAll("a")].map(link => link.getAttribute("href")), [
         `/vue-2.6/${expectedSection}`, `/vue-2.7/${expectedSection}`, `/vue-3/${section}`
       ], path);
       assert.equal(runtimeNavigation.querySelectorAll('[aria-current="page"]').length, 1, path);
       assert.equal(runtimeNavigation.querySelector('[aria-current="page"]').getAttribute("data-demo-runtime"), runtime, path);
       assert.deepEqual([...featureNavigation.querySelectorAll("a")].map(link => link.getAttribute("href")), [
-        `/${runtime}/`, `/${runtime}/themes/`, ...(runtime === "vue-3" ? ["/vue-3/factory/"] : [])
+        `/${runtime}/`, `/${runtime}/themes/`, `/${runtime}/dnd/`, ...(runtime === "vue-3" ? ["/vue-3/factory/"] : [])
       ], path);
       assert.equal(featureNavigation.querySelectorAll('[aria-current="page"]').length, 1, path);
       assert.equal(featureNavigation.querySelector('[aria-current="page"]').getAttribute("href"), path, path);

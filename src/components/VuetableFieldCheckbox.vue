@@ -2,6 +2,7 @@
   <th
     v-if="isHeader"
     v-bind="$attrs"
+    :title="headerTitle"
     class="vuetable-th-component-checkbox">
     <input
       ref="checkbox"
@@ -26,6 +27,7 @@
 import { defineComponent } from "vue-demi";
 import { computed, inject, ref } from "vue-demi";
 import type { VuetableContext } from "./VuetableContext";
+import { sanitizeHeaderAttrs } from "./headerAttrs";
 
 type CustomEvent = Event & { target: { checked: boolean } };
 
@@ -45,6 +47,7 @@ export default defineComponent({
     const vuetable = inject<VuetableContext>("vuetable")!;
 
     const checkbox = ref<HTMLInputElement | null>(null);
+    const headerTitle = computed(() => sanitizeHeaderAttrs(props.rowField?.headerAttrs).title);
     const selectedCount = computed(() => (vuetable.tableData || [])
       .filter((item: { [key: string]: any }) => vuetable.isSelectedRow(item[vuetable.trackBy])).length);
     const isIndeterminate = computed(() => selectedCount.value > 0 && selectedCount.value < (vuetable.tableData?.length || 0));
@@ -66,7 +69,7 @@ export default defineComponent({
       return selectedCount.value > 0;
     }
 
-    return { vuetable, checkbox, isIndeterminate, toggleCheckbox, toggleAllCheckbox, isSelected, isAllItemsInCurrentPageSelected };
+    return { vuetable, checkbox, headerTitle, isIndeterminate, toggleCheckbox, toggleAllCheckbox, isSelected, isAllItemsInCurrentPageSelected };
   }
 });
 </script>

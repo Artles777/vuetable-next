@@ -31,7 +31,7 @@
       </table>
     </div>
 
-    <render-boundary :revision="bodyRevision" :on-rendered="isFixedHeader || tableContext.fixedColumnsEnabled ? tableContext.scheduleFixedColumns : undefined">
+    <render-boundary :revision="bodySpanRevision" :on-rendered="isFixedHeader || tableContext.fixedColumnsEnabled ? tableContext.scheduleFixedColumns : undefined">
       <div
         ref="bodyWrapper"
         :class="{'fixed-header' : isFixedHeader}"
@@ -81,7 +81,7 @@
                 @dblclick="onRowDoubleClicked(item, itemIndex, $event)"
                 @mouseover="onMouseOver(item, itemIndex, $event)">
                 <template :key="tableContext.getColumnKey(field)" v-for="field in tableFields">
-                  <template v-if="field.visible">
+                  <template v-if="field.visible && !isBodyCellCovered(itemIndex, field)">
                     <template v-if="isFieldComponent(field.name)">
                       <component
                         :is="field.name"
@@ -98,10 +98,11 @@
                     </template>
                     <template v-else-if="isFieldSlot(field.name)">
                       <td
+                        v-bind="getBodySpanAttrs(itemIndex, field)"
                         :key="tableContext.getColumnKey(field)"
                         :data-vuetable-column="tableContext.getCellProps(field)['data-vuetable-column']"
-                        :class="bodyClass('vuetable-slot', field)"
-                        :style="[{ width: field.width || undefined }, tableContext.getCellProps(field).style]">
+                        :class="bodyClass('vuetable-slot', field, itemIndex)"
+                        :style="getBodyCellStyle(itemIndex, field)">
                         <slot-outlet
                           :content="getSlot(field.name)"
                           :scope="{ rowData: item, rowIndex: itemIndex, rowField: field }">
@@ -110,10 +111,11 @@
                     </template>
                     <template v-else-if="tableContext.getColumnSlot(field.name)">
                       <td
+                        v-bind="getBodySpanAttrs(itemIndex, field)"
                         :key="tableContext.getColumnKey(field)"
                         :data-vuetable-column="tableContext.getCellProps(field)['data-vuetable-column']"
-                        :class="bodyClass('vuetable-td-'+field.name, field)"
-                        :style="[{ width: field.width || undefined }, tableContext.getCellProps(field).style]"
+                        :class="bodyClass('vuetable-td-'+field.name, field, itemIndex)"
+                        :style="getBodyCellStyle(itemIndex, field)"
                         @click="onCellClicked(item, itemIndex, field, $event)"
                         @dblclick="onCellDoubleClicked(item, itemIndex, field, $event)"
                         @contextmenu="onCellRightClicked(item, itemIndex, field, $event)">
@@ -123,10 +125,11 @@
                     </template>
                     <template v-else>
                       <td
+                        v-bind="getBodySpanAttrs(itemIndex, field)"
                         :key="tableContext.getColumnKey(field)"
                         :data-vuetable-column="tableContext.getCellProps(field)['data-vuetable-column']"
-                        :class="bodyClass('vuetable-td-'+field.name, field)"
-                        :style="[{ width: field.width || undefined }, tableContext.getCellProps(field).style]"
+                        :class="bodyClass('vuetable-td-'+field.name, field, itemIndex)"
+                        :style="getBodyCellStyle(itemIndex, field)"
                         v-html="renderNormalField(field, item)"
                         @click="onCellClicked(item, itemIndex, field, $event)"
                         @dblclick="onCellDoubleClicked(item, itemIndex, field, $event)"
@@ -226,12 +229,17 @@ import {
 import type { DefineComponent, PropType } from "vue-demi";
 import { useVuetableFixedColumnOrder, useVuetableFixedColumns } from "./useVuetableFixedColumns";
 import type { VuetableFixedSide } from "./useVuetableFixedColumns";
+import { useVuetableSpans } from "./useVuetableSpans";
+import type { VuetableCellSpanCallback } from "./useVuetableSpans";
+import type { VuetableHeaderAttrs } from "./VuetablePublicTypes";
 
 type SortOrder = { field: string; sortField: string; direction: "asc" | "desc"; };
 const sortOrderParentUpdates = new WeakMap<object, Set<() => void>>();
 
 interface Props {
   fields: any[]
+  columnOrder?: string[]
+  cellSpan?: VuetableCellSpanCallback<any, any>
   groupBy?: string | null
   fixedMode?: "edges" | "in-place"
   loadOnStart?: boolean
@@ -251,6 +259,7 @@ interface Props {
   initialPage?: number /** Page that should be displayed when the table is first displayed */
   firstPage?: number /** First page number. Set this prop to 0 for zero based pagination */
   sortOrder?: SortOrder[]
+  sortReset?: boolean
   multiSort?: boolean
   tableHeight?: string | null
   /*
@@ -279,6 +288,7 @@ interface Props {
 }
 
 export interface Field {
+  headerAttrs?: VuetableHeaderAttrs | null
   fixed?: VuetableFixedSide
   fixedOrder?: number
   $_columnKey?: string
@@ -321,6 +331,8 @@ export default defineComponent({
   },
   props: {
     fields: { type: Array as PropType<Props["fields"]>, default: undefined },
+    columnOrder: { type: Array as PropType<Props["columnOrder"]>, default: undefined },
+    cellSpan: { type: Function as PropType<Props["cellSpan"]>, default: undefined },
     groupBy: { type: String as PropType<Props["groupBy"]>, default: null },
     fixedMode: { type: String as PropType<Props["fixedMode"]>, default: "edges", validator: (value: string) => value === "edges" || value === "in-place" },
     loadOnStart: { type: Boolean, required: false, default: true },
@@ -344,6 +356,7 @@ export default defineComponent({
     initialPage: { type: Number, required: false, default: 1 },
     firstPage: { type: Number, required: false, default: 1 },
     sortOrder: { type: Array as PropType<Props["sortOrder"]>, required: false, default: () => ref<SortOrder[]>([]).value },
+    sortReset: { type: Boolean, required: false, default: false },
     multiSort: { type: Boolean, required: false, default: false },
     tableHeight: { type: String, required: false, default: null },
     multiSortKey: { type: String as PropType<Props["multiSortKey"]>, required: false, default: "alt" },
@@ -397,7 +410,17 @@ export default defineComponent({
     });
     const vuetable = computed(() => app?.proxy);
     const normalizedFields = ref<Field[]>([]);
-    const fixedColumnOrder = useVuetableFixedColumnOrder({ fields: normalizedFields, mode: computed(() => props.fixedMode || "edges"), warn });
+    const internalColumnOrder = ref<string[] | undefined>(undefined);
+    watch(() => props.columnOrder, order => {
+      if (order !== undefined) internalColumnOrder.value = [...order];
+    }, { immediate: true, deep: true, flush: "sync" });
+    const fixedColumnOrder = useVuetableFixedColumnOrder({
+      fields: normalizedFields,
+      order: computed(() => (props.columnOrder !== undefined ? props.columnOrder : internalColumnOrder.value)?.map(name =>
+        normalizedFields.value.some(field => field.name === name) ? name : normalizeFieldName(name) as string)),
+      mode: computed(() => props.fixedMode || "edges"),
+      warn
+    });
     const tableFields = computed({
       get: () => fixedColumnOrder.orderedFields.value,
       set: (fields: Field[]) => { normalizedFields.value = fields; }
@@ -481,6 +504,17 @@ export default defineComponent({
     const fixedColumns = useVuetableFixedColumns({ fields: tableFields, root: () => app?.proxy?.$el, isFixedHeader, scrollVisible, scrollBarWidth });
     const { getCellProps, getSpanProps, enabled: fixedColumnsEnabled } = fixedColumns;
     const columnGroups = useVuetableColumnGroups({ fields: tableFields, groupBy: () => props.groupBy, isFixedHeader, scrollVisible, scrollBarWidth: fixedColumns.headerGutterWidth, getCellProps, getSpanProps });
+    const bodySpans = useVuetableSpans({
+      rows: tableData,
+      fields: tableFields,
+      callback: () => props.cellSpan,
+      groups: () => columnGroups.scope.value.groups,
+      isBarrier: field => isFieldComponent(field.name),
+      hasDetail: row => useDetailRow.value && isVisibleDetailRow(row[props.trackBy]),
+      warn
+    });
+    const bodySpansActive = bodySpans.active;
+    const bodySpanRevision = computed(() => bodySpans.plan.value ? [bodyRevision.value, bodySpans.plan.value] : bodyRevision.value);
 
     normalizeFields();
     normalizeSortOrder();
@@ -536,7 +570,7 @@ export default defineComponent({
       synchronizeFixedHeader();
     });
 
-    const tableContext = reactive({
+    const tableState = {
       ...toRefs(props),
       vuetable,
       $el: computed(() => app?.proxy?.$el),
@@ -546,6 +580,7 @@ export default defineComponent({
       getCellProps,
       getSpanProps,
       fixedColumnsEnabled,
+      bodySpansActive,
       hasFixedRightColumn: fixedColumns.hasFixedRightColumn,
       headerTableWidth: fixedColumns.headerTableWidth,
       scheduleFixedColumns: fixedColumns.schedule,
@@ -604,7 +639,8 @@ export default defineComponent({
       getDefaultSortParam,
       getObjectValue,
       isSelectedRow
-    });
+    };
+    const tableContext = reactive(tableState as Omit<typeof tableState, "bodySpansActive"> & { readonly bodySpansActive: typeof bodySpansActive });
 
     provide("vuetable", tableContext);
 
@@ -650,8 +686,32 @@ export default defineComponent({
       }
     }
 
-    function bodyClass (base: string, field: Field): string[] {
+    function isBodyCellCovered (rowIndex: number, field: Field) {
+      return bodySpans.getSpan(rowIndex, field) === null;
+    }
+
+    function getBodySpanAttrs (rowIndex: number, field: Field) {
+      return bodySpans.getSpan(rowIndex, field)?.attrs;
+    }
+
+    function getBodyCellStyle (rowIndex: number, field: Field) {
+      const span = bodySpans.getSpan(rowIndex, field);
+      return span ? getSpanProps(span.fields, "body").style : [{ width: field.width || undefined }, getCellProps(field).style];
+    }
+
+    function bodyClass (base: string, field: Field, rowIndex?: number): string[] {
+      const span = rowIndex === undefined ? undefined : bodySpans.getSpan(rowIndex, field);
+      if (span) {
+        const boundaries = [...new Set(span.fields.flatMap(columnGroups.groupClass))];
+        return [base, field.dataClass, ...boundaries, ...getSpanProps(span.fields, "body").class];
+      }
       return [ base, field.dataClass, ...columnGroups.groupClass(field), ...getCellProps(field).class ];
+    }
+
+    function setColumnOrder (next: readonly string[]): boolean {
+      if (props.columnOrder !== undefined) return false;
+      internalColumnOrder.value = [...next];
+      return true;
     }
 
     function normalizeFields () {
@@ -675,6 +735,7 @@ export default defineComponent({
         formatter: null,
         visible: true,
         width: null,
+        headerAttrs: null,
         $_index: index,
       };
 
@@ -687,6 +748,7 @@ export default defineComponent({
       }
 
       const obj = Object.assign({}, defaultField, field) as Field;
+      obj.headerAttrs = field.headerAttrs ?? null;
       obj.name = normalizeFieldName(obj.name);
       if (obj.title === undefined) {
         obj.title = makeTitle(obj.name as string);
@@ -1040,6 +1102,10 @@ export default defineComponent({
       order.value.splice(1); //removes additional columns
 
       if (fieldIsInSortOrderPosition(field, 0)) {
+        if (props.sortReset && order.value[0].direction === "desc") {
+          removeSortColumn(0);
+          return;
+        }
         // change sort direction
         order.value[0].direction = order.value[0].direction === "asc" ? "desc" : "asc";
       } else {
@@ -1416,7 +1482,7 @@ export default defineComponent({
     watch(() => props.tableHeight, (height, previousHeight) => {
       if (height == null || previousHeight != null) checkScrollbarVisibility();
     });
-    watch(() => ({ source: props.fields, fields: props.fields?.map(field => ({ source: field, fixed: typeof field === "object" && field !== null ? field.fixed : undefined, fixedOrder: typeof field === "object" && field !== null ? field.fixedOrder : undefined })) }), (next, previous) => {
+    watch(() => ({ source: props.fields, fields: props.fields?.map(field => ({ source: field, fixed: typeof field === "object" && field !== null ? field.fixed : undefined, fixedOrder: typeof field === "object" && field !== null ? field.fixedOrder : undefined, headerAttrs: typeof field === "object" && field !== null ? field.headerAttrs ?? null : null })) }), (next, previous) => {
       if (!previous || next.source !== previous.source || !next.fields || next.fields.length !== previous.fields?.length || next.fields.some((field, index) => field.source !== previous.fields?.[index].source)) {
         normalizeFields();
         return;
@@ -1424,6 +1490,7 @@ export default defineComponent({
       next.fields.forEach((field, index) => {
         if (field.fixed !== previous.fields?.[index].fixed) normalizedFields.value[index].fixed = field.fixed;
         if (field.fixedOrder !== previous.fields?.[index].fixedOrder) normalizedFields.value[index].fixedOrder = field.fixedOrder;
+        if (field.headerAttrs !== previous.fields?.[index].headerAttrs) normalizedFields.value[index].headerAttrs = field.headerAttrs;
       });
     }, { immediate: true });
     watch(() => props.perPage, reload);
@@ -1440,7 +1507,8 @@ export default defineComponent({
       optionsHttp.value = value;
     }, { immediate: true });
 
-    return { ...(!isVue2 ? { sortOrder: publicSortOrder } : {}), bodyRevision, getSlot, getRootAttrs, tableContext, fireEvent, bodyWrapper, vuetable, tableFields, tableData, rowKeys, tablePagination, currentPage, selectedTo, visibleDetailRows, lastScrollPosition, scrollBarWidth, scrollVisible, order, optionsHttp, instanceFetch, tableCss, dataIsAvailable, useDetailRow, hasRowIdentifier, countVisibleFields, countTableData, displayEmptyDataRow, emptyDataTable, lessThanMinRows, blankRows, isApiMode, isDataMode, isFixedHeader, getScrollBarWidth, handleScroll, warn, bodyClass, normalizeFields, newField, normalizeFieldName, setData, checkIfRowIdentifierExists, makeTitle, getFieldTitle, renderNormalField, isFieldComponent, isFieldSlot, titleCase, camelCase, loadData, fetch, loadSuccess, updateHeader, checkScrollbarVisibility, loadFailed, getAllQueryParams, getSortParam, getDefaultSortParam, getAppendParams, isSortable, currentSortOrderPosition, fieldIsInSortOrderPosition, orderBy, addSortColumn, removeSortColumn, setSortColumnDirection, multiColumnSort, singleColumnSort, clearSortOrder, hasFormatter, callFormatter, getObjectValue, selectId, unselectId, isSelectedRow, clearSelectedValues, gotoPreviousPage, gotoNextPage, gotoPage, isVisibleDetailRow, showDetailRow, hideDetailRow, toggleDetailRow, showField, hideField, toggleField, makePagination, normalizeSortOrder, handleDataMode, callDataManager, isObject, isPromiseObject, onRowClass, onDetailRowClass, onRowClicked, onRowDoubleClicked, onDetailRowClick, onCellClicked, onCellDoubleClicked, onCellRightClicked, onMouseOver, onFieldEvent, onHeaderEvent, onCheckboxToggled, onCheckboxToggledAll, changePage, reload, refresh, resetData, VuetableColGroup };
+    const exposed = { ...(!isVue2 ? { sortOrder: publicSortOrder } : {}), bodyRevision, bodySpanRevision, bodySpansActive, isBodyCellCovered, getBodySpanAttrs, getBodyCellStyle, getSlot, getRootAttrs, tableContext, fireEvent, bodyWrapper, vuetable, tableFields, setColumnOrder, tableData, rowKeys, tablePagination, currentPage, selectedTo, visibleDetailRows, lastScrollPosition, scrollBarWidth, scrollVisible, order, optionsHttp, instanceFetch, tableCss, dataIsAvailable, useDetailRow, hasRowIdentifier, countVisibleFields, countTableData, displayEmptyDataRow, emptyDataTable, lessThanMinRows, blankRows, isApiMode, isDataMode, isFixedHeader, getScrollBarWidth, handleScroll, warn, bodyClass, normalizeFields, newField, normalizeFieldName, setData, checkIfRowIdentifierExists, makeTitle, getFieldTitle, renderNormalField, isFieldComponent, isFieldSlot, titleCase, camelCase, loadData, fetch, loadSuccess, updateHeader, checkScrollbarVisibility, loadFailed, getAllQueryParams, getSortParam, getDefaultSortParam, getAppendParams, isSortable, currentSortOrderPosition, fieldIsInSortOrderPosition, orderBy, addSortColumn, removeSortColumn, setSortColumnDirection, multiColumnSort, singleColumnSort, clearSortOrder, hasFormatter, callFormatter, getObjectValue, selectId, unselectId, isSelectedRow, clearSelectedValues, gotoPreviousPage, gotoNextPage, gotoPage, isVisibleDetailRow, showDetailRow, hideDetailRow, toggleDetailRow, showField, hideField, toggleField, makePagination, normalizeSortOrder, handleDataMode, callDataManager, isObject, isPromiseObject, onRowClass, onDetailRowClass, onRowClicked, onRowDoubleClicked, onDetailRowClick, onCellClicked, onCellDoubleClicked, onCellRightClicked, onMouseOver, onFieldEvent, onHeaderEvent, onCheckboxToggled, onCheckboxToggledAll, changePage, reload, refresh, resetData, VuetableColGroup };
+    return exposed as Omit<typeof exposed, "bodySpansActive"> & { readonly bodySpansActive: typeof bodySpansActive };
   }
 });
 </script>

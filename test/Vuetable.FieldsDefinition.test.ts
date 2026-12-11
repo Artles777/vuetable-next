@@ -33,6 +33,7 @@ describe("Vuetable - Fields Definition", () => {
       formatter: null,
       visible: true,
       width: null,
+      headerAttrs: null,
       $_index: 0
     },
     {
@@ -44,6 +45,7 @@ describe("Vuetable - Fields Definition", () => {
       formatter: null,
       visible: true,
       width: null,
+      headerAttrs: null,
       $_index: 1
     }
   ];

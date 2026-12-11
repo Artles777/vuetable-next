@@ -1,8 +1,12 @@
 import { spawnSync } from "node:child_process";
 import process from "node:process";
-import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+import { compactDeclaration } from "./compact-declarations.mjs";
+import { deduplicateDeclaration } from "./deduplicate-declarations.mjs";
+import { buildSharedPureModules } from "./shared-pure-modules.mjs";
 
 const styles = new Set();
 for (const target of ["vue3", "vue2"]) {
@@ -16,6 +20,18 @@ for (const target of ["vue3", "vue2"]) {
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
+}
+
+await buildSharedPureModules(fileURLToPath(new URL("..", import.meta.url)));
+
+await mkdir(new URL("../dist/private/", import.meta.url), { recursive: true });
+for (const [filename, source] of [
+  ["axios-loader.js", 'export default function loadAxios () { return import("axios").then(module => module.default); }\n'],
+  ["axios-loader.cjs", 'module.exports = function loadAxios () { return Promise.resolve().then(() => require("axios")); };\n'],
+  ["axios-loader.browser.cjs", 'module.exports = function loadAxios () { return import("./axios-bridge.cjs").then(module => { const axios = module.default; return axios.default || axios; }); };\n'],
+  ["axios-bridge.cjs", 'module.exports = require("axios");\n']
+]) {
+  await writeFile(new URL(`../dist/private/${filename}`, import.meta.url), source);
 }
 
 await mkdir(new URL("../dist/themes/", import.meta.url), { recursive: true });
@@ -37,6 +53,14 @@ for (const format of ["esm", "cjs"]) {
 }
 await writeFile(new URL("../dist/style.css", import.meta.url), [...styles].join("\n"));
 await copyFile(new URL("../dist/style.css", import.meta.url), new URL("../style.css", import.meta.url));
+const generatedTypes = fileURLToPath(new URL("../dist/types/", import.meta.url));
+for (const entry of await readdir(generatedTypes, { recursive: true, withFileTypes: true })) {
+  if (!entry.isFile() || !entry.name.endsWith(".d.ts")) continue;
+  const filename = join(entry.parentPath ?? entry.path, entry.name);
+  await writeFile(filename, compactDeclaration(await readFile(filename, "utf8"), filename));
+}
+const vuetableDeclaration = join(generatedTypes, "components/Vuetable.vue.d.ts");
+await writeFile(vuetableDeclaration, deduplicateDeclaration(await readFile(vuetableDeclaration, "utf8"), vuetableDeclaration));
 await copyFile(new URL("../types/public.d.ts", import.meta.url), new URL("../dist/public.d.ts", import.meta.url));
 await copyFile(new URL("../types/table.d.ts", import.meta.url), new URL("../dist/table.d.ts", import.meta.url));
 await mkdir(new URL("../dist/portable/components/", import.meta.url), { recursive: true });
@@ -57,9 +81,8 @@ for (const declaration of [
 }
 await writeFile(new URL("../dist/selector.cjs", import.meta.url),
   'module.exports = Object.assign({}, require("vue-demi").isVue2 ? require("./vue2.cjs") : require("./vue3.cjs"));\n');
-
 const exports = [
-  "Vuetable", "VuetableColumn", "VuetableFieldMixin", "VuetableFieldCheckboxMixin",
+  "Vuetable", "VuetableColumn", "VuetableCheckbox", "VuetableFieldMixin", "VuetableFieldCheckboxMixin",
   "VuetablePaginationInfoMixin", "VuetablePaginationMixin", "VuetableColGutter",
   "VuetableFieldCheckbox", "VuetableFieldHandle", "VuetableFieldSequence",
   "VuetablePagination", "VuetablePaginationDropdown", "VuetablePaginationInfo",

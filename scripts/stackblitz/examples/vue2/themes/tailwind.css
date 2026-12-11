@@ -1,0 +1,22 @@
+.themes-example .relative { position: relative; }
+.themes-example .w-full { width: 100%; }
+.themes-example .border-separate { border-collapse: separate; }
+.themes-example .border-spacing-0 { border-spacing: 0; }
+.themes-example .bg-white { background: #fff; }
+.themes-example .text-left { text-align: left; }
+.themes-example .text-sm { font-size: .875rem; line-height: 1.25rem; }
+.themes-example .text-slate-700 { color: #334155; }
+.themes-example [class~="[&>thead>tr>th]:bg-slate-100"] > thead > tr > th { background: #f1f5f9; }
+.themes-example [class~="[&>thead>tr>th]:px-4"] > thead > tr > th,
+.themes-example [class~="[&>tbody>tr>*]:px-4"] > tbody > tr > * { padding-left: 1rem; padding-right: 1rem; }
+.themes-example [class~="[&>thead>tr>th]:py-3"] > thead > tr > th,
+.themes-example [class~="[&>tbody>tr>*]:py-3"] > tbody > tr > * { padding-top: .75rem; padding-bottom: .75rem; }
+.themes-example [class~="[&>thead>tr>th]:font-semibold"] > thead > tr > th { font-weight: 600; }
+.themes-example [class~="[&>tbody>tr>*]:border-b"] > tbody > tr > * { border-bottom: 1px solid; }
+.themes-example [class~="[&>tbody>tr>*]:border-slate-200"] > tbody > tr > * { border-color: #e2e8f0; }
+.themes-example [class~="[&>tbody>tr:hover>*]:bg-slate-50"] > tbody > tr:hover > * { background: #f8fafc; }
+.themes-example .dark .dark\:bg-slate-900 { background: #0f172a; }
+.themes-example .dark .dark\:text-slate-200 { color: #e2e8f0; }
+.themes-example .dark [class~="dark:[&>thead>tr>th]:bg-slate-800"] > thead > tr > th { background: #1e293b; }
+.themes-example .dark [class~="dark:[&>tbody>tr>*]:border-slate-700"] > tbody > tr > * { border-color: #334155; }
+.themes-example .dark [class~="dark:[&>tbody>tr:hover>*]:bg-slate-800"] > tbody > tr:hover > * { background: #1e293b; }

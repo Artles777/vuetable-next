@@ -16,7 +16,7 @@ push unrelated changes from another task.
 ### Contributors using a fork
 
 1. Fork `Artles777/vuetable-next` on GitHub.
-2. Clone **your fork** as `origin`, and add the canonical repository as `upstream`:
+2. Clone **your fork** as `origin`, and add the original repository as `upstream`:
 
    ```sh
    git clone https://github.com/YOUR_USERNAME/vuetable-next.git
@@ -25,7 +25,7 @@ push unrelated changes from another task.
    git remote -v
    ```
 
-3. With a clean working tree, fetch canonical `main` and create a feature branch:
+3. With a clean working tree, fetch `main` from the original repository and create a feature branch:
 
    ```sh
    git status --short
@@ -39,7 +39,7 @@ remote blindly. Preserve any uncommitted work before switching branches.
 
 ### Collaborators with canonical repository access
 
-For a collaborator checkout, `origin` is the canonical repository:
+For a collaborator checkout, `origin` is the original repository:
 
 ```sh
 git clone https://github.com/Artles777/vuetable-next.git
@@ -54,6 +54,9 @@ An `upstream` remote is not required in this workflow. Work on a separate featur
 branch and open a pull request to `main`, rather than pushing directly to `main`.
 
 ## Set up the development environment
+
+For the separate documentation website, tested live demos and manual Pages
+deployment, follow the [website contribution guide](docs/github-pages.md).
 
 Use **Node.js 22**; the validated local version is **22.19.0** (npm 10.9.3).
 From the repository root:
@@ -75,7 +78,7 @@ Do not add a lockfile or change dependencies as an incidental part of a fix.
 
 ### Run the demos
 
-For the polished three-runtime showcase, using one freshly packed archive:
+To run the showcase on all three Vue versions using one freshly packed archive:
 
 ```sh
 npm run demo
@@ -92,7 +95,7 @@ npm run dev
 ```
 
 Open the local URL printed by Vite. This command selects Vue 3 through `vue-demi`
-and serves the Vue 3 demo. The currently present `npm run dev:2` command is **not a
+and serves the Vue 3 demo. The existing `npm run dev:2` command is **not a
 supported development-demo workflow**. This limitation does not mean that the
 packed Vue 2 runtime is unsupported; use the consumer checks below to verify it.
 
@@ -105,7 +108,7 @@ npx vue-demi-switch 3
 ## Keep changes focused
 
 - Reproduce a bug before fixing it and add or update a focused regression test.
-- Preserve the vuetable-2-compatible table contracts: props, fields, slots,
+- Preserve the vuetable-2-compatible table API: props, fields, slots,
   events, component methods, pagination, detail rows, and legacy mixins. Explain
   any intentional API change rather than silently changing consumers' behavior.
 - Check for an existing component, utility, or test pattern before adding one.
@@ -299,8 +302,8 @@ default, not the webpack output.
 
 Record browser name/version, Vue version, actions, results, and relevant console
 output. Test browser-specific issues in the affected browser when available;
-report unavailable coverage honestly. These are **manual fixtures**, not an
-automated browser test suite or a claimed browser CI gate.
+report any checks you could not run. These are **manual fixtures**, not an
+automated browser test suite or a browser CI check.
 
 Temporary consumers are retained for inspection. Remove only the exact
 directories generated for your run when you no longer need them.
@@ -320,7 +323,7 @@ git push -u origin fix/describe-the-change
 
 For forks, this pushes to **your fork**; open a pull request with base repository
 `Artles777/vuetable-next`, base branch `main`, and your fork's feature branch as
-the head. Collaborators push their own feature branch to canonical `origin` and
+the head. Collaborators push their own feature branch to `origin` and
 open a pull request from that branch to `main`. Do not target the historical
 `next` branch, push directly to `main`, or publish a package as part of submitting
 a contribution.

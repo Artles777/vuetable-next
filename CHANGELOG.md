@@ -3,178 +3,328 @@
 Notable changes to Vuetable Next. Published releases use semantic versions and
 dates in `YYYY-MM-DD` format.
 
-## [1.2.0] - 2026-12-03
+## [1.3.0] - 2026-12-11
 
-### Fixed
-
-- Keep fixed-header column boundaries aligned with body cells, grouped headers
-  and totals, including unstyled tables and internal scrollbar gutters.
-- Keep demo runtime selection separate from feature-demo navigation, and place
-  raw-table and Tailwind dark-mode controls beside the previews they affect.
-- Snapshot request headers before deferred Axios dispatch so reusing and updating
-  a header object cannot alter an already-started request.
+Reorder rows and columns with optional drag-and-drop tools, merge body cells,
+and use Vue components for handle icons. Drag previews now show where content
+will land without moving the table layout before drop.
 
 ### Added
 
-- Opt-in unstyled tables, pagination and extension helpers, with per-instance
-  overrides and application-level defaults; preserve existing styled behavior.
-- Optional Tailwind class presets and separate structural/decorative stylesheets,
-  with three-runtime theme demos and complete configuration examples.
-- Component-only Vue 2 / Vue 3 imports and reproducible bundle-size reports that
-  distinguish initial JavaScript, deferred transport code and total transfer.
+- `VuetableCheckbox` declares a selection column without a `field` prop on Vue
+  2.6, Vue 2.7 and Vue 3. Existing checkbox fields and selection behavior are unchanged.
+
+- Column header slots now receive `rows`, so headings can show counts and
+  totals for the displayed records. Existing slot properties and cell rendering
+  are unchanged.
+- Per-column `headerAttrs` and declarative `header-attrs` set data/ARIA attributes
+  and native header tooltips without replacing the header markup. Supported on
+  Vue 2.6, Vue 2.7 and Vue 3, including fixed headers and built-in field headers.
+
+- Scoped slots `first`, `prev`, `page`, `next` and `last` customize individual
+  pagination buttons, including SVGs and UI-library components. Unspecified
+  slots retain the existing controls; examples cover default and custom buttons
+  in Vue 2.6, Vue 2.7 and Vue 3.
+- Optional `sort-reset` adds an unsorted step after descending order when
+  clicking a column header. The default two-state cycle stays unchanged;
+  separate sorting examples demonstrate both cycles on every supported Vue runtime.
+- The separate `vuetable-dnd` package provides `VuetableDraggable`, `useRowDrag`
+  and `useColumnDrag`. The core npm archive contains no DnD implementation or SortableJS;
+  the optional SortableJS peer loads only for enabled controllers. Portable
+  public drag-and-drop types are also included.
+- Reorder local rows with keyboard-accessible handles and stable record IDs.
+  The application decides whether to accept a move; selection and expanded
+  details stay with their records. Optional dragging of sorted rows proposes
+  the displayed order and cleared sorting in one event; cancelled or rejected
+  gestures change neither.
+- Reorder explicit fields or declarative columns with automatic internal order
+  or optional `columnOrder` bindings. Headers, body cells and footers move
+  together; moves respect contiguous groups and fixed-column boundaries.
+- Merge body cells with `cellSpan`: `rowspan`, `colspan` and rectangular blocks.
+  Covered cells are hidden automatically; field objects, named slots and
+  declarative renderers are supported. Examples cover grouped records, banners
+  and multi-row totals. [Guide](docs/cell-spans.md) · [Example](website/pages/examples/merged-cells.md).
+- Use Vue icon components in `css.handleIcon` and `css.columnDragIcon`, alongside
+  CSS classes and legacy HTML renderers.
+- Optional row, formatter-value and data-payload types improve TypeScript
+  checking. Field and checkbox composables infer row types; portable and
+  Vue-native exports match. Runtime behavior and legacy extension points are
+  unchanged. [Guide](docs/typescript.md).
 
 ### Changed
 
-- Load the default Axios transport when an API request actually uses it; local
-  data and custom transports do not initiate the default adapter load.
-- Reduce published development-only baggage while retaining compatible root
-  imports, installers, supported runtimes and remote-table contracts.
+- Vue 2 and Vue 3 builds share runtime-independent drag-and-drop helpers,
+  reducing duplicate code in automatic DnD imports. Existing imports and setup
+  are unchanged; each runtime keeps its own drag controllers and state.
 
-### Documentation
+- A smaller npm archive keeps all Vue builds and exports: private build files
+  compress more efficiently, and generated TypeScript declarations share repeated
+  structures and omit extra whitespace without changing their types. Application imports and table behavior
+  are unchanged.
 
-- Organize setup, styling, data/HTTP, table capabilities, TypeScript and
-  contributor guides by task; keep release and bug-fix history in this changelog.
-- Explain included TypeScript declarations and public `import type` usage,
-  with checked field, instance, pagination and generic column-scope examples;
-  clarify the remaining permissive legacy extension points.
-
-## [1.1.1] - 2026-12-02
+- Insertion markers show the drag destination while rows, headers and expanded
+  details keep their original layout until drop. Column previews include visible
+  header, data and total cells rather than just a detached header.
+- Drop columns over standard body or footer cells, with a raised preview and
+  visible insertion boundary. Service columns, fixed columns and groups still
+  limit where a column can move. Column widths and grab position determine the
+  preview, so unequal-width neighbours respond before the cursor passes their midpoint.
+- Column handles appear on the left by default; use `css.columnDragPosition`
+  for right-side placement. Service-column controls do not start column drags,
+  and the existing table CSS settings accept application handle icons.
+- The playground separates checkbox selection from opening details and shows
+  how details follow their parent row. Active sorting appears beside Clear
+  sorting; resetting all examples also clears sorting. Column handles are shown
+  alongside sort indicators.
+- The playground presents all three drag-and-drop APIs as in-page examples,
+  with compact controls, usage snippets and expandable diagnostics. Its Total
+  label stays in merged service cells, sums align with their columns, and the
+  fixed header scrolls horizontally with the table.
+- Named drag-controller imports can omit unused table, wrapper and other
+  controller code from bundles. Public imports and setup are unchanged.
+- Code-split browser builds defer the root import's default Axios transport.
+  Imports, configuration and synchronous exports are unchanged; Node CommonJS
+  keeps the same Axios instance and interceptor behavior.
+- The npm archive omits unused internal declarations; checks verify that every
+  public type dependency is included in the packed files.
 
 ### Fixed
 
-- Ignore superseded API responses so rapid filtering cannot restore old rows or
-  pagination after a newer empty result
-  ([upstream vuetable-2 #618](https://github.com/ratiw/vuetable-2/issues/618)). Guard
-  queued completion events, reentrant handlers and unmounting; isolate request
-  options for overlapping GET/POST loads and preserve custom transport callbacks.
-- Prevent Vuetify 2 color utilities from filling the built-in Semantic UI table
-  and sorting/drag icons with solid backgrounds
+- Touch dragging stays with the finger that started it. Keyboard moves are
+  rejected if the rendered row no longer matches the record being moved.
+- Cancelling a gesture during loading or another state change restores source
+  styles, removes gesture listeners and restores the application's `draggable`
+  attributes.
+- Sorted-row dragging stays in sync when only event listeners change. Attaching
+  multiple row controllers no longer adds duplicate drag controls to one table.
+- Accepting a reordered field list keeps each column correctly identified;
+  hidden fixed columns still block moves across their boundaries.
+- Column handles no longer disappear after sorting redraws headers, and their
+  restoration no longer changes automatically calculated column widths.
+- Playground sorting now sorts local rows, not just the indicators; clearing
+  sorting restores manual order. With no external sort binding,
+  `VuetableDraggable` keeps sorting local: cleared sorting survives data updates
+  and subsequent row drags remain available.
+- Column drags cancel if the source width changes. Row insertion uses moved row
+  edges and the grab offset, like column dragging with unequal sizes; drops
+  cancel if row or detail-row dimensions have become outdated.
+
+### Docs
+
+- Added an English/Russian documentation site prepared for GitHub Pages, with
+  embedded examples for Vue 2.6, Vue 2.7 and Vue 3, search, theme switching and
+  isolated StackBlitz examples with editable Vue components. The website and its
+  screenshots are excluded from the installed npm package.
+- Updated the README banner and screenshots to match the documentation site.
+  The header, browser tab and standalone examples use the same Vuetable logo.
+- Documented installation of the separate `vuetable-dnd` package and SortableJS;
+  existing table imports remain unchanged and DnD is opt-in.
+- Added integration and order-persistence guidance and playgrounds for Vue 2.6,
+  Vue 2.7 and Vue 3.
+  [Guide](docs/drag-and-drop.md) · [Example](website/pages/examples/drag-and-drop.md).
+
+## [1.2.0] - 2026-12-03
+
+Style tables with your own classes or optional Tailwind presets, and import
+components without the full installer. Local tables and custom transports avoid
+loading the default Axios adapter.
+
+### Added
+
+- Opt-in unstyled tables, pagination and extension helpers support per-instance
+  overrides and application defaults. Existing styled behavior remains the default.
+- Optional Tailwind class presets and separate structural and decorative
+  stylesheets include full configuration examples and demos for all three Vue
+  runtimes. [Guide](docs/theming.md) · [Example](website/pages/examples/themes.md).
+- Component-only Vue 2 / Vue 3 imports and reproducible bundle-size reports
+  distinguish initial JavaScript, deferred transport code and total transfer.
+  [Guide](docs/bundle-size.md).
+
+### Changed
+
+- The default Axios transport loads when an API request actually uses it;
+  local data and custom transports do not start that adapter load.
+- Published files contain less development-only material. Root imports,
+  installers, supported runtimes and remote-table contracts are retained.
+
+### Fixed
+
+- Fixed-header column edges align with body cells, grouped headers and totals,
+  including unstyled tables and internal scrollbar gutters.
+- Demo runtime selection no longer doubles as feature navigation; raw-table and
+  Tailwind dark-mode controls sit beside the previews they affect.
+- Updating a reused headers object no longer changes an already-started request:
+  headers are copied before deferred Axios dispatch.
+
+### Docs
+
+- Setup, styling, data/HTTP, table capabilities, TypeScript and contributor guides
+  are organized by task; release and bug-fix history stays in this changelog.
+  [Guides](docs/README.md).
+- Explained included declarations and public `import type` usage with checked
+  field, instance, pagination and generic column-scope examples. Legacy extension
+  points that still allow loose types are called out. [Guide](docs/typescript.md).
+
+## [1.1.1] - 2026-12-02
+
+Fast filtering no longer brings back outdated API results, and custom fields keep
+the correct record's state when pages or row order change. Checkbox events now
+include the affected row. Other reported scenarios were checked without needing fixes.
+
+### Fixed
+
+- Older API responses cannot replace newer rows or pagination, including a newer
+  empty result ([upstream vuetable-2 #618](https://github.com/ratiw/vuetable-2/issues/618)).
+  This also guards queued completion events, handlers that start another load
+  and unmounting. Overlapping GET/POST loads use separate request options;
+  custom transport callbacks are preserved.
+- Vuetify 2 color utilities no longer fill the built-in Semantic UI table or its
+  sort/drag icons with solid backgrounds
   ([upstream vuetable-2 #691](https://github.com/ratiw/vuetable-2/issues/691)).
-  Preserve existing default classes, fixed-header styling and explicit custom
-  theme overrides; the correction is scoped to Vuetify application containers.
-- Keep custom-field component state attached to record identity during pagination
-  and row reordering, rather than reusing the previous row position's state
-  ([upstream vuetable-2 #737](https://github.com/ratiw/vuetable-2/issues/737)). Custom
-  fields loading data in `mounted` no longer show the previous page's result for
-  new record IDs. Refreshing the same record preserves its instance.
-- Include the complete row as the third `checkbox-toggled` event argument on
-  selection and deselection
-  ([upstream vuetable-2 #716](https://github.com/ratiw/vuetable-2/issues/716)). Keep
-  the existing checked/field-name arguments and the select-all event unchanged.
+  The fix applies only inside Vuetify application containers; default classes,
+  fixed-header styling and explicit custom-theme overrides are preserved.
+- Custom-field state follows record IDs across pagination and row reordering
+  ([upstream vuetable-2 #737](https://github.com/ratiw/vuetable-2/issues/737)).
+  Fields that load data in `mounted` no longer show the previous page's result
+  for a new ID; refreshing the same record keeps its component instance.
+- `checkbox-toggled` includes the full row as its third argument on selection
+  and deselection ([upstream vuetable-2 #716](https://github.com/ratiw/vuetable-2/issues/716)).
+  The checked and field-name arguments and the select-all event are unchanged.
 
-### Documentation
+### Docs
 
-- Clarify supported programmatic row ordering and the icon-only `__handle` field
-  from [upstream #612](https://github.com/ratiw/vuetable-2/issues/612); include a
-  local-data example and distinguish future drag-and-drop from current behavior.
-- Explain overlapping requests, latest-load ownership, loading events and the
-  boundaries of response suppression versus transport cancellation.
-- Explain `track-by` defaults, internal row keys, missing-ID limitations and when
-  custom-field loaders need watchers, with examples for all supported Vue versions.
-- Clarify numeric `initial-page`, deferred loading, `reload()` versus `refresh()`
-  and query-parameter overrides.
-- Document checkbox event argument order and how to receive the selected row.
+- Explained programmatic local row ordering and the icon-only `__handle` field
+  ([upstream #612](https://github.com/ratiw/vuetable-2/issues/612)). The example
+  distinguishes that release's supported ordering from future drag-and-drop.
+  [Guide](docs/data-and-requests.md) · [Example](website/pages/examples/basic.md).
+- Explained overlapping requests, why only the latest load updates the table,
+  loading events and the difference between ignoring a response and cancelling
+  its transport. [Guide](docs/data-and-requests.md).
+- Documented `track-by` defaults, internal row keys, missing-ID limitations and
+  when custom-field loaders need watchers, with examples for all supported Vue
+  versions. [Guide](docs/table-basics.md).
+- Clarified numeric `initial-page`, deferred loading, `reload()` versus `refresh()`
+  and query-parameter overrides. [Guide](docs/data-and-requests.md).
+- Documented checkbox event argument order and how to receive the selected row.
+  [Guide](docs/table-basics.md) · [Example](website/pages/examples/selection.md).
 
 ### Tests
 
-- Verify zero-based API requests, page controls, navigation boundaries and
-  reset behavior from [upstream #627](https://github.com/ratiw/vuetable-2/issues/627),
-  with documentation distinguishing table `initial-page` / `first-page` and
-  paginator `first-page`. No runtime correction was needed for this scenario.
-- Cover deletion of the final local record from
-  [upstream #631](https://github.com/ratiw/vuetable-2/issues/631): array mutation,
-  replacement, data-manager refresh, empty state and adding records again. The
-  reported stale-row behavior did not reproduce; no runtime change was needed.
-- Verify literal filter values, including `%`, and configurable repeated query
-  keys from [upstream #646](https://github.com/ratiw/vuetable-2/issues/646) and
-  [#650](https://github.com/ratiw/vuetable-2/issues/650). No runtime correction
-  was needed for parameter transport; server-side matching remains API-owned.
-- Protect the already-working API `initial-page` behavior described in
-  [upstream vuetable-2 #727](https://github.com/ratiw/vuetable-2/issues/727): verify
+- Verified zero-based API requests, page controls, navigation boundaries and
+  reset behavior ([upstream #627](https://github.com/ratiw/vuetable-2/issues/627)).
+  Documentation distinguishes table `initial-page` / `first-page` from paginator
+  `first-page`. No runtime fix was needed. [Guide](docs/data-and-requests.md) · [Example](website/pages/examples/pagination.md).
+- Checked deleting the last local record by array mutation, replacement or
+  data-manager refresh, then showing the empty state and adding records again
+  ([upstream #631](https://github.com/ratiw/vuetable-2/issues/631)). The reported
+  stale row did not reproduce; no runtime change was needed.
+- Verified literal filters, including `%`, and configurable repeated query keys
+  ([upstream #646](https://github.com/ratiw/vuetable-2/issues/646),
+  [#650](https://github.com/ratiw/vuetable-2/issues/650)). Parameter transport
+  needed no runtime fix; server-side matching remains the API's responsibility.
+- Protected the already-working API `initial-page` behavior
+  ([upstream vuetable-2 #727](https://github.com/ratiw/vuetable-2/issues/727)):
   GET/POST, custom query parameters and deferred loading on Vue 2.6, Vue 2.7 and
   Vue 3. No runtime fix was needed for the reported scenario.
 
 ## [1.1.0] - 2026-12-02
 
+Pin columns to either side, declare columns with templates, and add grouped
+headers or extra header/footer rows. Fixed-header scrolling and stateful column
+content also stay aligned as the table changes.
+
 ### Added
 
-- Opt-in left/right fixed columns with measured offsets, custom-row helpers and
-  visual group fragments; includes a three-runtime scrolling playground.
-- Move fixed columns to their respective edge by default, with optional
-  per-side `fixedOrder` ranks and activation-order defaults; use
-  `fixedMode: "in-place"` to preserve source order without disabling pinning.
-- Optional `VuetableColumn` declarations with scoped cell/header templates,
-  alongside the existing field-object API.
-- Extra header/subheader and footer rows through additive scoped slots.
-- Opt-in grouped column headers with automatic visible-column spans.
-- Group boundary classes for CSS separators that follow hiding and reordering.
-- Public layout/group types, usage guides and a three-runtime interactive demo.
+- Opt-in left/right fixed columns use measured offsets, support custom-row
+  helpers and show split groups visually. By default, pinned columns move to
+  their edge in activation order; optional per-side `fixedOrder` ranks set their
+  order. Use `fixedMode: "in-place"` to pin without changing source order.
+  [Guide](docs/fixed-columns.md) · [Example](website/pages/examples/fixed-columns.md).
+- Optional `VuetableColumn` declarations offer scoped cell/header templates
+  alongside field objects. [Guide](docs/declarative-columns.md) · [Example](website/pages/examples/columns.md).
+- Add extra header/subheader and footer rows through additive scoped slots.
+- Optional grouped headers calculate spans from visible columns. Group boundary
+  classes let CSS separators follow column hiding and reordering.
+  [Guide](docs/table-layout.md) · [Example](website/pages/examples/groups.md).
+- Public layout/group types, usage guides and an interactive scrolling/layout
+  demo cover all three supported Vue runtimes.
 
 ### Fixed
 
-- Preserve the legacy live `sortOrder` ref and parent-update synchronization.
-- Render nullable event prefixes without crashing Vue 3.
-- Include previously orphaned event/render regressions in the packed matrix.
-- Keep fixed-header column layout and horizontal scrolling aligned after toggling.
-- Refresh fixed-header scrollbar gutters when rows are replaced, added or removed.
-- Keep the right scrollbar gutter opaque and stationary when fixed columns scroll.
-- Preserve source-index column visibility controls when fixed columns change order.
-- Preserve mutable field arrays on ordinary tables and stateful cell identities
-  when fixed columns are reordered with `reverse()` or `sort()`.
-- Avoid repeating unchanged declarative-column diagnostics on every render.
-- Retain stateful column headers when declarations are added or reordered.
-- Show active toggle states in the interactive demo; column visibility controls
-  are active when their columns are visible.
+- The legacy live `sortOrder` ref and updates from the parent stay synchronized.
+- Nullable event prefixes no longer crash Vue 3.
+- Fixed headers keep column widths and horizontal scrolling aligned after
+  toggling. Scrollbar gutters refresh when rows are replaced, added or removed;
+  the right gutter stays opaque and stationary when fixed columns scroll.
+- Column visibility controls still refer to the original field positions after
+  pinning changes column order. Ordinary tables keep mutable field arrays;
+  stateful cells survive fixed-column reordering with `reverse()` or `sort()`.
+- Unchanged declarative-column diagnostics no longer repeat on every render;
+  stateful headers survive adding or reordering declarations.
+- Demo toggles show their active state; column visibility controls are active
+  when the corresponding column is visible.
+
+### Docs
+
+- Organized the README with an anchored contents list and task-oriented guides.
+- Explained both column APIs, mixin/composable equivalents, grouped slots,
+  separators and fixed-column ordering, with interactive examples for Vue 2.6,
+  Vue 2.7 and Vue 3. [Guide](docs/mixins-and-composables.md).
 
 ### Tests
 
-- Cover declarative columns, dynamic groups, slot precedence and fixed headers.
-- Exercise grouped-layout demo controls in packed Vue 2.6, Vue 2.7 and Vue 3 apps.
-
-### Documentation
-
-- Organize the README with an anchored contents list and task-oriented guides.
-- Document both column APIs, mixin/composable equivalents, grouped slots,
-  separators, fixed-column ordering and interactive examples for all three runtimes.
+- Added previously omitted event/render regressions to the packed test matrix.
+- Covered declarative columns, dynamic groups, slot precedence and fixed headers;
+  exercised grouped-layout demo controls in packed Vue 2.6, Vue 2.7 and Vue 3 apps.
 
 ## [1.0.12] - 2026-11-30
 
+Vue 3 apps can opt into a factory with fixed event names. Sorting, pagination and
+custom events are corrected, and unrelated parent updates avoid rebuilding rows.
+
 ### Added
 
-- Optional `createVuetable()` for Vue 3 fixed event contracts, with an interactive
-  demo and a short migration guide.
+- Optional `createVuetable()` provides fixed Vue 3 event contracts, with an
+  interactive demo and short migration guide.
+  [Guide](docs/migration.md) · [Example](website/pages/examples/factory.md).
 
 ### Fixed
 
-- Restore synchronous sorting updates and preserve mutable sort-array identity.
-- Keep readonly and frozen sort orders isolated from table mutations.
-- Leave the parent's sort array unchanged when clearing the table's sorting.
-- Refresh sort indicators correctly on Vue 2.6, Vue 2.7 and Vue 3.
-- Respect explicit page size and page number in pagination metadata.
-- Restore custom event prefixes and prevent table-event listeners leaking to DOM.
-- Avoid unnecessary Vue 2 row renders on unrelated parent updates.
-- Avoid rebuilding unchanged Vue 3 rows when only inline event handlers change,
-  including with the standard component; no factory migration is required.
-- Remove the new requirement for `Object.entries` and `Object.fromEntries`.
+- Sorting updates synchronously and keeps mutable sort-array identity. Readonly
+  and frozen sort orders are not mutated; clearing sorting leaves the parent's
+  sort array unchanged. Sort indicators refresh on Vue 2.6, Vue 2.7 and Vue 3.
+  [Example](website/pages/examples/sorting.md).
+- Pagination metadata respects explicit page size and page number.
+- Custom event prefixes work again, and table-event listeners no longer leak
+  onto DOM elements.
+- Unrelated parent updates avoid unnecessary Vue 2 row renders. Vue 3 rows are
+  not rebuilt when only inline event handlers change, including with the standard
+  component; migrating to the factory is not required.
+- Removed the newly introduced requirement for `Object.entries` and `Object.fromEntries`.
 
 ### Tests
 
-- Expand regression coverage for sorting, pagination, events and rendering.
-- Verify packed consumers on Vue 2.6.14, Vue 2.7.16 and Vue 3.5.46.
+- Expanded regression coverage for sorting, pagination, events and rendering.
+- Verified packed apps on Vue 2.6.14, Vue 2.7.16 and Vue 3.5.46.
 
 ## [1.0.11] - 2026-11-27
+
+One npm package selects the Vue 2 or Vue 3 build automatically. Composables join
+the existing mixins, with demos and TypeScript examples for getting started.
 
 ### Added
 
 - Automatic Vue 2 / Vue 3 build selection from one npm package.
 - Public field and pagination composables alongside existing mixins.
-- Three-runtime demos, TypeScript examples and contributor documentation.
+  [Guide](docs/mixins-and-composables.md).
+- Demos for all three Vue runtimes, TypeScript examples and contributor guidance.
+  [Guide](docs/getting-started.md) · [Example](website/pages/examples/basic.md).
 
 ### Fixed
 
-- Compatibility of custom fields, detail rows and checkbox selection across
-  Vue 2.6, Vue 2.7 and Vue 3.
-- Package entry points and public declarations for supported Vue versions.
+- Corrected custom fields, detail rows and checkbox selection across Vue 2.6,
+  Vue 2.7 and Vue 3.
+- Corrected package entry points and public declarations for supported Vue versions.
 
 [1.1.0]: https://www.npmjs.com/package/vuetable-next/v/1.1.0
 [1.0.12]: https://github.com/Artles777/vuetable-next/compare/1.0.11...1.0.12

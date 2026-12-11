@@ -1,8 +1,10 @@
 import { defineComponent } from "vue-demi";
-import type { DefineComponent } from "vue-demi";
+import type { DefineComponent, PropType } from "vue-demi";
 import type { VuetableFixedSide } from "./useVuetableFixedColumns";
+import type { VuetableHeaderAttrs } from "./VuetablePublicTypes";
 
 export interface VuetableColumnProps {
+  headerAttrs?: VuetableHeaderAttrs | null;
   fixed?: VuetableFixedSide;
   fixedOrder?: number;
   field: string;
@@ -17,7 +19,10 @@ export interface VuetableColumnProps {
   class?: string | string[] | Record<string, boolean>;
 }
 
+export type VuetableCheckboxProps = Omit<VuetableColumnProps, "field" | "sortable" | "sortField">;
+
 export interface VuetableColumnDefinition {
+  headerAttrs?: VuetableHeaderAttrs | null;
   fixed?: VuetableFixedSide;
   fixedOrder?: number;
   name: string | object;
@@ -36,28 +41,44 @@ export interface VuetableColumnCellScope<Row = Record<string, any>> {
   column: VuetableColumnDefinition;
 }
 
-export interface VuetableColumnHeaderScope {
+export interface VuetableColumnHeaderScope<Row = Record<string, any>> {
   column: VuetableColumnDefinition;
   index: number;
+  readonly rows: readonly Row[];
 }
 
-const VuetableColumn = Object.assign(defineComponent({
-  name: "VuetableColumn",
+const markerProps = {
+  label: String,
+  width: String,
+  fixed: { type: String, validator: (value: string) => value === "left" || value === "right" },
+  fixedOrder: Number,
+  visible: { type: Boolean, default: true },
+  headerClass: String,
+  headerAttrs: { type: Object as PropType<VuetableHeaderAttrs | null>, default: null },
+  cellClass: String,
+  group: { type: [String, Number], default: null }
+};
+
+const markerOptions = {
   inheritAttrs: false,
-  props: {
-    field: { type: String, required: true },
-    label: String,
-    sortable: Boolean,
-    sortField: String,
-    width: String,
-    fixed: { type: String, validator: (value: string) => value === "left" || value === "right" },
-    fixedOrder: Number,
-    visible: { type: Boolean, default: true },
-    headerClass: String,
-    cellClass: String,
-    group: { type: [String, Number], default: null }
-  },
   render: () => null
+};
+
+const VuetableColumn = Object.assign(defineComponent({
+  ...markerOptions,
+  name: "VuetableColumn",
+  props: {
+    ...markerProps,
+    field: { type: String, required: true },
+    sortable: Boolean,
+    sortField: String
+  }
 }), { __vuetableColumn: true }) as unknown as DefineComponent<VuetableColumnProps>;
+
+export const VuetableCheckbox = Object.assign(defineComponent({
+  ...markerOptions,
+  name: "VuetableCheckbox",
+  props: markerProps
+}), { __vuetableColumn: true, __vuetableColumnField: "__checkbox" }) as unknown as DefineComponent<VuetableCheckboxProps>;
 
 export default VuetableColumn;

@@ -384,7 +384,7 @@ export default {
 </script>
 ```
 
-Supply an endpoint matching the [API response contract](data-and-requests.md#get-post-and-response-shape).
+Supply an endpoint matching the [API response format](data-and-requests.md#get-post-and-response-shape).
 The controls use `current_page` and `last_page`; the summary uses `from`, `to`
 and `total`. Call `resetData()` when the parent resets the displayed data.
 
@@ -400,7 +400,7 @@ and `total`. Call `resetData()` when the parent resets the displayed data.
   after changing CSS. This matches the legacy mixin's manual refresh semantics.
 - Pagination mixins and options-object composable calls accept `unstyled`.
   Resolve the mode explicitly outside a component
-  context; after changing CSS/mode options, use the same `mergeCss()` contract.
+  context; after changing CSS or mode options, call `mergeCss()` as usual.
   See [unstyled, application defaults and Tailwind](theming.md).
 - Preserve each returned ref when renaming state: `const { paginationInfo: summary } =
   useVuetablePaginationInfo()` keeps `summary` reactive. Do not copy `.value` into

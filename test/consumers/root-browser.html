@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Root import optimization QA</title></head>
+<body>
+  <h1>Root import: local rendering vs default Axios API</h1>
+  <p>The ordinary root import mounts synchronously. The API button uses a consumer-owned Axios interceptor and mock adapter, without network payloads or credentials.</p>
+  <button id="root-local">Render local data</button>
+  <button id="root-api">Load default Axios API</button>
+  <p id="root-status" role="status">Loading root module…</p>
+  <div id="root-table"></div>
+  <pre id="root-result"></pre>
+  <script type="module" src="./root-browser.js"></script>
+</body>
+</html>

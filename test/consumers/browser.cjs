@@ -1,4 +1,6 @@
 const Vue = require("vue");
+require("./docs-browser.cjs");
+require("./spans-browser.cjs");
 const library = require("vuetable-next");
 require("vuetable-next/style.css");
 const legacy = Vue.version.startsWith("2.");
@@ -39,12 +41,30 @@ const detailComponent = {
     return (legacy ? createElement : Vue.h)("span", `Detail ${this.rowData.code}`);
   }
 };
+const heroPreview = new URLSearchParams(window.location.search).get("embed") === "hero";
+const heroScenario = Vue.version.startsWith("2.6.")
+  ? { titles: ["Order", "Amount"], rows: [{ id: 1, code: "Order #1042", amount: 240 }, { id: 2, code: "Order #1043", amount: 180 }] }
+  : Vue.version.startsWith("2.7.")
+    ? { titles: ["Team", "Members"], rows: [{ id: 1, code: "Design", amount: 8 }, { id: 2, code: "Engineering", amount: 16 }] }
+    : { titles: ["Campaign", "Leads"], rows: [{ id: 1, code: "Search ads", amount: 128 }, { id: 2, code: "Social ads", amount: 96 }] };
+let overviewRows = heroPreview ? heroScenario.rows : [{ id: 1, code: "First row", amount: 100 }, { id: 2, code: "Second row", amount: 200 }];
 const tableProps = {
-  fields: [{ name: checkboxField }, { name: "code", title: "Code", sortField: "code" }, { name: "amount", title: "Amount" }],
+  fields: [{ name: checkboxField }, { name: "code", title: heroPreview ? heroScenario.titles[0] : "Code", sortField: "code" }, { name: "amount", title: heroPreview ? heroScenario.titles[1] : "Amount", sortField: "amount" }],
   detailRowComponent: detailComponent,
   detailRowTransition: "detail",
   apiMode: false,
-  data: [{ id: 1, code: "First row", amount: 100 }, { id: 2, code: "Second row", amount: 200 }],
+  dataManager: sortOrder => overviewRows.slice().sort((left, right) => {
+    for (const sort of sortOrder) {
+      const field = sort.sortField || sort.field;
+      const leftValue = left[field];
+      const rightValue = right[field];
+      const comparison = typeof leftValue === "number" && typeof rightValue === "number"
+        ? leftValue - rightValue
+        : String(leftValue).localeCompare(String(rightValue));
+      if (comparison) return sort.direction === "desc" ? -comparison : comparison;
+    }
+    return 0;
+  }),
   sortOrder: []
 };
 const statusElement = document.getElementById("status");
@@ -75,6 +95,7 @@ if (legacy) {
         ref: "table",
         props: tableProps,
         on: {
+          "vuetable:loaded": reportSelection,
           "vuetable:checkbox-toggled": reportSelection,
           "vuetable:checkbox-toggled-all": reportSelection,
           "vuetable:checkbox-toggled-custom": () => { events += 1; }
@@ -88,6 +109,7 @@ if (legacy) {
     render: () => Vue.h(library.default, {
       ...tableProps,
       ref: value => { instance = value; },
+      "onVuetable:loaded": reportSelection,
       "onVuetable:checkbox-toggled": reportSelection,
       "onVuetable:checkbox-toggled-all": reportSelection,
       "onVuetable:checkbox-toggled-custom": () => { events += 1; }
@@ -97,7 +119,8 @@ if (legacy) {
   app.mount("#table");
 }
 document.getElementById("replace").onclick = async () => {
-  instance.setData([{ id: 3, code: "Replacement row", amount: 300 }]);
+  overviewRows = [{ id: 3, code: "Replacement row", amount: 300 }];
+  instance.reload();
   await Vue.nextTick();
   report();
 };
@@ -128,6 +151,7 @@ Vue.nextTick(() => {
 const columnsState = (legacy ? Vue.observable : Vue.reactive)({
   reversed: false,
   amountVisible: true,
+  headerAttrsEnabled: true,
   revision: 0,
   rows: [{ id: 1, name: "Alex Morgan", amount: 125 }, { id: 2, name: "Sam Rivera", amount: 240 }]
 });
@@ -141,6 +165,7 @@ function columnsReport () {
     order: columnsInstance ? columnsInstance.tableFields.map(column => column.name) : [],
     sortOrder: columnsInstance ? columnsInstance.order : [],
     amountVisible: columnsState.amountVisible,
+    headerAttrsEnabled: columnsState.headerAttrsEnabled,
     caption: columnsState.revision ? `Customer · revision ${columnsState.revision}` : "Customer",
     rows: columnsInstance ? columnsInstance.tableData : [],
     errors: failures
@@ -160,10 +185,16 @@ function columnsRender (createElement) {
   ];
   if (columnsState.reversed) definitions.reverse();
   const declarations = definitions.map(definition => {
+    const headerAttrs = columnsState.headerAttrsEnabled ? {
+      "data-testid": `${definition.field}-header`,
+      title: definition.field === "name" ? `${definition.label}: customer name` : `${definition.label}: order total in USD`,
+      "aria-label": definition.label,
+      scope: "col"
+    } : null;
     const slots = {
-      header: ({ column, index }) => element("span", legacy
-        ? { attrs: { id: `columns-header-${definition.field}` } }
-        : { id: `columns-header-${definition.field}` }, `${index + 1}. ${column.title}`),
+      header: ({ column, index, rows }) => element("span", legacy
+        ? { attrs: { id: `columns-header-${definition.field}`, "data-header-row-count": rows.length } }
+        : { id: `columns-header-${definition.field}`, "data-header-row-count": rows.length }, `${index + 1}. ${column.title} (${rows.length})`),
       default: ({ row, index, column }) => element("strong", legacy
         ? { attrs: { id: `columns-cell-${definition.field}-${row.id}`, "data-column": column.name } }
         : { id: `columns-cell-${definition.field}-${row.id}`, "data-column": column.name },
@@ -172,13 +203,14 @@ function columnsRender (createElement) {
     return legacy
       ? element(library.VuetableColumn, {
         key: definition.field,
-        props: { ...definition, headerClass: "columns-heading", cellClass: "columns-value" },
+        props: { ...definition, headerAttrs, headerClass: "columns-heading", cellClass: "columns-value" },
         class: "columns-column",
         scopedSlots: slots
       })
       : element(library.VuetableColumn, {
         ...definition,
         key: definition.field,
+        headerAttrs,
         headerClass: "columns-heading",
         cellClass: "columns-value",
         class: "columns-column"
@@ -221,11 +253,15 @@ if (library.VuetableColumn) {
   });
   document.getElementById("columns-update").onclick = columnsUpdate(() => {
     columnsState.revision += 1;
-    columnsState.rows = columnsState.rows.map(row => ({
+    columnsState.rows = columnsState.rows.slice(0, 1).map(row => ({
       ...row,
       name: row.id === 1 ? `Alex Morgan · update ${columnsState.revision}` : row.name,
       amount: row.amount + 10
     }));
+  });
+  document.getElementById("columns-header-attrs").onclick = columnsUpdate(() => {
+    columnsState.headerAttrsEnabled = !columnsState.headerAttrsEnabled;
+    document.getElementById("columns-header-attrs").setAttribute("aria-pressed", String(columnsState.headerAttrsEnabled));
   });
   document.getElementById("columns-table").addEventListener("click", async () => {
     await Vue.nextTick();

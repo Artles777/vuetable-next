@@ -33,6 +33,7 @@ function identityOf (field: VuetableFixedField, index: number) {
 
 export function useVuetableFixedColumnOrder<Field extends VuetableFixedField> (options: {
   fields: { value: Field[] };
+  order?: { value: string[] | undefined };
   mode: { value: "edges" | "in-place" };
   warn: (message: string) => void;
 }) {
@@ -81,7 +82,17 @@ export function useVuetableFixedColumnOrder<Field extends VuetableFixedField> (o
   });
 
   const orderedFields = computed(() => {
-    if (options.mode.value === "in-place" || !options.fields.value.some(field => fixedSide(field))) return options.fields.value;
+    let candidates = options.fields.value;
+    const order = options.order?.value;
+    if (order !== undefined) {
+      const ranks = new Map<string, number>();
+      for (const name of order) {
+        if (!ranks.has(name)) ranks.set(name, ranks.size);
+      }
+      const rankOf = (field: Field) => typeof field.name === "string" ? ranks.get(field.name) ?? ranks.size : ranks.size;
+      candidates = [...candidates].sort((first, second) => rankOf(first) - rankOf(second));
+    }
+    if (options.mode.value === "in-place" || !candidates.some(field => fixedSide(field))) return candidates;
     const left: Field[] = [];
     const normal: Field[] = [];
     const right: Field[] = [];
@@ -97,7 +108,7 @@ export function useVuetableFixedColumnOrder<Field extends VuetableFixedField> (o
       const ordered = entries.sort((first, second) => first.order! - second.order! || first.sequence - second.sequence).map(entry => entry.field);
       return side === "right" ? ordered.reverse() : ordered;
     };
-    for (const field of options.fields.value) {
+    for (const field of candidates) {
       const side = fixedSide(field);
       if (side === "left") left.push(field);
       else if (side === "right") right.push(field);
@@ -200,8 +211,15 @@ export function useVuetableFixedColumns<Field extends VuetableFixedField> (optio
     let nextRenderedGutter: number | undefined;
     let nextHeaderTableWidth: string | undefined;
     if (options.isFixedHeader.value) {
-      const cells = bodyTable?.tBodies[0]?.rows[0]?.cells;
-      if (cells?.length === visibleFields.value.length && Array.from(cells).every(cell => cell.colSpan === 1 && !cell.classList.contains("vuetable-empty-result"))) {
+      let cells: HTMLCollectionOf<HTMLTableCellElement> | undefined;
+      for (const row of bodyTable?.tBodies[0]?.rows || []) {
+        if (row.hasAttribute("item-index") && row.cells.length === visibleFields.value.length &&
+          Array.from(row.cells).every(cell => cell.colSpan === 1 && !cell.classList.contains("vuetable-empty-result"))) {
+          cells = row.cells;
+          break;
+        }
+      }
+      if (cells) {
         visibleFields.value.forEach((field, index) => {
           const cell = cells[index];
           const width = cell.getBoundingClientRect().width;
@@ -238,7 +256,7 @@ export function useVuetableFixedColumns<Field extends VuetableFixedField> (optio
       const key = String(fieldIndices.value.get(field));
       const leaf = `[data-vuetable-column="${key}"]`;
       const selectors = [
-        `:scope > .vuetable-body-wrapper > table.vuetable > tbody > tr > ${leaf}`,
+        `:scope > .vuetable-body-wrapper > table.vuetable > tbody > tr > ${leaf}:not([colspan])`,
         `:scope > .vuetable-head-wrapper > table.vuetable > thead > tr > ${leaf}, :scope > .vuetable-body-wrapper > table.vuetable > thead > tr > ${leaf}`
       ];
       for (const selector of selectors) {

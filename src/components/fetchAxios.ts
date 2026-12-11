@@ -1,4 +1,5 @@
 import type { AxiosResponse, AxiosStatic } from "axios";
+import loadAxios from "./axiosLoader";
 
 let axiosPromise: Promise<AxiosStatic> | undefined;
 
@@ -32,7 +33,7 @@ export async function fetchAxios (apiUrl: string, httpOptions: Record<string, un
   const requestMethod = method;
   const url = apiUrl;
   if (!axiosPromise) {
-    axiosPromise = import("axios").then(module => module.default).catch(error => {
+    axiosPromise = loadAxios().catch(error => {
       axiosPromise = undefined;
       throw error;
     });

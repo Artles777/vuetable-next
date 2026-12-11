@@ -2,10 +2,10 @@
 
 [Package overview](../README.md) · [Changelog](../CHANGELOG.md) · [Contributing](../CONTRIBUTING.md)
 
-This is the documentation home, hosted directly in this GitHub repository.
-There is no separate documentation website. Each guide is a Markdown document
-with an anchored contents list and links back here; GitHub renders the examples
-and navigation without a documentation build.
+These guides are maintained in the GitHub repository. The
+[GitHub Pages website build](github-pages.md) uses these same Markdown guides,
+with search, grouped navigation and live demos. GitHub links remain usable
+before the website's first deployment; Pages availability is verified separately.
 
 **New application:** [installation and first table](getting-started.md) →
 [table basics](table-basics.md) → [styling](theming.md) →
@@ -40,8 +40,8 @@ availability and change history are recorded in the changelog.
 | Replace Vuetable-2 without rewriting existing tables | [Migration](migration.md) |
 | Choose automatic or explicit framework imports | [Selective imports](bundle-size.md#choose-an-entry) |
 
-Existing field-object tables, default styles and public table concepts remain
-the compatibility baseline. Additional APIs are opt-in, not migration steps.
+Existing field-object tables, default styles and public table APIs remain
+supported. Additional APIs are optional, not required migration steps.
 Moving the application itself to Vue 3 can still require Vue-specific changes
 in custom components; see the migration guide for these boundaries.
 
@@ -74,21 +74,26 @@ For startup versus total download costs and bundler limitations, read
 | Define columns and custom cells together in templates | [Declarative columns](declarative-columns.md) |
 | Combine field objects with template declarations | [Precedence rules](declarative-columns.md#both-apis-and-precedence) |
 | Add a second header, subheader or footer | [Table layout](table-layout.md) |
+| Merge body cells, grouped records and multi-row totals | [Cell merging](cell-spans.md) |
 | Group columns and style separators | [Groups and separators](table-layout.md#group-columns-without-manual-spans) |
 | Pin columns to either side and control their order | [Fixed columns](fixed-columns.md) |
+| Reorder local rows and explicit/declarative columns; automatic or controlled order | [Optional drag-and-drop](drag-and-drop.md) |
 
-Column declarations borrow Buefy-style syntax, not the complete Buefy API or
-theme. Existing `:fields="fields"` tables do not need to adopt declarations.
+Column declarations configure fields and their templates through Vuetable's API.
+Existing `:fields="fields"` tables do not need to adopt declarations.
 
 ## 5. Extend and type your components
 
 - [Mixins and composables](mixins-and-composables.md): equivalent helpers, paired examples and reactive inputs.
 - [Vue-specific bootstrap](mixins-and-composables.md#bootstrap-what-differs-between-vue-versions): the Composition API plugin is needed only for Vue 2.6.
 - [TypeScript](../README.md#typescript): included declarations, `import type` and portable versus Vue-native types.
+- [TypeScript recipes](typescript.md): optional row/payload generics, inferred composables, typed formatters and compatibility boundaries.
 - [Ref interop](mixins-and-composables.md#typescript-ref-interop): `.value`, `watch()` and branded Vue refs.
 - [Bundle size](bundle-size.md): local registration, optional lean imports and reproducible measurements.
 
 ## 6. Run demos and contribute
+
+Build or deploy the documentation website with the [GitHub Pages guide](github-pages.md).
 
 Run the [packed-library demos](../demo/README.md) against isolated Vue 2.6,
 Vue 2.7 and Vue 3 consumers. These are local applications, not a hosted service.

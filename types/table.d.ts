@@ -1,12 +1,12 @@
 import type { VuetableComponent, VuetableInstance } from "./public.js";
 
-export { VuetableColumn, createVuetable } from "./public.js";
+export { VuetableColumn, VuetableCheckbox, createVuetable } from "./public.js";
 export type {
   VuetableComponent, VuetableInstance, VuetableProps, VuetableField, VuetablePaginationData,
-  VuetableSortOrder, CreateVuetableOptions, VuetableColumnProps, VuetableColumnDefinition,
+  VuetableHeaderAttrs, VuetableSortOrder, CreateVuetableOptions, VuetableColumnProps, VuetableCheckboxProps, VuetableColumnDefinition,
   VuetableColumnCellScope, VuetableColumnHeaderScope, VuetableGroupValue, VuetableColumnGroup,
   VuetableTableSlotScope, VuetableTableScope, VuetableHeaderGroup, VuetableFixedSide,
-  VuetableCellRegion, VuetableCellProps
+  VuetableCellRegion, VuetableCellProps, VuetableCellSpan, VuetableCellSpanContext, VuetableCellSpanCallback
 } from "./public.js";
 
 export declare const Vuetable: VuetableComponent<VuetableInstance>;

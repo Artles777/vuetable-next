@@ -1,8 +1,5 @@
-export interface VuetableSortOrder {
-  field: string;
-  sortField: string;
-  direction: "asc" | "desc";
-}
+import type { VuetableHeaderAttrs, VuetablePaginationData, VuetableInstance } from "./types/components/VuetablePublicTypes.js";
+export type { VuetableHeaderAttrs, VuetableSortOrder, VuetablePaginationData, VuetableField, VuetableProps, VuetableInstance } from "./types/components/VuetablePublicTypes.js";
 
 export { useVuetableField } from "./portable/components/useVuetableField.js";
 export { useVuetableFieldCheckbox } from "./portable/components/useVuetableFieldCheckbox.js";
@@ -10,79 +7,8 @@ export { useVuetablePagination } from "./portable/components/useVuetablePaginati
 export { useVuetablePaginationInfo } from "./portable/components/useVuetablePaginationInfo.js";
 export type { VuetableFieldContext, VuetableFieldDefinition, VuetableFieldProps, VuetableFieldResult, VuetableFieldRow } from "./portable/components/useVuetableField.js";
 export type { VuetableFieldCheckboxContext, VuetableFieldCheckboxProps, VuetableFieldCheckboxResult } from "./portable/components/useVuetableFieldCheckbox.js";
-export type { VuetablePaginationOptions, VuetablePaginationResult } from "./portable/components/useVuetablePagination.js";
+export type { VuetablePaginationOptions, VuetablePaginationResult, VuetablePaginationSlotScope } from "./portable/components/useVuetablePagination.js";
 export type { VuetablePaginationInfoOptions, VuetablePaginationInfoResult } from "./portable/components/useVuetablePaginationInfo.js";
-
-export interface VuetablePaginationData {
-  total: number;
-  per_page: number;
-  from: number;
-  to: number;
-  last_page: number;
-  current_page: number;
-  first_page: number;
-}
-
-export interface VuetableField {
-  fixed?: VuetableFixedSide;
-  fixedOrder?: number;
-  name: string | object;
-  sortField?: string | null;
-  title?: string | ((value?: any) => string);
-  titleClass?: string;
-  dataClass?: string;
-  formatter?: ((...args: any[]) => any) | null;
-  visible?: boolean;
-  width?: string | null;
-  [key: string]: any;
-}
-
-export interface VuetableProps {
-  unstyled?: boolean;
-  fixedMode?: "edges" | "in-place";
-  groupBy?: string | null;
-  fields?: Array<string | VuetableField>;
-  apiMode?: boolean;
-  apiUrl?: string;
-  httpMethod?: "get" | "post";
-  loadOnStart?: boolean;
-  eventPrefix?: string;
-  data?: any;
-  perPage?: number;
-  initialPage?: number;
-  firstPage?: number;
-  sortOrder?: VuetableSortOrder[];
-  trackBy?: string;
-  css?: Record<string, any>;
-  [key: string]: any;
-}
-
-export interface VuetableInstance {
-  $props: VuetableProps;
-  tableData: any[] | null;
-  tableFields: VuetableField[];
-  tablePagination: VuetablePaginationData | null;
-  currentPage: number;
-  selectedTo: Array<string | number>;
-  visibleDetailRows: Array<string | number>;
-  reload(): void | Promise<unknown>;
-  refresh(): void | Promise<unknown>;
-  setData(data: any): void;
-  resetData(): void;
-  fireEvent(name: string, ...args: any[]): void;
-  selectId(key: string | number): void;
-  unselectId(key: string | number): void;
-  isSelectedRow(row: any): boolean;
-  clearSelectedValues(): void;
-  showDetailRow(rowId: string | number): void;
-  hideDetailRow(rowId: string | number): void;
-  toggleDetailRow(rowId: string | number): void;
-  isVisibleDetailRow(rowId: string | number): boolean;
-  onCheckboxToggled(checked: boolean, fieldName: string, row: any): void;
-  onCheckboxToggledAll(checked: boolean): void;
-  changePage(page: string | number): void;
-  [key: string]: any;
-}
 
 export interface VuetablePaginationInfoInstance {
   setPaginationData(data: VuetablePaginationData): void;
@@ -128,6 +54,7 @@ export interface CreateVuetableOptions {
 export declare function createVuetable(options?: CreateVuetableOptions): VuetableComponent<VuetableInstance>;
 export declare const VuetableColGutter: VuetableComponent;
 export interface VuetableColumnProps {
+  headerAttrs?: VuetableHeaderAttrs | null;
   fixed?: VuetableFixedSide;
   fixedOrder?: number;
   group?: string | number | null;
@@ -141,7 +68,9 @@ export interface VuetableColumnProps {
   cellClass?: string;
   class?: string | string[] | Record<string, boolean>;
 }
+export type VuetableCheckboxProps = Omit<VuetableColumnProps, "field" | "sortable" | "sortField">;
 export interface VuetableColumnDefinition {
+  headerAttrs?: VuetableHeaderAttrs | null;
   fixed?: VuetableFixedSide;
   fixedOrder?: number;
   name: string | object;
@@ -158,9 +87,24 @@ export interface VuetableColumnCellScope<Row = Record<string, any>> {
   index: number;
   column: VuetableColumnDefinition;
 }
-export interface VuetableColumnHeaderScope {
+export interface VuetableCellSpan {
+  rowspan?: number;
+  colspan?: number;
+}
+export interface VuetableCellSpanContext<Row = Record<string, any>, Field = VuetableColumnDefinition> {
+  row: Row;
+  rowIndex: number;
+  field: Field;
+  columnIndex: number;
+  readonly rows: readonly Row[];
+  readonly visibleFields: readonly Field[];
+}
+export type VuetableCellSpanCallback<Row = Record<string, any>, Field = VuetableColumnDefinition> =
+  (context: VuetableCellSpanContext<Row, Field>) => VuetableCellSpan | null | undefined;
+export interface VuetableColumnHeaderScope<Row = Record<string, any>> {
   column: VuetableColumnDefinition;
   index: number;
+  readonly rows: readonly Row[];
 }
 export type VuetableGroupValue = string | number | null;
 export type VuetableFixedSide = "left" | "right";
@@ -198,6 +142,7 @@ export interface VuetableTableSlotScope<Field = VuetableColumnDefinition> extend
 }
 export type VuetableTableScope<Field = VuetableColumnDefinition> = VuetableTableSlotScope<Field>;
 export declare const VuetableColumn: VuetableComponent<{ $props: VuetableColumnProps }>;
+export declare const VuetableCheckbox: VuetableComponent<{ $props: VuetableCheckboxProps }>;
 export declare const VuetableFieldCheckbox: VuetableComponent;
 export declare const VuetableFieldHandle: VuetableComponent;
 export declare const VuetableFieldSequence: VuetableComponent;

@@ -28,3 +28,7 @@ auto-imports.d.ts
 .vscode/*
 package-lock.json
 pnpm-lock.yaml
+
+website/.generated/
+website/.vitepress/cache/
+website/.vitepress/dist/

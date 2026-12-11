@@ -1,0 +1,19 @@
+{
+  "name": "vuetable-next-website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare:content": "node scripts/prepare.mjs",
+    "dev": "node scripts/prepare.mjs && vitepress dev . --host 127.0.0.1",
+    "build": "node scripts/prepare.mjs && vitepress build .",
+    "preview": "vitepress preview .",
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "overlayscrollbars": "2.17.1",
+    "vitepress": "1.6.4"
+  },
+  "overrides": {
+    "vite": "6.4.6"
+  }
+}

@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vuetable Next · optional row and column drag-and-drop · Vue {{VUE_VERSION}}</title>
+  <link rel="stylesheet" href="dnd.css">
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: #edf4f0; color: #17382d; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    header { background: #142f29; color: #fff; padding: 28px max(20px, calc((100% - 1060px) / 2)) 42px; }
+    header small { color: #8ed8b5; font-size: 11px; font-weight: 700; letter-spacing: 2px; }
+    header p { color: #bad2c6; margin: 6px 0 20px; }
+    h1 { margin: 8px 0; font-size: clamp(26px, 4vw, 36px); letter-spacing: -.8px; line-height: 1.2; }
+    h2 { font-size: 19px; margin: 0; }
+    h3 { font-size: 14px; margin: 0 0 4px; }
+    main { max-width: 1100px; margin: -22px auto 28px; padding: 0 20px; }
+    .demo-navigation, .demo-feature-navigation { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .demo-navigation-label, .demo-feature-label { width: 96px; font-size: 11px; font-weight: 700; color: #b4cbbd; }
+    .demo-navigation a { padding: 6px 12px; border: 1px solid #6a9681; border-radius: 20px; color: #d3efdf; text-decoration: none; font-size: 12px; }
+    .demo-navigation a[aria-current="page"] { background: #b9f1d4; color: #142f29; }
+    .demo-feature-navigation { margin-top: 12px; }
+    .demo-feature-navigation a { color: #b4cbbd; font-size: 12px; text-underline-offset: 4px; padding: 4px 2px; }
+    .demo-feature-navigation a[aria-current="page"] { color: white; font-weight: 700; }
+    button { font: inherit; font-size: 12px; font-weight: 600; color: #365c49; background: white; border: 1px solid #cadbd0; border-radius: 7px; padding: 8px 12px; cursor: pointer; }
+    button:hover:not(:disabled) { background: #edf8f1; border-color: #82b49a; }
+    button[aria-pressed="true"] { background: #e4f5eb; border-color: #288a60; color: #17613f; }
+    button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid #58ad86; outline-offset: 3px; }
+    button:disabled { cursor: not-allowed; opacity: .4; }
+    .card { min-width: 0; background: white; border: 1px solid #d5e5db; border-radius: 14px; box-shadow: 0 8px 28px #163c360a; padding: 22px; }
+    .top, .toolbar, .state-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .muted, .example-description { color: #647d70; font-size: 12px; }
+    .top p { margin: 4px 0 0; }
+    .badge { background: #e6f5ed; color: #20724d; border-radius: 20px; padding: 5px 10px; font-size: 11px; font-weight: 600; }
+    .toolbar { margin: 20px 0 12px; }
+    .segments { display: flex; flex-wrap: wrap; gap: 3px; padding: 4px; border-radius: 9px; background: #f0f5f2; }
+    .segments button { border-color: transparent; background: transparent; }
+    .segments button[aria-selected="true"] { background: #fff; color: #17613f; border-color: #d5e5db; box-shadow: 0 1px 3px #163c3610; }
+    .instructions { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 12px 14px; background: #f4f8f5; border: 1px solid #e1ece5; border-radius: 8px; font-size: 12px; }
+    .instructions b { color: #20724d; }
+    .example-description { margin: 12px 0; }
+    .table-stage { max-width: 100%; overflow: auto; border: 1px solid #dde9e1; border-radius: 9px; }
+    [data-dnd-demo] { min-width: 680px; }
+    [data-dnd-demo]:has(.vuetable-body-wrapper.fixed-header) { min-width: 0; }
+    [data-dnd-demo] table.vuetable.fixed-header { min-width: 680px; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+    td, th { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e5eee8; white-space: nowrap; }
+    th { background: #f4f8f5; font-weight: 600; color: #3f6050; }
+    .vuetable-header-groups th { padding-top: 7px; padding-bottom: 7px; color: #749080; font-size: 11px; letter-spacing: .03em; }
+    .vuetable-fixed-column { background: white; }
+    th.vuetable-fixed-column { background: #f4f8f5; }
+    tbody tr:hover > td { background: #f7fbf8; }
+    .vuetable-detail-row td { background: #edf8f1; padding-left: 24px; color: #476b57; }
+    tfoot td, tfoot td.vuetable-fixed-column { font-weight: 700; background: #f4f8f5; border-bottom: 0; }
+    .vuetable-td-component-handle { width: 50px; }
+    input { accent-color: #288a60; }
+    .vuetable-drag-handle, .vuetable-column-drag-handle { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border-color: transparent; background: transparent; color: #6a8878; cursor: grab; font-size: 18px; vertical-align: middle; }
+    .vuetable-drag-handle svg, .vuetable-column-drag-handle svg { display: block; }
+    .demo-row-icon, .demo-column-icon { font-style: normal; }
+    .demo-row-icon::before { content: "↕"; }
+    .demo-column-icon::before { content: "↔"; }
+    .vuetable-column-drag-handle[data-column-drag-position="left"] { margin-right: 6px; }
+    .vuetable-column-drag-handle[data-column-drag-position="right"] { margin-left: 6px; }
+    .sort-icon { float: none !important; display: inline-block; inline-size: 1em; flex-shrink: 0; text-align: center; margin-left: 6px; font-style: normal; }
+    .demo-sort-neutral::before { content: "↕"; }
+    .demo-sort-asc::before { content: "↑"; }
+    .demo-sort-desc::before { content: "↓"; }
+    .vuetable-drag-handle:hover:not(:disabled), .vuetable-column-drag-handle:hover:not(:disabled) { background: #e0f2e7; color: #17613f; }
+    .vuetable-drag-handle:active:not(:disabled), .vuetable-column-drag-handle:active:not(:disabled) { cursor: grabbing; }
+    .vuetable-dnd-source > td, th.vuetable-dnd-source, .sortable-chosen > td { background: #e5f5ec; }
+    .vuetable-dnd-source { outline: 2px solid #288a60 !important; outline-offset: -2px; }
+    .vuetable-dnd-insertion-marker { background: #288a60 !important; box-shadow: 0 0 0 1px #fff; }
+    .state-panel { border-top: 1px solid #e5eee8; margin-top: 16px; padding-top: 14px; }
+    .state-line { justify-content: flex-start; gap: 8px 18px; font-size: 12px; }
+    .state-line strong { color: #20724d; }
+    [data-dnd-status] { margin-left: auto; color: #527262; }
+    [data-dnd-status][data-tone="rejected"] { color: #8a5a18; }
+    .order { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; color: #647d70; margin-top: 8px; }
+    .order code { color: #355a46; overflow-wrap: anywhere; }
+    details { margin-top: 12px; background: white; border: 1px solid #d5e5db; border-radius: 10px; padding: 12px 16px; }
+    summary { cursor: pointer; color: #365c49; font-weight: 600; font-size: 12px; }
+    details > p { font-size: 12px; color: #647d70; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 8px; }
+    .controls button[aria-pressed]::before { content: "○ "; }
+    .controls button[aria-pressed="true"]::before { content: "● "; }
+    pre { max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; background: #f3f7f4; border-radius: 8px; padding: 14px; font-size: 11px; line-height: 1.65; }
+    .code-heading { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+    .code-heading button { padding: 5px 10px; }
+    footer { padding: 14px 2px; font-size: 11px; color: #647d70; }
+    @media (max-width: 600px) { main { padding: 0 12px; } header { padding: 22px 18px 38px; } .card { padding: 14px; } .segments { width: 100%; } .segments button { flex: 1; padding: 8px; } .toolbar > button { margin-left: auto; } [data-dnd-status] { width: 100%; margin-left: 0; } .demo-navigation-label, .demo-feature-label { width: 100%; } }
+  </style>
+</head>
+<body>
+  <header>
+    <small>VUETABLE NEXT</small>
+    <h1>A place for every campaign.</h1>
+    <p>Pick up a row. Rearrange a column. Keep your table in order.</p>
+    <nav class="demo-navigation" aria-label="Vue runtime">
+      <span class="demo-navigation-label">Vue runtime</span>
+      <a data-demo-runtime="vue-2.6" href="/vue-2.6/">Vue 2.6</a>
+      <a data-demo-runtime="vue-2.7" href="/vue-2.7/">Vue 2.7</a>
+      <a data-demo-runtime="vue-3" href="/vue-3/">Vue 3</a>
+    </nav>
+    <nav class="demo-feature-navigation" aria-label="Demo section">
+      <span class="demo-feature-label">Feature demos</span>
+      <a data-demo-section="overview" href="/{{CURRENT_RUNTIME}}/">Overview</a>
+      <a data-demo-section="themes" href="/{{CURRENT_RUNTIME}}/themes/">Unstyled + Tailwind</a>
+      <a data-demo-section="dnd" href="/{{CURRENT_RUNTIME}}/dnd/">Drag-and-drop</a>
+      <a data-demo-section="factory" href="/vue-3/factory/">Factory playground</a>
+    </nav>
+  </header>
+  <main>
+    <section class="card" aria-label="Campaign reorder playground">
+      <div class="top">
+        <div><h2>Campaigns</h2><p class="muted">8 campaigns · local data · changes commit on drop</p></div>
+        <span class="badge">Vue {{VUE_VERSION}} · optional DnD</span>
+      </div>
+      <div class="toolbar">
+        <div class="segments" role="tablist" aria-label="Implementation example">
+          <button id="dnd-tab-wrapper" type="button" role="tab" data-dnd-example="wrapper" aria-controls="dnd-panel-wrapper" aria-selected="true">Wrapper</button>
+          <button id="dnd-tab-composable" type="button" role="tab" data-dnd-example="composable" aria-controls="dnd-panel-composable" aria-selected="false" tabindex="-1">Composables</button>
+          <button id="dnd-tab-declarative" type="button" role="tab" data-dnd-example="declarative" aria-controls="dnd-panel-declarative" aria-selected="false" tabindex="-1">Declarative</button>
+        </div>
+        <button id="dnd-reset" type="button">Reset all examples</button>
+      </div>
+      <div class="instructions" id="dnd-instructions">
+        <span><b>↕ Rows</b> · drag the left handle, or focus it with Tab and press Alt + ↑ / ↓ (Option on Mac). Keyboard shortcuts commit one move immediately.</span>
+        <span><b>↔ Columns</b> · drag any business header handle, or focus it and press Alt + ← / → (Option on Mac).</span>
+        <span><b>Sorting</b> · click a business heading: ↕ neutral, ↑ ascending, ↓ descending. Here an accepted row drop switches to manual order; cancelling preserves sorting. Change this policy or grip placement under Advanced.</span>
+        <span data-dnd-constraints>Free columns: Campaign, Clicks, Leads and Revenue can move anywhere among these four. Row handle &amp; selection stay pinned left.</span>
+        <span><b>Details</b> · click plain Campaign text to open or close. Selection and drag handles do not toggle details.</span>
+        <span>Details move with their campaign: drag the parent row handle, even while expanded. Details are not independently draggable.</span>
+        <span>Group &amp; fixed barriers are opt-in under Advanced.</span>
+      </div>
+      <div id="dnd-panel-wrapper" role="tabpanel" aria-labelledby="dnd-tab-wrapper" aria-describedby="dnd-instructions">
+        <p class="example-description"><strong>VuetableDraggable</strong> wraps the table and owns its ref. Your application accepts the new rows.</p>
+        <div class="table-stage"><div data-dnd-demo="wrapper"><div id="dnd-wrapper"></div></div></div>
+      </div>
+      <div id="dnd-panel-composable" role="tabpanel" aria-labelledby="dnd-tab-composable" aria-describedby="dnd-instructions" hidden>
+        <p class="example-description"><strong>useRowDrag + useColumnDrag</strong> attach to an ordinary Vuetable ref. This example keeps its own order.</p>
+        <div class="table-stage"><div data-dnd-demo="composable"><div id="dnd-composable"></div></div></div>
+      </div>
+      <div id="dnd-panel-declarative" role="tabpanel" aria-labelledby="dnd-tab-declarative" aria-describedby="dnd-instructions" hidden>
+        <p class="example-description"><strong>VuetableColumn</strong> declares the columns in slots. Campaign keeps its bold custom cell when reordered.</p>
+        <div class="table-stage"><div data-dnd-demo="declarative"><div id="dnd-declarative"></div></div></div>
+      </div>
+      <div class="state-panel" data-dnd-summary>
+        <div class="state-line"><strong>Committed state</strong><span data-dnd-counter>Rows: 0 · Columns: 0</span><span data-dnd-status role="status" aria-live="polite">Ready to reorder</span><button id="dnd-clear-sort" type="button" title="Clear sorting in all examples" disabled>Clear sorting</button></div>
+        <div class="order"><span>Row IDs</span><code data-dnd-row-order>1 → 2 → 3 → 4 → 5 → 6 → 7 → 8</code></div>
+        <div class="order"><span>Columns</span><code data-dnd-column-order>Campaign · Clicks · Leads · Revenue</code></div>
+      </div>
+    </section>
+    <details id="dnd-advanced">
+      <summary>Advanced · loading, controlled updates &amp; fixed headers</summary>
+      <p>These controls affect all three examples. Here, dropping a sorted row accepts manual order and clears sorting together. Cancelled or rejected moves keep sorting. Turn this option off to try the library’s default: sorted rows cannot move. Column order is automatic unless external control is enabled.</p>
+      <p id="dnd-loading-help">Application loading simulates an application saving or fetching data; it does not fetch anything here. While on, it intentionally pauses row and column reordering, including keyboard moves, and cancels an active drag without changing order. Toggle it off to resume reordering.</p>
+      <div class="controls" role="group" aria-label="Drag controls">
+        <button id="dnd-disabled" type="button" aria-pressed="false">Disable reordering</button>
+        <button id="dnd-loading" type="button" aria-pressed="false" aria-describedby="dnd-loading-help">Application loading · pause reordering</button>
+        <button id="dnd-controlled" type="button" aria-pressed="false">Externally controlled columns</button>
+        <button id="dnd-reject" type="button" aria-pressed="false">Reject controlled updates</button>
+        <button id="dnd-fixed" type="button" aria-pressed="false">Fixed header</button>
+        <button id="dnd-constraints" type="button" aria-pressed="false">Group / fixed constraints</button>
+        <button id="dnd-icons" type="button" aria-pressed="true">Custom handle icons</button>
+        <button id="dnd-componentIcons" type="button" aria-pressed="false">SVG component icons</button>
+        <button id="dnd-grip-right" type="button" aria-pressed="false">Column grips on right</button>
+        <button id="dnd-manual" type="button" aria-pressed="true">Sorted rows → manual on drop</button>
+      </div>
+      <p>Rows always use application-owned state. Reject keeps their committed order unchanged. Column rejection applies only to externally controlled columns. Switching examples cancels an active drag and preserves each table’s state.</p>
+      <p>Group / fixed constraints recreates the original column definitions and resets column order in all examples; row order is unchanged. When enabled, only Clicks and Leads can swap in Traffic. Turn Custom handle icons off to see the library’s accessible default handles.</p>
+      <p>SVG component icons overrides the class-based icons while enabled. Both use the same <code>css.handleIcon</code> and <code>css.columnDragIcon</code> settings; no extra library is installed.</p>
+    </details>
+    <details id="dnd-code">
+      <summary>Use it in your app · Vue 2 &amp; Vue 3</summary>
+      <p>Install the optional <code>sortablejs</code> peer. These wrapper examples use local rows and optional external column control. Omit the column-order binding for automatic column ordering.</p>
+      <div class="code-heading"><h3>Vue 2.6 / 2.7 · .sync</h3><button type="button" data-dnd-copy="vue2">Copy Vue 2</button></div>
+      <pre><code data-dnd-code="vue2">&lt;template&gt;
+  &lt;VuetableDraggable :rows.sync="rows" :fields="fields"
+    :column-order.sync="columnOrder" :css="dragCss" column-drag unstyled /&gt;
+&lt;/template&gt;
+&lt;script&gt;
+import { VuetableDraggable } from 'vuetable-dnd'
+import 'vuetable-next/style.css'
+
+export default {
+  components: { VuetableDraggable },
+  data: () =&gt; ({
+    rows: [{ id: 1, name: 'Search', clicks: 120 },
+           { id: 2, name: 'Retargeting', clicks: 90 }],
+    fields: ['__handle', 'name', 'clicks'],
+    dragCss: { handleIcon: 'demo-row-icon', columnDragIcon: 'demo-column-icon' },
+    columnOrder: []
+  })
+}
+&lt;/script&gt;</code></pre>
+      <div class="code-heading"><h3>Vue 3 · v-model</h3><button type="button" data-dnd-copy="vue3">Copy Vue 3</button></div>
+      <pre><code data-dnd-code="vue3">&lt;script setup&gt;
+import { ref } from 'vue'
+import { VuetableDraggable } from 'vuetable-dnd'
+import 'vuetable-next/structure.css'
+
+const rows = ref([{ id: 1, name: 'Search', clicks: 120 },
+                  { id: 2, name: 'Retargeting', clicks: 90 }])
+const fields = ['__handle', 'name', 'clicks']
+const dragCss = { handleIcon: 'demo-row-icon', columnDragIcon: 'demo-column-icon' }
+const columnOrder = ref([])
+&lt;/script&gt;
+&lt;template&gt;
+  &lt;VuetableDraggable v-model:rows="rows" :fields="fields"
+    v-model:column-order="columnOrder" :css="dragCss" column-drag unstyled /&gt;
+&lt;/template&gt;</code></pre>
+      <p>Define your icon classes in your app’s stylesheet; no particular icon library is required:</p>
+      <pre><code>.demo-row-icon::before { content: '↕'; }
+.demo-column-icon::before { content: '↔'; }</code></pre>
+      <p>Or use native SVG components through the same settings. In Vue 3 / 2.7 import <code>markRaw</code> from Vue; in Vue 2.6 use the installed composition plugin instead. Pick icon components built for your Vue version.</p>
+      <pre><code>import { markRaw } from 'vue'
+import RowGrip from './RowGrip.vue'
+import ColumnGrip from './ColumnGrip.vue'
+
+const dragCss = {
+  handleIcon: markRaw(RowGrip),
+  columnDragIcon: markRaw(ColumnGrip)
+}</code></pre>
+      <p>Composables: <code>useRowDrag(tableRef, { onReorder: event =&gt; { rows.value = event.rows } })</code> and <code>useColumnDrag(tableRef)</code>. Declarative: pass <code>&lt;VuetableColumn field="name" label="Campaign" /&gt;</code> inside the wrapper instead of <code>fields</code>. All three examples above use the real controllers.</p>
+    </details>
+    <details id="dnd-debug">
+      <summary>Debug · live events &amp; committed JSON</summary>
+      <pre id="dnd-result" aria-label="Drag-and-drop live state">Preparing optional drag controller…</pre>
+    </details>
+    <footer>Local playground, not a server save. No cross-table dragging or remote persistence. Switching examples keeps selection, details and order; reset restores all row and column orders.</footer>
+  </main>
+  <script src="dnd.js"></script>
+</body>
+</html>

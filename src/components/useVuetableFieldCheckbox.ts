@@ -3,29 +3,29 @@ import type { ComputedRef, Ref } from "vue-demi";
 import { useVuetableField } from "./useVuetableField";
 import type { VuetableFieldContext, VuetableFieldDefinition, VuetableFieldProps, VuetableFieldResult, VuetableFieldRow } from "./useVuetableField";
 
-export interface VuetableFieldCheckboxContext extends VuetableFieldContext {
+export interface VuetableFieldCheckboxContext<Row extends object = VuetableFieldRow> extends VuetableFieldContext<Row> {
   trackBy: string;
   isSelectedRow(identifier: any): boolean;
-  onCheckboxToggled(checked: boolean, fieldName: VuetableFieldDefinition["name"], row: VuetableFieldRow): void;
+  onCheckboxToggled(checked: boolean, fieldName: VuetableFieldDefinition["name"], row: Row): void;
   onCheckboxToggledAll(checked: boolean): void;
 }
 
-export type VuetableFieldCheckboxProps = VuetableFieldProps<VuetableFieldCheckboxContext>;
+export type VuetableFieldCheckboxProps<TableContext extends VuetableFieldCheckboxContext = VuetableFieldCheckboxContext, Row extends object = VuetableFieldRow> = VuetableFieldProps<TableContext, Row>;
 
-export interface VuetableFieldCheckboxResult extends VuetableFieldResult<VuetableFieldCheckboxContext> {
+export interface VuetableFieldCheckboxResult<TableContext extends VuetableFieldCheckboxContext = VuetableFieldCheckboxContext, Row extends object = VuetableFieldRow> extends VuetableFieldResult<TableContext, Row> {
   checkbox: Ref<HTMLInputElement | null>;
   selectedCount: ComputedRef<number>;
   isIndeterminate: ComputedRef<boolean>;
-  toggleCheckbox(row: VuetableFieldRow | null | undefined, event: Event): void;
+  toggleCheckbox(row: Row | null | undefined, event: Event): void;
   toggleAllCheckbox(event: Event): void;
-  isSelected(row: VuetableFieldRow | null | undefined): boolean;
+  isSelected(row: Row | null | undefined): boolean;
   isAllItemsInCurrentPageSelected(): boolean | undefined;
 }
 
-export function useVuetableFieldCheckbox (props: Readonly<VuetableFieldCheckboxProps>): VuetableFieldCheckboxResult {
-  const fieldBindings = useVuetableField(props);
+export function useVuetableFieldCheckbox<TableContext extends VuetableFieldCheckboxContext<Row>, Row extends VuetableFieldRow = VuetableFieldRow> (props: Readonly<VuetableFieldCheckboxProps<TableContext, Row>>): VuetableFieldCheckboxResult<TableContext, Row> {
+  const fieldBindings = useVuetableField<TableContext, Row>(props);
 
-  function getTable (): VuetableFieldCheckboxContext {
+  function getTable (): TableContext {
     const table = fieldBindings.vuetable.value;
     if (!table) {
       throw new TypeError('useVuetableFieldCheckbox requires a vuetable prop or a "vuetable" provider.');
@@ -38,11 +38,11 @@ export function useVuetableFieldCheckbox (props: Readonly<VuetableFieldCheckboxP
   const checkbox = ref<HTMLInputElement | null>(null);
   const selectedCount = computed(() => {
     const table = getTable();
-    return (table.tableData || []).filter(row => table.isSelectedRow(row[table.trackBy])).length;
+    return (table.tableData || []).filter(row => table.isSelectedRow((row as VuetableFieldRow)[table.trackBy])).length;
   });
   const isIndeterminate = computed(() => selectedCount.value > 0 && selectedCount.value < (getTable().tableData?.length || 0));
 
-  function toggleCheckbox (row: VuetableFieldRow | null | undefined, event: Event) {
+  function toggleCheckbox (row: Row | null | undefined, event: Event) {
     if (!row) return;
     const table = getTable();
     table.onCheckboxToggled((event.target as HTMLInputElement).checked, fieldBindings.rowField.value?.name, row);
@@ -52,10 +52,10 @@ export function useVuetableFieldCheckbox (props: Readonly<VuetableFieldCheckboxP
     getTable().onCheckboxToggledAll((event.target as HTMLInputElement).checked);
   }
 
-  function isSelected (row: VuetableFieldRow | null | undefined): boolean {
+  function isSelected (row: Row | null | undefined): boolean {
     if (!row) return false;
     const table = getTable();
-    return table.isSelectedRow(row[table.trackBy]);
+    return table.isSelectedRow((row as VuetableFieldRow)[table.trackBy]);
   }
 
   function isAllItemsInCurrentPageSelected (): boolean | undefined {

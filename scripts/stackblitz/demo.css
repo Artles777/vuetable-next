@@ -1,0 +1,17 @@
+:root { font-family: system-ui, sans-serif; color: #172033; background: #f4f6fa; color-scheme: light; }
+:root[data-theme="dark"] { color: #e5eaf2; background: #161c28; color-scheme: dark; }
+body { margin: 0; padding: 24px; }
+main { max-width: 1000px; margin: auto; }
+section { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 12px; text-align: left; border-bottom: 1px solid #8794ab66; }
+th.sortable { cursor: pointer; }
+button, select { font: inherit; margin: 8px 8px 8px 0; padding: 8px 12px; cursor: pointer; }
+.actions { display: flex; align-items: center; gap: 12px; }
+.demo-pagination a { display: inline-block; padding: 8px; cursor: pointer; }
+.demo-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.demo-pagination .pagination-button, .pagination-toggle { color: inherit; background: transparent; border: 1px solid #8794ab; border-radius: 6px; }
+.demo-pagination .pagination-button { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; margin: 0; padding: 8px 12px; }
+.demo-pagination .pagination-button[aria-current="page"], .pagination-toggle[aria-pressed="true"] { background: #8794ab33; border-color: currentColor; }
+.demo-pagination .pagination-button:disabled { opacity: .4; cursor: not-allowed; }
+.demo-pagination .pagination-button:focus-visible, .pagination-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

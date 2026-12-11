@@ -61,7 +61,7 @@ rightmost on the right side. Duplicate ranks keep a deterministic activation
 order; prefer distinct explicit ranks.
 
 Without an explicit rank, columns fill the remaining positions in the order
-they were pinned. Initial pinned columns enter that flow in source order. Newly
+they were pinned. Initially pinned columns use source order. Newly
 pinned columns follow those already pinned on the same side. Hiding/showing a
 column keeps its place; unpinning/re-pinning or switching sides starts a new
 activation. Updating row data or replacing/reordering fields does not reset
@@ -177,7 +177,7 @@ keep class/style at the VNode-data root and put other returned attributes in
 For colspan cells, bind `getSpanProps(group.fields, 'header')` and use
 `headerGroups`, `group.key` and `group.colspan`. Only a contiguous span whose
 fields share one fixed side can stick. A mixed-side or noncontiguous span stays
-unfixed; split it rather than inventing offsets. Keep the header gutter outside
+unpinned; split it rather than calculating offsets yourself. Keep the header gutter outside
 your groups as described in [table layout](table-layout.md).
 
 ## Styling and limits

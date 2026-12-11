@@ -76,8 +76,8 @@ export default defineComponent({
 ```
 
 No factory is needed. `createVuetable()` returns a Vue 3 component with a fixed
-component-event contract; it does not build render functions and has no `render`
-option. If you want that contract, declare it once at module scope:
+set of component events; it does not build render functions and has no `render`
+option. To configure those events, declare the component once at module scope:
 
 ```ts
 import { createVuetable } from "vuetable-next/vue3";
@@ -89,7 +89,7 @@ const AuditTable = createVuetable({
 ```
 
 Use `AuditTable` instead of `Vuetable` in the same `h()` call. Do not create the
-factory inside `setup()` or `render()`. The [factory contract](#vue-3-automatic-row-render-optimization)
+factory inside `setup()` or `render()`. The [factory configuration](#vue-3-automatic-row-render-optimization)
 below explains event names and listeners.
 
 Vue 2.6 and Vue 2.7 also support `.ts` render components: use their
@@ -109,8 +109,8 @@ Reactive rows, fields and values read by formatters continue to update normally.
 External slots are updated conservatively so their content cannot become stale;
 this is not a promise to skip renders when table content actually changes.
 
-`createVuetable()` remains optional for declaring a fixed component-event
-contract. It is not required for the standard listener-only optimization.
+`createVuetable()` remains optional for declaring a fixed set of component
+events. It is not required for the standard listener-only optimization.
 
 ```ts
 import { createVuetable } from "vuetable-next";

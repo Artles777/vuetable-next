@@ -6,152 +6,92 @@
 
 - [Choose an entry](#choose-an-entry)
 - [When Axios loads](#when-axios-loads)
-- [What package size means](#what-package-size-means)
-- [Measured configurations](#measured-configurations)
-- [Reproduce the measurements](#reproduce-the-measurements)
-- [Compatibility boundaries](#compatibility-boundaries)
+- [Package size](#measured-configurations)
+- [Optional drag and drop](#named-dnd-imports)
+- [Check your build](#reproduce-the-measurements)
 
 ## Choose an entry
 
-| Import | Purpose |
+| Import | Use it for |
 | --- | --- |
-| `vuetable-next` | Existing automatic Vue-major selection, installer and full public API |
-| `vuetable-next/vue2`, `vuetable-next/vue3` | Explicit framework build and the existing installer/API |
-| `vuetable-next/vue2/table`, `vuetable-next/vue3/table` | Component-only entry for local registration, without the global installer |
-| `vuetable-next/themes/tailwind` | Standalone class preset, not the table or a Tailwind runtime |
+| `vuetable-next` | Automatic Vue selection and the full API, including the plugin |
+| `vuetable-next/vue2`, `vuetable-next/vue3` | The full API for a specific Vue runtime |
+| `vuetable-next/vue2/table`, `vuetable-next/vue3/table` | The table and column declarations, registered locally without the plugin |
+| `vuetable-next/themes/tailwind` | The optional Tailwind class preset |
+| `vuetable-dnd` | Optional drag-and-drop components and composables |
 
-For a Vue 3 application that registers components locally:
-
-```js
-import Vuetable from "vuetable-next/vue3/table"
-```
-
-Use the Vue 2 counterpart for Vue 2.6 / 2.7. Existing explicit framework entries
-already avoid the compatibility selector; the component-only entries additionally
-avoid the global component-registration installer. Do not pass a component-only
-entry to `app.use` or `Vue.use`.
-
-Component-only entries also skip the compatibility installer's legacy global
-Promise polyfill. Applications targeting environments without native Promise
-must supply their own polyfill or keep the compatibility entry.
-
-The compatibility root still supports automatic Vue selection. Some bundlers
-include both runtime builds for that entry; we do not claim that tree-shaking
-can determine the installed Vue major in every build system. Choosing a runtime
-entry is deterministic and does not alter your table's public behavior.
-
-If changing every existing root import is undesirable, a Vue 3 Vite application
-can select the compatible full Vue 3 entry once in its build configuration:
+Existing root imports need no changes. For a smaller build, choose the entry
+for your application's Vue runtime. For example, with local registration in Vue 3:
 
 ```js
-export default {
-  resolve: {
-    alias: [{ find: /^vuetable-next$/, replacement: "vuetable-next/vue3" }]
-  }
-}
+import Vuetable from "vuetable-next/vue3/table";
 ```
 
-The exact-match expression deliberately leaves `/vue3/table`, theme and CSS
-subpaths alone. Use `/vue2` instead for a Vue 2 application. This is an explicit
-application build choice, not automatic package detection. For the smallest
-local-registration configuration, use the component-only import directly.
+Use `/vue2/table` for Vue 2.6 or Vue 2.7. Table-only entries are not plugins:
+register components locally rather than passing them to `app.use` or `Vue.use`.
+Unlike the full entry, they do not supply a legacy Promise polyfill.
 
 ## When Axios loads
 
-The default HTTP transport loads Axios on the first API request rather than
-statically importing it when a table is mounted. Local data and an explicit
-`http-fetch` bypass the default adapter. Existing Axios defaults, interceptors,
-GET/POST options and response/error semantics remain in use; Axios is not silently
-replaced with the browser's Fetch API.
+Axios is installed with the package and loads when the table makes its first
+API request. Local tables and tables using a custom `http-fetch` do not need
+the default transport. Existing Axios defaults and interceptors still work.
 
-Axios remains an installed dependency so existing remote tables continue to
-work without adding a separate package. Lazy loading can reduce **initial
-browser download/execution**, not total code needed by a remote table. Bundlers
-that inline dynamic imports, CommonJS wrappers and single-file IIFE builds can
-still include the transport in their main bundle.
+The download saving depends on your bundler's support for code splitting.
+A remote table using the default transport still downloads Axios when needed.
+See [requests and custom transports](data-and-requests.md).
 
-An application-provided transport uses the existing response contract:
+Latest package releases: [Vue](https://www.npmjs.com/package/vue/v/latest) ·
+[Axios](https://www.npmjs.com/package/axios/v/latest).
+For Vue 2 applications, keep the Vue 2 runtime; `vue@latest` targets Vue 3.
+
+<a id="measured-configurations"></a>
+
+## Package size
+
+Latest measurements, rounded to decimal kB (1 kB = 1,000 bytes).
+Browser figures are minified JavaScript compressed with gzip, excluding Vue and CSS.
+
+| Configuration | Initial download | With default HTTP transport |
+| --- | ---: | ---: |
+| Automatic Vue selection | 48.1 kB | 70.5 kB |
+| Explicit Vue 3 entry | 23.6 kB | 46.2 kB |
+| Vue 3 table-only entry | 19.2 kB | 41.8 kB |
+
+The core npm archive is approximately **126 kB**. It contains the supported builds
+and TypeScript declarations. Source files, tests, demos, build tools and the
+documentation site are not included. Development dependencies are installed
+only when working on this repository, not when installing the library.
+Types stay included so TypeScript works without an extra package.
+Installation size is not the amount downloaded by a browser; your imports
+and bundler determine that.
+
+<a id="named-dnd-imports"></a>
+
+## Optional drag and drop
+
+DnD is a separate package: ordinary installations of `vuetable-next` contain
+neither its code nor SortableJS. Install `vuetable-dnd` and `sortablejs`
+when you need dragging, then import only the tools you use:
 
 ```js
-const httpFetch = async (url, options) => {
-  const response = await applicationClient.get(url, options)
-  return response
-}
+import { useRowDrag } from "vuetable-dnd";
 ```
 
-Its result must contain the data expected by `data-path`, `pagination-path` and
-any configured `transform`. Sharing a client is optional; do not strip these
-contracts merely to reduce a benchmark number.
+`useColumnDrag` enables column dragging; `VuetableDraggable` includes the table
+and both controllers. Install SortableJS only when using DnD. See
+[drag and drop](drag-and-drop.md) for setup and examples.
 
-## What package size means
+<a id="reproduce-the-measurements"></a>
 
-- **npm archive:** compressed published files, not transitive dependencies.
-- **Unpacked size:** files on disk, including declarations and alternate formats.
-- **Initial JS:** the entry plus statically imported chunks.
-- **Deferred JS:** chunks reached through dynamic imports, such as default HTTP.
-- **Total JS:** initial and deferred chunks. It must not be presented as the
-  smaller initial-only number when comparing remote-table deployments.
+## Check your build
 
-Source maps are debugging data, not table execution code. Omitting them from a
-published archive reduces installation size but does not reduce a browser bundle
-that was already built without them. Vue is excluded from our library-only
-measurements because the host application already supplies it. Separate theme
-stylesheets and an application's CSS framework must be accounted for separately.
-
-## Measured configurations
-
-Snapshot from December 2, 2026, using the current source checkout, Vue 3.5.46
-and Axios 1.22.0 resolved by the fresh consumer installation.
-Values below are bytes of minified JavaScript compressed with
-gzip, excluding Vue and CSS. Deferred bytes are counted in the total.
-
-| Configuration | Initial gzip | Deferred gzip | Total gzip |
-| --- | ---: | ---: | ---: |
-| Compatibility root | 64,271 | 0 | 64,271 |
-| Explicit Vue 3 | 20,774 | 22,650 | 43,424 |
-| Vue 3 table-only entry | 16,896 | 22,650 | 39,546 |
-
-The compatibility root includes automatic runtime selection. The initial-download benefit
-requires an explicit ESM entry and a bundler that preserves code splitting.
-For local data or a custom transport, the default Axios chunk is not requested;
-remote tables using the default adapter need the complete total. Splitting also
-has overhead; compare total transfer as well as startup cost.
-
-The npm archive is approximately 109 kB, with source maps excluded and shared
-build chunks. This is a separate installation-size
-measurement, not an additional browser-download saving. Re-run the measurements
-for your application rather than treating this snapshot as a budget.
-
-## Reproduce the measurements
-
-Build and pack the reviewed checkout, then install it in fresh consumers using
-the normal compatibility checks. For each emitted consumer directory run:
+To measure a consumer application's installed package:
 
 ```sh
-node scripts/measure-bundle.mjs /absolute/path/to/consumer /absolute/path/to/temporary-results
+node scripts/measure-bundle.mjs /absolute/path/to/consumer /absolute/path/to/results
 ```
 
-The script uses production, minified browser ESM with code splitting, targets
-ES2020, excludes the Vue framework, and includes actual runtime dependencies.
-It records per-file gzip at level 9, static versus deferred imports, total size
-and a metafile for every compared entry. It also checks that explicit runtime
-entries do not eagerly include Axios or the other Vue build.
-
-Run the command with a final `--baseline` argument against the previous release
-to compare its existing imports without requiring the new component-only export
-or deferred-transport checks. New entries have no historical counterpart: label them
-as new configurations, not as a measured reduction of an older identically
-configured application. Package file size alone says nothing about rendering
-speed, feature equivalence or memory consumption.
-
-## Compatibility boundaries
-
-Existing table features are not removed to meet a size target. The current
-installer and root imports remain supported. Per-runtime component entries
-preserve the table's fields, slots, fixed headers/columns and request lifecycle;
-application-level registration is explicit. Vue 3 `createVuetable()` remains an
-optional event-contract optimization rather than a promise of smaller bundles.
-
-The project does not claim complete feature parity with full grid suites or
-that every combination is the smallest available. Compare the features and
-delivery configuration your application actually uses.
+The script measures a production browser build with Vue excluded. Actual
+application sizes depend on imports, styles and bundler settings. Optimizing
+the package does not require changing existing table props, fields or events.

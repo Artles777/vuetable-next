@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { prepareDndArchive } from "./prepare-dnd.mjs";
 import { spawn } from "node:child_process";
 import { closeSync, constants, fstatSync, mkdtempSync, openSync, readFileSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
@@ -16,6 +17,9 @@ const contentTypes = {
   "themes.html": "text/html; charset=utf-8",
   "themes.js": "text/javascript; charset=utf-8",
   "themes.css": "text/css; charset=utf-8",
+  "dnd.html": "text/html; charset=utf-8",
+  "dnd.js": "text/javascript; charset=utf-8",
+  "dnd.css": "text/css; charset=utf-8",
   "factory-showcase.html": "text/html; charset=utf-8",
   "factory-showcase.js": "text/javascript; charset=utf-8",
   "factory-showcase.css": "text/css; charset=utf-8"
@@ -75,15 +79,18 @@ export function createDemoHandler (getManifest) {
     if (pathname === "/") return send(302, "Open the Vue 3 showcase", { Location: "/vue-3/" });
     if (runtimeNames.some(name => pathname === `/${name}`)) return send(302, "Open showcase", { Location: `${pathname}/` });
     if (runtimeNames.some(name => pathname === `/${name}/themes`)) return send(302, "Open theme playground", { Location: `${pathname}/` });
+    if (runtimeNames.some(name => pathname === `/${name}/dnd`)) return send(302, "Open drag-and-drop playground", { Location: `${pathname}/` });
     if (pathname === "/vue-3/factory") return send(302, "Open factory playground", { Location: "/vue-3/factory/" });
     const factory = /^\/vue-3\/factory\/(index\.html|factory-showcase\.js|factory-showcase\.css)?$/.exec(pathname);
     const themes = /^\/(vue-2\.6|vue-2\.7|vue-3)\/themes\/(index\.html|themes\.js|themes\.css)?$/.exec(pathname);
+    const dnd = /^\/(vue-2\.6|vue-2\.7|vue-3)\/dnd\/(index\.html|dnd\.js|dnd\.css)?$/.exec(pathname);
     const match = /^\/(vue-2\.6|vue-2\.7|vue-3)\/(index\.html|browser\.js|browser\.css)?$/.exec(pathname);
-    if (!match && !factory && !themes) return send(404, "Not found");
-    const consumer = manifest.consumers.get(factory ? "vue-3" : themes ? themes[1] : match[1]);
+    if (!match && !factory && !themes && !dnd) return send(404, "Not found");
+    const consumer = manifest.consumers.get(factory ? "vue-3" : dnd ? dnd[1] : themes ? themes[1] : match[1]);
     if (!consumer) return send(404, "Not found");
     const asset = factory ? (!factory[1] || factory[1] === "index.html" ? "factory-showcase.html" : factory[1])
-      : themes ? (!themes[2] || themes[2] === "index.html" ? "themes.html" : themes[2]) : match[2] || "index.html";
+      : dnd ? (!dnd[2] || dnd[2] === "index.html" ? "dnd.html" : dnd[2])
+        : themes ? (!themes[2] || themes[2] === "index.html" ? "themes.html" : themes[2]) : match[2] || "index.html";
     let descriptor;
     try {
       descriptor = openSync(join(consumer.directory, asset), constants.O_RDONLY | constants.O_NOFOLLOW);
@@ -148,12 +155,13 @@ async function runDemo () {
     await run("npm", ["pack", "--pack-destination", temporaryRoot]);
     const archives = readdirSync(temporaryRoot).filter(filename => filename.endsWith(".tgz"));
     assert.equal(archives.length, 1, "Expected exactly one freshly packed archive");
-    await run(process.execPath, [join(root, "scripts/verify-consumers.mjs"), join(temporaryRoot, archives[0])], {
+    const addonArchive = prepareDndArchive(temporaryRoot);
+    await run(process.execPath, [join(root, "scripts/verify-consumers.mjs"), join(temporaryRoot, archives[0]), addonArchive], {
       ...process.env,
       VUETABLE_DEMO_MANIFEST: manifestPath
     });
     manifest = loadManifest(manifestPath, temporaryRoot);
-    console.log(`\nvuetable-next ${manifest.packageVersion} — one packed archive, three verified applications:`);
+    console.log(`\nvuetable-next ${manifest.packageVersion} with the DnD addon — two packed archives, three verified applications:`);
     for (const consumer of manifest.consumers.values()) {
       console.log(`  Vue ${consumer.version}: http://127.0.0.1:${port}/${consumer.name}/`);
     }

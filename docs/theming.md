@@ -18,7 +18,7 @@
 
 | Mode | Library appearance | Application responsibility |
 | --- | --- | --- |
-| Default | The existing Semantic UI class contract | Load your Semantic UI stylesheet or supply your existing custom theme |
+| Default | The existing Semantic UI class names | Load your Semantic UI stylesheet or supply your existing custom theme |
 | `unstyled` | No library-owned decorative defaults or Semantic icon classes | Colors, borders, spacing, typography, icons and pinned-cell surfaces |
 | `unstyled` + Tailwind preset | Optional utility class maps | Generate the utility CSS in your Tailwind build; extend or replace the maps |
 
@@ -29,7 +29,7 @@ including Tailwind Preflight, still apply. The mode does not remove application
 
 ## Default theme and Vuetify
 
-The default class contract targets Semantic UI. Keep your application's Semantic
+The default class names target Semantic UI. Keep your application's Semantic
 UI theme and import the library stylesheet once:
 
 ```js
@@ -100,7 +100,7 @@ import Vuetable from "vuetable-next/vue2"
 Vue.use(Vuetable, { unstyled: true })
 ```
 
-An explicit `:unstyled="false"` restores the default class contract on one
+An explicit `:unstyled="false"` restores the default class names on one
 instance. Precedence is **instance prop → application default → false**.
 Pagination components resolve the same application default independently.
 
@@ -188,8 +188,8 @@ Unstyled does not change paging, selection or event payloads. No Semantic icon
 font is required for the built-in navigation fallbacks.
 
 Legacy pagination mixins accept `unstyled`. Pagination composables accept it in
-their options object alongside `css`. Their existing explicit `mergeCss()`
-contract remains in place; see [mixins and composables](mixins-and-composables.md).
+their options object alongside `css`. You still need to call `mergeCss()`
+explicitly after changing CSS or mode options; see [mixins and composables](mixins-and-composables.md).
 Outside a component/application context, provide the option explicitly.
 
 ## Mixed and nested tables

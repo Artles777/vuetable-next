@@ -1,7 +1,7 @@
 import { installVuetableConfig } from "./components/useVuetableConfig";
 import type { VuetableInstallOptions, VuetablePluginTarget } from "./components/useVuetableConfig";
 import VuetableComponent from "./components/Vuetable.vue";
-import VuetableColumn from "./components/VuetableColumn";
+import VuetableColumn, { VuetableCheckbox } from "./components/VuetableColumn";
 import VuetableColGutter from "./components/VuetableColGutter.vue";
 import VuetableFieldCheckbox from "./components/VuetableFieldCheckbox.vue";
 import VuetableFieldHandle from "./components/VuetableFieldHandle.vue";
@@ -30,6 +30,7 @@ function install (Vue: VuetablePluginTarget, options?: VuetableInstallOptions) {
   installVuetableConfig(Vue, options);
   Vue.component("vuetable", Vuetable);
   Vue.component("vuetable-column", VuetableColumn);
+  Vue.component("vuetable-checkbox", VuetableCheckbox);
   Vue.component("vuetable-col-gutter", VuetableColGutter);
   Vue.component("vuetable-field-checkbox", VuetableFieldCheckbox);
   Vue.component("vuetable-field-handle", VuetableFieldHandle);
@@ -68,17 +69,20 @@ export {
 
 export default Vuetable;
 
-export { VuetableColumn };
-export type { VuetableColumnProps, VuetableColumnDefinition, VuetableColumnCellScope, VuetableColumnHeaderScope } from "./components/VuetableColumn";
+export type { VuetableHeaderAttrs, VuetableSortOrder, VuetablePaginationData, VuetableField, VuetableProps, VuetableInstance } from "./components/VuetablePublicTypes";
+
+export { VuetableColumn, VuetableCheckbox };
+export type { VuetableColumnProps, VuetableCheckboxProps, VuetableColumnDefinition, VuetableColumnCellScope, VuetableColumnHeaderScope } from "./components/VuetableColumn";
 export type { VuetableGroupValue, VuetableColumnGroup, VuetableTableSlotScope, VuetableTableScope } from "./components/useVuetableColumnGroups";
 export type { VuetableHeaderGroup } from "./components/useVuetableColumnGroups";
 export type { VuetableFixedSide, VuetableCellRegion, VuetableCellProps } from "./components/useVuetableFixedColumns";
+export type { VuetableCellSpan, VuetableCellSpanContext, VuetableCellSpanCallback } from "./components/useVuetableSpans";
 
 export { createVuetable } from "./components/createVuetable";
 export type { CreateVuetableOptions } from "./components/createVuetable";
 
 export type { VuetableFieldContext, VuetableFieldDefinition, VuetableFieldProps, VuetableFieldResult, VuetableFieldRow } from "./components/useVuetableField";
 export type { VuetableFieldCheckboxContext, VuetableFieldCheckboxProps, VuetableFieldCheckboxResult } from "./components/useVuetableFieldCheckbox";
-export type { VuetablePaginationOptions, VuetablePaginationResult } from "./components/useVuetablePagination";
+export type { VuetablePaginationOptions, VuetablePaginationResult, VuetablePaginationSlotScope } from "./components/useVuetablePagination";
 export type { VuetablePaginationInfoOptions, VuetablePaginationInfoResult } from "./components/useVuetablePaginationInfo";
 export type { VuetableInstallOptions } from "./components/useVuetableConfig";

@@ -124,6 +124,10 @@ export default [
     languageOptions: { globals: globals.node }
   },
   {
+    files: ["scripts/stackblitz/examples/**/*.vue"],
+    rules: { "vue/block-lang": ["warn", { script: { lang: ["js", "ts"] } }] }
+  },
+  {
     files: ["test/consumers/**/*.cjs"],
     languageOptions: { sourceType: "commonjs", globals: { ...globals.node, ...globals.browser } },
     rules: { "@typescript-eslint/no-var-requires": "off" }

@@ -5,6 +5,7 @@
 ## Contents
 
 - [Add a subheader and footer rows](#add-a-subheader-and-footer-rows)
+- [Merge totals cells without binding the label to a column](#merge-totals-cells-without-binding-the-label-to-a-column)
 - [Group columns without manual spans](#group-columns-without-manual-spans)
 - [Customize the group row](#customize-the-group-row)
 - [Separators without positional selectors](#separators-without-positional-selectors)
@@ -13,7 +14,7 @@
 
 Keep the standard sortable header and insert your own subheader or totals rows.
 You do not need to replace the entire header or calculate group spans from CSS
-positions. The same contract applies to Vue 2.6, Vue 2.7 and Vue 3.
+positions. The same API works on Vue 2.6, Vue 2.7 and Vue 3.
 
 ## Add a subheader and footer rows
 
@@ -79,7 +80,7 @@ Layout slots expose:
 
 | Property | Meaning |
 | --- | --- |
-| `fields` | All normalized fields, including hidden fields; the legacy contract |
+| `fields` | All normalized fields, including hidden fields, as in the existing API |
 | `visibleFields` | Visible fields in their current display order |
 | `groups` | Contiguous visible groups; empty when grouping is disabled |
 | `columnCount` | Visible data column count, excluding scrollbar gutter |
@@ -87,9 +88,79 @@ Layout slots expose:
 | `scrollVisible` | Whether the table currently needs a scrollbar gutter |
 | `scrollBarWidth` | Gutter width as a CSS length |
 
+## Merge totals cells without binding the label to a column
+
+`colspan` merges adjacent columns; `rowspan` merges adjacent rows. They are HTML
+cell attributes, not CSS classes. Custom header/footer slots can already render
+these attributes. Setting them on a child inside a cell does not merge the cell
+itself, and covered cells must not also be rendered.
+
+A footer with one cell per field follows column order, including a label
+attached to that field. To keep `Total` at the leading edge instead, render it as
+a separate spanning cell. For example, when the first two visible columns are
+the pinned row handle and checkbox, let the label cover those two service columns:
+
+```vue
+<template #tableFooter="{ visibleFields, getCellProps, getSpanProps }">
+  <tr v-if="visibleFields.length" class="totals-row">
+    <td v-bind="getSpanProps(visibleFields.slice(0, 2), 'footer')"
+        :colspan="Math.min(2, visibleFields.length)">
+      Total
+    </td>
+    <td v-for="field in visibleFields.slice(2)"
+        :key="field.name"
+        v-bind="getCellProps(field, 'footer')">
+      {{ totals[field.name] == null ? '—' : totals[field.name] }}
+    </td>
+  </tr>
+</template>
+```
+
+Here `totals` is application-owned data keyed by field name. The label is no
+longer attached to `Campaign`, so reordering business columns moves their totals
+but not the label. Choose the leading span to match your own visible layout;
+do not include numeric columns whose totals must remain individually visible.
+`getSpanProps` supplies matching group/fixed styling, not an automatic merge
+planner. Spans crossing fixed-side boundaries remain unpinned; see
+[fixed-column span rules](fixed-columns.md#styling-and-limits).
+
+For example, `totals = { clicks: 828, leads: 108, revenue: 4500 }` leaves a dash
+under Campaign and the matching sum under each numeric column. The DnD
+playground uses this arrangement with all three integration APIs:
+
+```text
+Move | Select | Campaign | Clicks | Leads | Revenue
+    Total    |    —     |  828   |  108  |  4500
+```
+
+Moving Campaign changes where its dash appears, not where the `Total` label
+appears. Numeric totals still follow their own columns; freezing every footer
+cell by screen position could put a Clicks sum under Revenue after a reorder.
+No DnD prop or changed import is needed: the footer slot owns its layout.
+
+Give every footer cell, including sticky service cells, the same background in
+your application stylesheet. For an unstyled table, for example:
+
+```css
+.totals-row > td {
+  background: #f4f8f5;
+  font-weight: 700;
+}
+```
+
+The normal data-cell renderer supports `cellSpan(context)` and automatically
+omits covered cells; see [body cell merging](cell-spans.md) for examples and
+the restrictions around fixed columns, group boundaries and detail rows. A slot inside a
+normal cell cannot provide that behaviour by itself. Grouped headers and custom
+footer spans use native HTML attributes, while body merging uses this callback.
+
+Column dragging still works from the standard header and body. A merged footer
+row is deliberately not a column-drop destination because a spanning cell has
+no unambiguous single-column target.
+
 ## Group columns without manual spans
 
-Grouping is opt-in. Select an own metadata property with `group-by`:
+Grouping is opt-in. Use `group-by` to select a metadata property defined directly on each field:
 
 ```js
 const fields = [

@@ -34,6 +34,7 @@
     .layout-example .vuetable-header-groups th { background: #e6f5ed; color: #20724d; }
     .layout-example [data-layout-row="subheader"] th { font-weight: normal; text-transform: none; letter-spacing: normal; }
     .layout-example [data-layout-row="totals"] td { font-weight: 700; }
+    #cell-spans td[rowspan], #cell-spans td[colspan] { background: #e6f5ed; color: #20724d; font-weight: 600; vertical-align: middle; border: 1px solid #b9d1c2; }
     .bottom { display: grid; grid-template-columns: 1fr 1.2fr; gap: 18px; }
     .bottom .card { margin: 0; min-width: 0; }
     #status { color: #24734f; font-size: 12px; line-height: 1.7; }
@@ -78,10 +79,15 @@
       <span class="demo-feature-navigation-label">Feature demos</span>
       <a data-demo-section="overview" href="/{{CURRENT_RUNTIME}}/">Overview</a>
       <a data-demo-section="themes" href="/{{CURRENT_RUNTIME}}/themes/">Unstyled + Tailwind</a>
+      <a data-demo-section="dnd" href="/{{CURRENT_RUNTIME}}/dnd/">Drag-and-drop</a>
       <a data-demo-section="factory" href="/vue-3/factory/">Factory playground</a>
     </nav>
   </header>
   <main>
+    <section id="docs-example" class="card" hidden>
+      <div id="docs-table"></div>
+      <pre id="docs-example-state" hidden></pre>
+    </section>
     <section class="card" aria-labelledby="orders-title">
       <div class="top">
         <div>
@@ -124,11 +130,13 @@
       </div>
       <p id="columns-instructions" class="note">Reorder swaps the keyed declarations. Toggle hides or restores Amount.
         Update changes the Customer caption and row values together: both header and cell templates must refresh.
-        Click a header to change sort state; the original Orders overview remains independent. Repeat on each Vue runtime above.</p>
+        Click a header to change sort state; the original Orders overview remains independent. Repeat on each Vue runtime above.
+        Header attributes add native hover tooltips and accessible labels to headers, not body cells.</p>
       <div id="columns-actions" class="actions">
         <button id="columns-reorder" type="button" aria-pressed="false">Reorder columns</button>
         <button id="columns-toggle" type="button" aria-pressed="true">Show Amount column</button>
         <button id="columns-update" type="button">Update caption + rows</button>
+        <button id="columns-header-attrs" type="button" aria-pressed="true">Header attributes</button>
       </div>
       <div class="table-scroll"><div id="columns-table"></div></div>
       <p id="columns-status" class="note" role="status">Loading declarative columns</p>
@@ -168,6 +176,38 @@ const fields = [
 /* Unscoped example CSS; scoped styles need your Vue deep selector. */
 .report-table .vuetable-group-end { border-right: 1px solid #b9d1c2; }</code></pre>
         <p class="note">This short example uses a nonfixed header. The full guide in docs/table-layout.md covers fixed-header gutters, empty overrides, every scope property and declarative-column examples.</p>
+      </details>
+    </section>
+    <section class="card" id="cell-spans" aria-labelledby="spans-title">
+      <h2 id="spans-title">Merged cells · rowspan + colspan</h2>
+      <p class="note">Real merged cells in the table body, not just totals. Covered cells are omitted automatically. Try each example: changes recalculate merges from the displayed rows and visible column order.</p>
+      <div class="actions">
+        <button id="spans-hide" type="button" aria-pressed="false">Hide Leads</button>
+        <button id="spans-reorder" type="button" aria-pressed="false">Reorder columns</button>
+        <button id="spans-fixed" type="button" aria-pressed="false">Fixed header</button>
+        <button id="spans-sort" type="button" aria-pressed="false">Reverse rows</button>
+        <button id="spans-off" type="button" aria-pressed="false">Disable merges</button>
+      </div>
+      <h3>1 · Vertical groups <code>rowspan</code></h3>
+      <p class="note">Each region spans its consecutive records. Totals also demonstrate a label spanning two footer rows and two columns.</p>
+      <div id="spans-vertical"></div>
+      <h3>2 · Wide report rows <code>colspan</code></h3>
+      <p class="note">A report label spans all but the last column. A named content slot supplies its text; Revenue stays independent.</p>
+      <div id="spans-horizontal"></div>
+      <h3>3 · Rectangular blocks <code>rowspan + colspan</code></h3>
+      <p class="note">The first cell covers a 2 × 2 block using declarative <code>VuetableColumn</code> content slots. On Vue 3 this also uses <code>createVuetable</code>; Vue 2 uses the standard table.</p>
+      <div id="spans-block"></div>
+      <p class="note" id="spans-status" role="status">Preparing merged-cell examples…</p>
+      <p class="note">Header and footer slots also accept native spans. Body merges do not cross page ends, open detail rows, service columns, group boundaries or pinned-side boundaries. Row/column DnD pauses while body merges are active.</p>
+      <details><summary>How to merge a body cell</summary>
+        <pre><code>&lt;Vuetable :fields="fields" :data="rows" :api-mode="false"
+  :cell-span="({ rowIndex, columnIndex }) =&gt;
+    rowIndex === 0 &amp;&amp; columnIndex === 0
+      ? { rowspan: 2, colspan: 2 }
+      : null" /&gt;
+
+// The same cellSpan callback works with field objects, named slots,
+// VuetableColumn and createVuetable. No zero-span placeholders needed.</code></pre>
       </details>
     </section>
     <section class="card pinned-example" aria-labelledby="pinned-title">

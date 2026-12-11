@@ -4,6 +4,7 @@
       <template v-if="field.visible">
         <template v-if="headerTable.isFieldComponent(field.name)">
           <component :is="field.name"
+                     v-bind="sanitizeHeaderAttrs(field.headerAttrs, false)"
                      :key="headerTable.getColumnKey(field)"
                      is-header
                      :vuetable="headerTable"
@@ -18,6 +19,7 @@
         </template>
         <template v-else-if="headerTable.isFieldSlot(field.name)">
           <th :key="headerTable.getColumnKey(field)"
+              v-bind="sanitizeHeaderAttrs(field.headerAttrs)"
               :data-vuetable-column="headerTable.getCellProps(field, 'header')['data-vuetable-column']"
               :class="headerClass('vuetable-th-slot', field)"
               :style="[{ width: field.width }, headerTable.getCellProps(field, 'header').style]"
@@ -27,12 +29,13 @@
         </template>
         <template v-else-if="getHeaderSlot(field)">
           <th :key="headerTable.getColumnKey(field)"
+              v-bind="sanitizeHeaderAttrs(field.headerAttrs)"
               :id="'_' + field.name"
               :data-vuetable-column="headerTable.getCellProps(field, 'header')['data-vuetable-column']"
               :class="headerClass('vuetable-th', field)"
               :style="[{ width: field.width }, headerTable.getCellProps(field, 'header').style]"
               @click="onColumnHeaderClicked(field, $event)">
-            <slot-outlet :content="getHeaderSlot(field)" :scope="{ column: field, index: fieldIndex }">
+            <slot-outlet :content="getHeaderSlot(field)" :scope="{ column: field, index: fieldIndex, rows: headerTable.tableData || [] }">
             </slot-outlet>
             <span v-html="renderTitle(field, true)">
             </span>
@@ -40,6 +43,7 @@
         </template>
         <template v-else>
           <th :key="headerTable.getColumnKey(field)"
+              v-bind="sanitizeHeaderAttrs(field.headerAttrs)"
               :id="'_' + field.name"
               :data-vuetable-column="headerTable.getCellProps(field, 'header')['data-vuetable-column']"
               :class="headerClass('vuetable-th', field)"
@@ -66,8 +70,11 @@ import { inject } from "vue-demi";
 import type { VuetableContext } from "./VuetableContext";
 import type { VuetableFixedSide } from "./useVuetableFixedColumns";
 import { SlotOutlet } from "./VuetableRenderBoundary";
+import { sanitizeHeaderAttrs } from "./headerAttrs";
+import type { VuetableHeaderAttrs } from "./VuetablePublicTypes";
 
 export interface Field {
+  headerAttrs?: VuetableHeaderAttrs | null
   fixed?: VuetableFixedSide
   fixedOrder?: number
   $_columnKey?: string
@@ -218,7 +225,7 @@ export default defineComponent({
       headerTable.orderBy(field, event as Event & { [key: string]: string });
     }
 
-    return { headerTable, getHeaderSlot, stripPrefix, headerClass, toSnakeCase, sortClass, sortIcon, isInCurrentSortGroup, hasSortableIcon, currentSortOrderPosition, fieldIsInSortOrderPosition, renderTitle, getTitle, sortIconOpacity, renderIconTag, onColumnHeaderClicked, VuetableColGutter };
+    return { headerTable, sanitizeHeaderAttrs, getHeaderSlot, stripPrefix, headerClass, toSnakeCase, sortClass, sortIcon, isInCurrentSortGroup, hasSortableIcon, currentSortOrderPosition, fieldIsInSortOrderPosition, renderTitle, getTitle, sortIconOpacity, renderIconTag, onColumnHeaderClicked, VuetableColGutter };
   }
 });
 </script>

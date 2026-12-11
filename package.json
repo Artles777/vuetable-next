@@ -1,14 +1,26 @@
 {
   "name": "vuetable-next",
   "description": "Data table for Vue 2.6, Vue 2.7 and Vue 3, with a vuetable-2-compatible API.",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "author": "Artem Alesenko",
   "type": "module",
-  "files": ["dist/**/*.js", "dist/**/*.cjs", "dist/**/*.d.ts", "dist/**/*.css", "style.css", "vue2.js", "vue3.js"],
+  "files": [
+    "dist/**/*.js", "dist/**/*.cjs", "dist/**/*.d.ts", "dist/**/*.css", "style.css", "vue2.js", "vue3.js", "vue2/table.js", "vue3/table.js",
+    "!dist/types/components/axiosLoader.d.ts",
+    "!dist/types/components/fetchAxios.d.ts",
+    "!dist/types/components/resolveVuetableCss.d.ts",
+    "!dist/types/components/useVuetableColumns.d.ts",
+    "!dist/types/components/VuetableColGroup.vue.d.ts",
+    "!dist/types/components/VuetableCssSemanticUI.d.ts",
+    "!dist/types/components/VuetableDetailHost.vue.d.ts"
+  ],
   "private": false,
   "PascalCasedName": "VuetableNext",
   "main": "./dist/selector.cjs",
   "module": "./dist/index.js",
+  "browser": {
+    "./dist/private/axios-loader.cjs": "./dist/private/axios-loader.browser.cjs"
+  },
   "types": "./dist/public.d.ts",
   "typesVersions": {
     "*": {
@@ -76,10 +88,15 @@
     "url": "git+https://github.com/Artles777/vuetable-next.git"
   },
   "scripts": {
+    "docs:build": "node scripts/build-docs.mjs",
+    "docs:dev": "node scripts/build-docs.mjs --dev",
+    "docs:preview": "npm --prefix website run preview -- --host 127.0.0.1 --port 8000 --strictPort",
+    "docs:check": "node scripts/verify-docs-site.mjs",
+    "docs:test": "node --test test/docs-*.mjs && npm --prefix website test",
     "demo": "node scripts/serve-demo.mjs",
     "test:demo": "node --test demo/verify-server.mjs",
-    "lint": "eslint src demo test scripts types vite.config.ts vitest.config.ts eslint.config.js vue2.js vue3.js --max-warnings 0",
-    "lint:fix": "eslint src demo test scripts types vite.config.ts vitest.config.ts eslint.config.js vue2.js vue3.js --max-warnings 0 --fix",
+    "lint": "eslint src demo test scripts types website/scripts website/test website/.vitepress/theme website/.vitepress/config.mts vite.config.ts vitest.config.ts eslint.config.js vue2.js vue3.js --max-warnings 0",
+    "lint:fix": "eslint src demo test scripts types website/scripts website/test website/.vitepress/theme website/.vitepress/config.mts vite.config.ts vitest.config.ts eslint.config.js vue2.js vue3.js --max-warnings 0 --fix",
     "dev": "vue-demi-switch 3 && vite",
     "dev:2": "vue-demi-switch 2 vue2 && vite",
     "build": "node scripts/build.mjs",

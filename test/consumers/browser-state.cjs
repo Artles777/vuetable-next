@@ -9,6 +9,7 @@ const dom = new JSDOM(`<!doctype html><html><body>
   <button id="clear"></button><button id="reload"></button><button id="detail"></button>
   <div id="columns-table"></div><div id="columns-status"></div><pre id="columns-result"></pre>
   <button id="columns-reorder" aria-pressed="false"></button><button id="columns-toggle" aria-pressed="true"></button><button id="columns-update"></button>
+  <button id="columns-header-attrs" aria-pressed="true"></button>
   <div id="layout-table"></div><div id="layout-status"></div><pre id="layout-result"></pre>
   <button id="layout-hide" aria-pressed="true"></button><button id="layout-reorder" aria-pressed="false"></button><button id="layout-caption" aria-pressed="false"></button>
   <button id="layout-fixed" aria-pressed="false"></button><button id="layout-overflow" aria-pressed="false"></button>
@@ -17,7 +18,7 @@ const dom = new JSDOM(`<!doctype html><html><body>
   <button id="pinned-reorder" aria-pressed="false"></button><button id="pinned-fixed" aria-pressed="false"></button><button id="pinned-narrow" aria-pressed="false"></button><button id="pinned-declarations" aria-pressed="false"></button>
   <button id="pinned-preserve" aria-pressed="false"></button>
   <button id="pinned-ranks" aria-pressed="false"></button>
-</body></html>`, { url: "http://localhost/", pretendToBeVisual: true });
+</body></html>`, { url: process.argv[3] === "hero" ? "http://localhost/?embed=hero" : "http://localhost/", pretendToBeVisual: true });
 for (const name of ["window", "document", "navigator", "Node", "Element", "HTMLElement", "SVGElement", "Event", "MouseEvent"]) {
   Object.defineProperty(global, name, { configurable: true, value: dom.window[name] });
 }
@@ -30,6 +31,31 @@ async function verify () {
   const Vue = require("vue");
   require("./browser.cjs");
   await Vue.nextTick();
+  if (process.argv[3] === "hero") {
+    const scenario = Vue.version.startsWith("2.6.")
+      ? { titles: ["Order", "Amount"], codes: ["Order #1042", "Order #1043"], amounts: [240, 180] }
+      : Vue.version.startsWith("2.7.")
+        ? { titles: ["Team", "Members"], codes: ["Design", "Engineering"], amounts: [8, 16] }
+        : { titles: ["Campaign", "Leads"], codes: ["Search ads", "Social ads"], amounts: [128, 96] };
+    const readState = () => JSON.parse(document.getElementById("result").textContent);
+    const headers = Array.from(document.querySelector("thead").querySelectorAll("th"));
+    assert.deepEqual(headers.slice(1).map(header => header.textContent.trim()), scenario.titles);
+    assert.deepEqual(readState().rows.map(row => row.code), scenario.codes);
+    assert.deepEqual(readState().rows.map(row => row.amount), scenario.amounts);
+    headers[2].dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+    await Vue.nextTick();
+    await Vue.nextTick();
+    assert.deepEqual(readState().rows.map(row => row.amount), scenario.amounts.slice().sort((left, right) => left - right));
+    const checkbox = document.querySelector("tbody input[type=checkbox]");
+    checkbox.checked = true;
+    checkbox.dispatchEvent(new window.Event("change", { bubbles: true }));
+    await Vue.nextTick();
+    await Vue.nextTick();
+    assert.deepEqual(readState().selected, [readState().rows[0].id]);
+    assert.deepEqual(readState().errors, []);
+    console.log(`PASS hero scenario, sorting and selection on Vue ${Vue.version}`);
+    return;
+  }
   const rows = [{ id: 1, code: "First row", amount: 100 }, { id: 2, code: "Second row", amount: 200 }];
   function assertState (selected, events, message) {
     assert.deepEqual(JSON.parse(document.getElementById("result").textContent), {
@@ -71,6 +97,103 @@ async function verify () {
   await changeCheckbox("thead input[type=checkbox]", false);
   assertState([], 1, "Native clearing must preserve the custom-event counter");
   assert.equal(document.getElementById("status").textContent, "PASS: mounted package root without runtime errors");
+  const overviewState = () => JSON.parse(document.getElementById("result").textContent);
+  const overviewCodes = () => Array.from(document.querySelector("tbody").querySelectorAll("tr:not(.vuetable-detail-row)"), row => row.cells[1].textContent.trim());
+  async function sortOverview (title) {
+    const header = Array.from(document.querySelector("thead").querySelectorAll("th")).find(cell => cell.textContent.trim() === title);
+    assert.ok(header, `Missing overview header: ${title}`);
+    header.click();
+    await Vue.nextTick();
+    await Vue.nextTick();
+  }
+  await sortOverview("Code");
+  assert.deepEqual(overviewCodes(), ["First row", "Second row"]);
+  await sortOverview("Code");
+  assert.deepEqual(overviewCodes(), ["Second row", "First row"], "HERO-SORT-01: Code descending must reorder rendered rows");
+  await changeCheckbox("tbody input[type=checkbox]", true);
+  assert.deepEqual(overviewState().selected, [2], "Selection must follow the sorted row identity");
+  await changeCheckbox("thead input[type=checkbox]", false);
+  await sortOverview("Code");
+  assert.deepEqual(overviewCodes(), ["First row", "Second row"], "Code ascending must restore row order");
+  await sortOverview("Amount");
+  assert.deepEqual(overviewState().rows.map(row => row.amount), [100, 200]);
+  await sortOverview("Amount");
+  assert.deepEqual(overviewCodes(), ["Second row", "First row"], "Amount descending must reorder rendered rows");
+  assert.deepEqual(overviewState().rows.map(row => row.amount), [200, 100]);
+  document.getElementById("replace").click();
+  await Vue.nextTick();
+  await sortOverview("Code");
+  document.getElementById("reload").click();
+  await Vue.nextTick();
+  await Vue.nextTick();
+  assert.deepEqual(overviewState(), {
+    vue: Vue.version,
+    rows: [{ id: 3, code: "Replacement row", amount: 300 }],
+    selected: [], events: 1, errors: []
+  }, "HERO-SORT-01: replace, sort and reload must retain replacement source rows");
+  assert.deepEqual(overviewCodes(), ["Replacement row"]);
+  document.getElementById("detail").click();
+  await Vue.nextTick();
+  assert.ok(document.querySelector("tbody").textContent.includes("Detail Replacement row"), "Details must follow the replacement row");
+  document.getElementById("detail").click();
+  await Vue.nextTick();
+  const columnsRoot = document.getElementById("columns-table");
+  const columnHeader = field => document.getElementById(`columns-header-${field}`).closest("th");
+  const nameHeader = columnHeader("name");
+  const defaultHeaderId = nameHeader.id;
+  const defaultHeaderClass = nameHeader.className;
+  const headerAttrsButton = document.getElementById("columns-header-attrs");
+  async function columnsClick (id) {
+    document.getElementById(id).click();
+    await Vue.nextTick();
+    await Vue.nextTick();
+  }
+  function checkColumnAttrs (enabled, caption = "Customer") {
+    for (const [field, label, tooltip] of [["name", caption, `${caption}: customer name`], ["amount", "Amount", "Amount: order total in USD"]]) {
+      const header = columnHeader(field);
+      assert.equal(header.getAttribute("data-testid"), enabled ? `${field}-header` : null);
+      assert.equal(header.getAttribute("title"), enabled ? tooltip : null);
+      assert.equal(header.getAttribute("aria-label"), enabled ? label : null);
+      assert.equal(header.getAttribute("scope"), enabled ? "col" : null);
+    }
+    assert.equal(headerAttrsButton.getAttribute("aria-pressed"), String(enabled));
+    assert.equal(JSON.parse(document.getElementById("columns-result").textContent).headerAttrsEnabled, enabled);
+    assert.equal(columnsRoot.querySelector("tbody [data-testid], tbody [title], tbody [aria-label], tbody [scope]"), null);
+    assert.equal(nameHeader.id, defaultHeaderId);
+    assert.equal(nameHeader.className, defaultHeaderClass);
+  }
+  checkColumnAttrs(true);
+  function checkHeaderRows (count) {
+    for (const field of ["name", "amount"]) {
+      const header = document.getElementById(`columns-header-${field}`);
+      assert.equal(header.getAttribute("data-header-row-count"), String(count));
+      assert.ok(header.textContent.endsWith(`(${count})`));
+    }
+  }
+  checkHeaderRows(2);
+  for (const enabled of [false, true]) {
+    await columnsClick("columns-header-attrs");
+    checkColumnAttrs(enabled);
+  }
+  await columnsClick("columns-update");
+  checkHeaderRows(1);
+  checkColumnAttrs(true, "Customer · revision 1");
+  await columnsClick("columns-reorder");
+  assert.equal(columnHeader("name"), nameHeader, "Reorder preserves keyed header identity");
+  assert.equal(columnsRoot.querySelector("th").getAttribute("data-testid"), "amount-header");
+  checkColumnAttrs(true, "Customer · revision 1");
+  await columnsClick("columns-header-attrs");
+  checkColumnAttrs(false, "Customer · revision 1");
+  await columnsClick("columns-header-attrs");
+  checkColumnAttrs(true, "Customer · revision 1");
+  await columnsClick("columns-reorder");
+  await columnsClick("columns-header-attrs");
+  checkColumnAttrs(false, "Customer · revision 1");
+  await columnsClick("columns-header-name");
+  assert.deepEqual(JSON.parse(document.getElementById("columns-result").textContent).sortOrder, [{ field: "name", sortField: "name", direction: "asc" }]);
+  await columnsClick("columns-header-attrs");
+  assert.equal(nameHeader.getAttribute("data-testid"), "name-header");
+  assert.deepEqual(JSON.parse(document.getElementById("columns-result").textContent).sortOrder, [{ field: "name", sortField: "name", direction: "asc" }]);
   const amountButton = document.getElementById("columns-toggle");
   assert.equal(amountButton.getAttribute("aria-pressed"), "true");
   for (const visible of [false, true]) {
@@ -79,7 +202,7 @@ async function verify () {
     await Vue.nextTick();
     assert.equal(amountButton.getAttribute("aria-pressed"), String(visible));
     assert.equal(JSON.parse(document.getElementById("columns-result").textContent).amountVisible, visible);
-    assert.equal(document.getElementById("columns-table").textContent.includes("$125.00"), visible);
+    assert.equal(document.getElementById("columns-table").textContent.includes("$135.00"), visible);
   }
   const layoutRoot = () => document.getElementById("layout-table");
   const groupSpans = () => Array.from(layoutRoot().querySelectorAll(".vuetable-header-groups th[scope=colgroup]"), cell => [cell.textContent.trim(), cell.colSpan]);
