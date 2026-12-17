@@ -16,18 +16,6 @@ const sortCss = {
   ascendingIcon: "sort-up", descendingIcon: "sort-down", sortableIcon: "sort-none",
   renderIcon: classes => classes.includes("sort-up") ? "↑" : classes.includes("sort-down") ? "↓" : "↕"
 };
-function dataManager (sortOrder) {
-  return rows.slice().sort((left, right) => {
-    for (const sort of sortOrder) {
-      const field = sort.sortField || sort.field;
-      const comparison = typeof left[field] === "number"
-        ? left[field] - right[field]
-        : left[field].localeCompare(right[field]);
-      if (comparison) return sort.direction === "asc" ? comparison : -comparison;
-    }
-    return 0;
-  });
-}
 </script>
 
 <template>
@@ -35,10 +23,10 @@ function dataManager (sortOrder) {
     <h1>
       Sorting
     </h1>
-    <Vuetable :api-mode="false" :fields="fields" :data-manager="dataManager" :sort-order="sortOrder" :sort-reset="sortReset" :css="sortCss" >
+    <Vuetable local-sort :api-mode="false" :fields="fields" :data="rows" :sort-order="sortOrder" :sort-reset="sortReset" :css="sortCss" >
     </Vuetable>
     <p>
-      Click a heading to sort ascending or descending. With sort-reset=1, the third click restores the original order.
+      Click a heading to sort ascending or descending. local-sort sorts a copy of rows; with sort-reset=1, the third click restores the original order.
     </p>
   </section>
 </template>

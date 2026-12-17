@@ -210,6 +210,19 @@ const fields = [
 // VuetableColumn and createVuetable. No zero-span placeholders needed.</code></pre>
       </details>
     </section>
+    <section class="card" id="details-section" aria-labelledby="details-title">
+      <h2 id="details-title">Detail rows · accordion + local sorting</h2>
+      <p class="note">Click a row to open its details. In accordion mode (<code>detail-row-mode="accordion"</code>) opening another record closes the previous one. <code>local-sort</code> sorts a copy of the local array: click a heading (Alt+click adds a column, the third click resets), or rotate the source rows — the open record and the sort order follow.</p>
+      <div class="actions">
+        <button id="details-mode" type="button" aria-pressed="true">Accordion mode</button>
+        <button id="details-open" type="button">Open every detail</button>
+        <button id="details-shuffle" type="button">Rotate source rows</button>
+        <button id="details-reset" type="button">Reset sorting</button>
+      </div>
+      <div class="table-scroll"><div id="details-table"></div></div>
+      <p class="note" id="details-status" role="status">Preparing detail rows…</p>
+      <pre id="details-result" aria-live="polite" hidden></pre>
+    </section>
     <section class="card pinned-example" aria-labelledby="pinned-title">
       <h2 id="pinned-title">Pinned columns · left and right</h2>
       <p class="note">Scroll horizontally inside this table. Two identity columns stay left and two financial columns stay right. Hide Customer, change the middle order, resize the container or switch to fixed headers. The custom subheader and totals use the same public styling helpers.</p>

@@ -119,12 +119,12 @@ function materialize (directory, files) {
 }
 
 const runtimes = { "vue-2.6": "2.6.14", "vue-2.7": "2.7.16", "vue-3": "3.5.46" };
-const slugs = ["basic", "sorting", "selection", "pagination", "columns", "groups", "fixed-columns", "merged-cells", "themes", "drag-and-drop", "factory"];
+const slugs = ["basic", "sorting", "selection", "pagination", "columns", "groups", "fixed-columns", "merged-cells", "details", "themes", "drag-and-drop", "factory"];
 
-test("exports 31 SFC projects sharing three locked compiler bases", { timeout: 240000 }, async () => {
+test("exports 34 SFC projects sharing three locked compiler bases", { timeout: 240000 }, async () => {
   const outDir = join(temporary, "output");
   const result = exportStackblitz({ archivePath, addonArchivePath, outDir, expectedPackageVersion: version });
-  assert.equal(result.files.length, 65);
+  assert.equal(result.files.length, 71);
   for (const [runtime, vue] of Object.entries(runtimes)) {
     const base = JSON.parse(readFileSync(join(outDir, runtime, "base.json")));
     const manifest = JSON.parse(base["package.json"]);
@@ -176,6 +176,15 @@ test("exports 31 SFC projects sharing three locked compiler bases", { timeout: 2
         assert.match(project["App.vue"], /order total in USD/);
         assert.match(project["App.vue"], /Customer · revision/);
         assert.match(project["App.vue"], /Toggle amount[\s\S]*Reverse columns[\s\S]*Update caption[\s\S]*Header attributes/);
+      }
+      if (slug === "sorting") {
+        assert.match(project["App.vue"], /<Vuetable local-sort [^>]*:data="rows"/);
+        assert.doesNotMatch(project["App.vue"], /dataManager|data-manager/);
+      }
+      if (slug === "details") {
+        assert.match(project["App.vue"], /local-sort/);
+        assert.match(project["App.vue"], /:detail-row-mode="accordion \? 'accordion' : 'multiple'"/);
+        assert.ok(project["OrderDetail.vue"]);
       }
       if (slug === "pagination") {
         assert.deepEqual([...project["App.vue"].matchAll(/\{ id: (\d+), name:/g)].map(match => Number(match[1])),
@@ -251,7 +260,7 @@ async function interact (dom, element) {
   await new Promise(resolve => setTimeout(resolve, 50));
 }
 
-test("installs, builds and mounts all 31 actual SFC projects from the supplied archive", { skip: !process.env.STACKBLITZ_TEST_ARCHIVE, timeout: 900000 }, async context => {
+test("installs, builds and mounts all 34 actual SFC projects from the supplied archive", { skip: !process.env.STACKBLITZ_TEST_ARCHIVE, timeout: 900000 }, async context => {
   const outDir = join(temporary, "actual-output");
   assert.ok(process.env.STACKBLITZ_TEST_DND_ARCHIVE, "STACKBLITZ_TEST_DND_ARCHIVE is required alongside STACKBLITZ_TEST_ARCHIVE");
   exportStackblitz({ archivePath: process.env.STACKBLITZ_TEST_ARCHIVE, addonArchivePath: process.env.STACKBLITZ_TEST_DND_ARCHIVE, outDir, expectedPackageVersion: version });
@@ -281,6 +290,17 @@ test("installs, builds and mounts all 31 actual SFC projects from the supplied a
             assert.ok(names()[0].includes("Taylor Park"));
             await interact(dom, heading);
             assert.deepEqual(names(), initial);
+          }
+          if (slug === "details") {
+            assert.ok(names()[0].includes("Taylor Park"), "initial sort-order is applied locally");
+            const rows = () => [...document.querySelectorAll(".vuetable tbody tr[item-index]")];
+            await interact(dom, rows()[0]);
+            await interact(dom, rows()[1]);
+            assert.equal(document.querySelectorAll(".order-detail").length, 1);
+            assert.match(document.querySelector(".order-detail").textContent, /Sam Rivera/);
+            await interact(dom, document.querySelector('button[aria-pressed]'));
+            await interact(dom, rows()[2]);
+            assert.equal(document.querySelectorAll(".order-detail").length, 2);
           }
           if (slug === "selection") {
             await interact(dom, document.querySelector('tbody input[type="checkbox"]'));
@@ -454,5 +474,5 @@ test("installs, builds and mounts all 31 actual SFC projects from the supplied a
       });
     }
   }
-  assert.equal(count, 31);
+  assert.equal(count, 34);
 });

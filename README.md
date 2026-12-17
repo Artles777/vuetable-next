@@ -413,9 +413,10 @@ The endpoint returns an Axios response body such as:
 ```
 
 `initial-page` controls the first API page; `per-page` controls the requested page
-size. A sortable field sends sort state to the server. With local arrays, your
-application owns sorting and pagination, for example through `data-manager`;
-clicking a sortable header alone does not reorder the array.
+size. A sortable field sends sort state to the server. With local arrays,
+clicking a sortable header alone does not reorder the array: add `local-sort` to
+let the table sort a copy of `data` (the original array is never mutated), or own
+sorting and pagination in the application through `data-manager`.
 
 Add `sort-reset` to cycle header clicks through ascending, descending and
 unsorted states. Without it, the existing ascending/descending cycle is unchanged.
@@ -450,7 +451,8 @@ for the complete slot contract and styling responsibilities.
 All are named public exports. Both approaches work on all supported runtimes;
 Vue 2.6 needs the plugin shown in the quick start. Set `detail-row-component`
 for expandable content and call `table.toggleDetailRow(recordId)` on the table
-instance to toggle it.
+instance to toggle it. Add `detail-row-mode="accordion"` to keep only one detail
+row open at a time.
 
 Keep legacy mixins or use composables in `setup()` on all three runtimes:
 [paired examples and event wiring](https://github.com/Artles777/vuetable-next/blob/main/docs/mixins-and-composables.md).

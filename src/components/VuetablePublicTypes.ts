@@ -57,11 +57,13 @@ export interface VuetableProps<Row = any, Data = any> {
   loadOnStart?: boolean;
   eventPrefix?: string;
   data?: Data;
+  localSort?: boolean;
   perPage?: number;
   initialPage?: number;
   firstPage?: number;
   sortOrder?: VuetableSortOrder[];
   sortReset?: boolean;
+  detailRowMode?: "multiple" | "accordion";
   trackBy?: string;
   css?: Record<string, any>;
   [key: string]: any;

@@ -8,7 +8,7 @@ import * as examples from '../.vitepress/theme/example-catalog.mjs';
 
 const root = new URL('../../', import.meta.url);
 const read = path => readFileSync(new URL(path, root), 'utf8');
-const slugs = ['basic', 'sorting', 'selection', 'pagination', 'columns', 'groups', 'fixed-columns', 'merged-cells', 'themes', 'drag-and-drop', 'factory'];
+const slugs = ['basic', 'sorting', 'selection', 'pagination', 'columns', 'groups', 'fixed-columns', 'merged-cells', 'details', 'themes', 'drag-and-drop', 'factory'];
 
 test('sandbox links preserve runtime, feature and sorting mode without depending on GitHub main', () => {
   for (const slug of slugs) {
@@ -39,6 +39,7 @@ test('every feature links its actual sources locally and to GitHub main', () => 
     groups: ['test/consumers/browser.cjs', 'demo/showcase.html', 'test/consumers/docs-browser.cjs', 'test/consumers/spans-browser.cjs'],
     'fixed-columns': ['test/consumers/browser.cjs', 'demo/showcase.html', 'test/consumers/docs-browser.cjs', 'test/consumers/spans-browser.cjs'],
     'merged-cells': ['test/consumers/spans-browser.cjs', 'demo/showcase.html', 'test/consumers/browser.cjs', 'test/consumers/docs-browser.cjs'],
+    details: ['test/consumers/details-browser.cjs', 'demo/showcase.html', 'test/consumers/browser.cjs', 'test/consumers/docs-browser.cjs'],
     themes: ['test/consumers/themes.cjs', 'demo/themes.html', 'demo/tailwind-utilities.css'],
     'drag-and-drop': ['test/consumers/dnd-browser.cjs', 'demo/dnd.html'],
     factory: ['test/consumers/factory-showcase.cjs', 'demo/factory.html'],
@@ -70,7 +71,7 @@ test('editable source links select the matching Vue component', () => {
 
 test('every overview feature includes the full browser entry chain', () => {
   assert.match(read('demo/showcase.html'), /<script src="\{\{RUNTIME_PATH\}\}\/browser\.js"><\/script>/u);
-  for (const companion of ['docs-browser.cjs', 'spans-browser.cjs']) {
+  for (const companion of ['docs-browser.cjs', 'spans-browser.cjs', 'details-browser.cjs']) {
     assert.ok(read('test/consumers/browser.cjs').includes(`require("./${companion}")`));
   }
   for (const slug of ['basic', 'sorting', 'selection', 'pagination', 'columns', 'groups', 'fixed-columns', 'merged-cells']) {

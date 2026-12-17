@@ -16,8 +16,8 @@ describe("lean package contract", () => {
     expect(packageJson.exports[`./${runtime}/table` as "./vue2/table" | "./vue3/table"].import).toBe(`./dist/${runtime}-table.js`);
   });
 
-  it("keeps the unpublished core version and ordinary entry contract unchanged", () => {
-    expect(packageJson.version).toBe("1.3.0");
+  it("keeps the 1.4.0 core version and ordinary entry contract unchanged", () => {
+    expect(packageJson.version).toBe("1.4.0");
     expect(Object.keys(packageJson.exports)).toEqual([
       ".", "./vue2", "./vue3", "./vue2/table", "./vue3/table", "./themes/tailwind",
       "./structure.css", "./themes/semantic.css", "./style.css", "./package.json"

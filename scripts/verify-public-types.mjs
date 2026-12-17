@@ -210,6 +210,14 @@ ${addonInstalled ? `// @ts-expect-error Wrapper props retain the boolean sorting
 const invalidWrapperSortResetProps: import("vuetable-dnd").VuetableDraggableProps = { rows: [], sortReset: "true" };
 void [wrapperSortResetProps, invalidWrapperSortResetProps];` : ""}
 void [sortResetProps, sortResetDisabledProps, leanSortResetProps, invalidSortResetProps];
+const localFeatureProps: VuetableProps = { localSort: true, detailRowMode: "accordion" };
+const defaultFeatureProps: import("vuetable-next/vue2").VuetableProps = { localSort: false, detailRowMode: "multiple" };
+const leanFeatureProps: import("vuetable-next/vue2/table").VuetableProps = localFeatureProps;
+// @ts-expect-error Local sorting accepts booleans, not strings.
+const invalidLocalSortProps: VuetableProps = { localSort: "true" };
+// @ts-expect-error Detail row mode accepts only multiple or accordion.
+const invalidDetailRowModeProps: VuetableProps = { detailRowMode: "single" };
+void [localFeatureProps, defaultFeatureProps, leanFeatureProps, invalidLocalSortProps, invalidDetailRowModeProps];
 const span: VuetableCellSpan = { rowspan: 2, colspan: 2 };
 const spanCallback: VuetableCellSpanCallback<Campaign> = (context: VuetableCellSpanContext<Campaign>) => context.row.id === 1 ? span : null;
 const spanProps: VuetableProps = { cellSpan: spanCallback };
@@ -441,6 +449,17 @@ const invalidNativeSortResetProps: NativeProps = { sortReset: "true" };
 const invalidNativeComponentSortResetProps: InstanceType<typeof RichVue3>["$props"] = { fields: ["name"], sortReset: "true" };
 // @ts-expect-error Factory component props reject string sorting values.
 const invalidNativeFactorySortResetProps: InstanceType<typeof NativeFactory>["$props"] = { fields: ["name"], sortReset: "true" };
+const nativeFeatureProps: NativeProps = { localSort: true, detailRowMode: "accordion" };
+const nativeLeanFeatureProps: import("vuetable-next/vue3/table").VuetableProps = { localSort: false, detailRowMode: "multiple" };
+const nativeComponentFeatureProps: InstanceType<typeof RichVue3>["$props"] = { fields: ["name"], localSort: true, detailRowMode: "accordion" };
+const nativeFactoryFeatureProps: InstanceType<typeof NativeFactory>["$props"] = { fields: ["name"], localSort: true, detailRowMode: "multiple" };
+// @ts-expect-error Native public props reject unknown detail modes.
+const invalidNativeDetailRowMode: NativeProps = { detailRowMode: "single" };
+// @ts-expect-error Native component props reject string local sorting values.
+const invalidNativeComponentLocalSort: InstanceType<typeof RichVue3>["$props"] = { fields: ["name"], localSort: "true" };
+// @ts-expect-error Factory component props reject unknown detail modes.
+const invalidNativeFactoryDetailRowMode: InstanceType<typeof NativeFactory>["$props"] = { fields: ["name"], detailRowMode: "single" };
+void [nativeFeatureProps, nativeLeanFeatureProps, nativeComponentFeatureProps, nativeFactoryFeatureProps, invalidNativeDetailRowMode, invalidNativeComponentLocalSort, invalidNativeFactoryDetailRowMode];
 void [nativeSortResetProps, nativeSortResetDisabledProps, nativeComponentSortResetProps, nativeFactorySortResetProps, invalidNativeSortResetProps, invalidNativeComponentSortResetProps, invalidNativeFactorySortResetProps];
 nativeTable.fireEvent("custom", 42);
 import { useVuetablePagination as useNativePagination, useVuetablePaginationInfo as useNativeInfo } from "vuetable-next/vue3";

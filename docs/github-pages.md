@@ -169,8 +169,8 @@ git diff --check
 ```
 
 Inspect the homepage and guide navigation at desktop and mobile widths. In the
-demos, check runtime switching, theme controls, sorting, selection, row/column
-dragging and the Vue 3 factory. Open a demo from the site and directly by its URL:
+demos, check runtime switching, theme controls, sorting, selection, accordion
+detail rows, row/column dragging and the Vue 3 factory. Open a demo from the site and directly by its URL:
 plain HTML examples must not be handled as VitePress document routes.
 
 The initial manual workflow deliberately avoids publishing unfinished library

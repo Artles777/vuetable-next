@@ -437,7 +437,8 @@ test("DOCS-R02 selected fixture reporters block readiness even with a rendered t
     ["columns", "columns-result", '{"errors":[]}', '{"errors":["Render failed"]}', 'id="columns-section"'],
     ["groups", "result", '{"errors":[]}', '{"errors":["Render failed"]}', 'aria-labelledby="layout-title"'],
     ["fixed-columns", "result", '{"errors":[]}', '{"errors":["Render failed"]}', 'aria-labelledby="pinned-title"'],
-    ["merged-cells", "spans-status", "Merges enabled · normal header · Vue 3.5.46", "Runtime error: Render failed", 'id="cell-spans"']
+    ["merged-cells", "spans-status", "Merges enabled · normal header · Vue 3.5.46", "Runtime error: Render failed", 'id="cell-spans"'],
+    ["details", "details-result", '{"errors":[]}', '{"errors":["Render failed"]}', 'id="details-section"']
   ]) {
     const directory = { themes: "themes/", "drag-and-drop": "dnd/", factory: "factory/" }[example] || "";
     const dom = new JSDOM(readFileSync(join(options.outDir, `vue-3/${directory}index.html`), "utf8"), {

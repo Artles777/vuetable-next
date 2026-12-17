@@ -203,6 +203,9 @@ for (const consumer of cases) {
   writeFileSync(join(directory, "spans-browser.cjs"), readFileSync(join(root, "test/consumers/spans-browser.cjs")));
   writeFileSync(join(directory, "spans-state.cjs"), readFileSync(join(root, "test/consumers/spans-state.cjs")));
   execFileSync(process.execPath, ["spans-state.cjs", root], { cwd: directory, stdio: "inherit", timeout: 30000 });
+  writeFileSync(join(directory, "details-browser.cjs"), readFileSync(join(root, "test/consumers/details-browser.cjs")));
+  writeFileSync(join(directory, "details-state.cjs"), readFileSync(join(root, "test/consumers/details-state.cjs")));
+  execFileSync(process.execPath, ["details-state.cjs", root], { cwd: directory, stdio: "inherit", timeout: 30000 });
   writeFileSync(join(directory, "browser.cjs"), readFileSync(join(root, "test/consumers/browser.cjs")));
   writeFileSync(join(directory, "docs-browser.cjs"), readFileSync(join(root, "test/consumers/docs-browser.cjs")));
   writeFileSync(join(directory, "docs-browser-state.cjs"), readFileSync(join(root, "test/consumers/docs-browser-state.cjs")));

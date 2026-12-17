@@ -71,6 +71,8 @@ For startup versus total download costs and bundler limitations, read
 | Task | Guide |
 | --- | --- |
 | Use familiar fields, sorting, pagination, events and detail rows | [Table basics](table-basics.md) |
+| Sort a local array automatically without a data manager | [Automatic local sorting](table-basics.md#automatic-local-sorting) |
+| Keep only one detail row open at a time | [Accordion detail rows](table-basics.md#accordion-detail-rows) |
 | Define columns and custom cells together in templates | [Declarative columns](declarative-columns.md) |
 | Combine field objects with template declarations | [Precedence rules](declarative-columns.md#both-apis-and-precedence) |
 | Add a second header, subheader or footer | [Table layout](table-layout.md) |

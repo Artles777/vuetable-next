@@ -26,7 +26,7 @@ async function verify () {
   assert.equal(document.querySelectorAll("table").length, 1);
   assert.deepEqual([...document.querySelectorAll("th")].map(cell => cell.textContent.trim()).filter(Boolean),
     example === "sorting" || example === "pagination" ? ["Name", "Amount"] : ["Name", "Email"]);
-  assert.equal(state().rows.length, example === "pagination" ? 3 : 4);
+  assert.equal(state().rows.length, example === "pagination" ? 3 : example === "sorting" ? 6 : 4);
   if (example === "sorting") {
     assert.equal(document.querySelector("button").textContent.trim(), "Reset sorting");
     const header = [...document.querySelectorAll("th")].find(cell => cell.textContent.trim() === "Amount");
@@ -35,24 +35,25 @@ async function verify () {
     header.click();
     await settle();
     assert.equal(header.querySelector("svg").getAttribute("data-direction"), "asc");
-    assert.deepEqual(state().rows.map(row => row.amount), [65, 80, 125, 190]);
+    assert.deepEqual(state().rows.map(row => row.amount), [65, 80, 125, 190, 240, 310]);
     header.click();
     await settle();
     assert.equal(header.querySelector("svg").getAttribute("data-direction"), "desc");
-    assert.deepEqual(state().rows.map(row => row.amount), [310, 240, 190, 125]);
+    assert.deepEqual(state().rows.map(row => row.amount), [310, 240, 190, 125, 80, 65]);
     header.click();
     await settle();
     assert.equal(header.querySelector("svg").getAttribute("data-direction"), sortReset ? "none" : "asc");
-    if (sortReset) assert.deepEqual(state().rows.map(row => row.id), [1, 2, 3, 4]);
-    else assert.deepEqual(state().rows.map(row => row.amount), [65, 80, 125, 190]);
+    if (sortReset) assert.deepEqual(state().rows.map(row => row.id), [1, 2, 3, 4, 5, 6]);
+    else assert.deepEqual(state().rows.map(row => row.amount), [65, 80, 125, 190, 240, 310]);
     header.click();
     await settle();
     assert.equal(header.querySelector("svg").getAttribute("data-direction"), sortReset ? "asc" : "desc");
-    assert.deepEqual(state().rows.map(row => row.amount), sortReset ? [65, 80, 125, 190] : [310, 240, 190, 125]);
+    assert.deepEqual(state().rows.map(row => row.amount), sortReset ? [65, 80, 125, 190, 240, 310] : [310, 240, 190, 125, 80, 65]);
     document.querySelector("button").click();
     await settle();
     assert.equal(header.querySelector("svg").getAttribute("data-direction"), "none");
-    assert.deepEqual(state().rows.map(row => row.id), [1, 2, 3, 4]);
+    assert.deepEqual(state().rows.map(row => row.id), [1, 2, 3, 4, 5, 6]);
+    assert.deepEqual(fixture.rows.map(row => row.id), [1, 2, 3, 4, 5, 6], "local-sort must not mutate the source array");
   }
   if (example === "selection") {
     assert.equal(document.querySelector("button").textContent.trim(), "Clear selection");

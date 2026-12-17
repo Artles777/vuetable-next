@@ -16,6 +16,7 @@
   - [Can I omit the identifier itself?](#can-i-omit-the-identifier-itself)
   - [Why not just use the row index?](#why-not-just-use-the-row-index)
   - [Stateful custom fields and details](#stateful-custom-fields-and-details)
+- [Local sorting and data managers](#local-sorting-and-data-managers)
 - [Row order and drag handles](#row-order-and-drag-handles)
 
 ## Axios usage and HTTP contracts
@@ -331,10 +332,39 @@ the record ID**, watch that property in your custom component and reload there.
 ignore stale asynchronous requests when their component is unmounted or their
 input changes.
 
+## Local sorting and data managers
+
+Local data (`api-mode="false"`) can be sorted in three ways. Choose one per table:
+
+| Source | Who sorts | Use when |
+| --- | --- | --- |
+| `data` array + `local-sort` | The table sorts a copy | Plain arrays sorted by field values |
+| `data-manager` | Your function | Custom comparators, filtering or client-side pages |
+| API mode | Your server | Remote or large datasets |
+
+```vue
+<Vuetable
+  :fields="fields"
+  :data="rows"
+  :api-mode="false"
+  :sort-order="[{ field: 'name', sortField: 'name', direction: 'asc' }]"
+  local-sort
+/>
+```
+
+`local-sort` never mutates the supplied array or its records. It re-sorts when
+`data` is replaced, when sorted record values change reactively and whenever the
+sort order changes. It applies only to array `data`; object payloads read through
+`data-path`, API responses and `data-manager` results are displayed as returned.
+When `data-manager` is set, `local-sort` is ignored and a warning is logged
+(suppressed by `silent`). Details of value comparison are in
+[automatic local sorting](table-basics.md#automatic-local-sorting).
+
 ## Row order and drag handles
 
 **Programmatic row reordering is supported; built-in drag-and-drop is not.**
-In local data mode, the table displays rows in the order supplied through `data`.
+In local data mode, the table displays rows in the order supplied through `data`
+(or in sorted order when [`local-sort`](#local-sorting-and-data-managers) is enabled).
 Replace that array with a reordered copy to move records. Use unique, stable
 `track-by` values, not array positions, so selection and record identity keep
 following the same records.

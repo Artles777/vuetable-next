@@ -230,6 +230,7 @@ import type { DefineComponent, PropType } from "vue-demi";
 import { useVuetableFixedColumnOrder, useVuetableFixedColumns } from "./useVuetableFixedColumns";
 import type { VuetableFixedSide } from "./useVuetableFixedColumns";
 import { useVuetableSpans } from "./useVuetableSpans";
+import { sortLocalRows } from "./useVuetableLocalSort";
 import type { VuetableCellSpanCallback } from "./useVuetableSpans";
 import type { VuetableHeaderAttrs } from "./VuetablePublicTypes";
 
@@ -249,6 +250,7 @@ interface Props {
   apiMode?: boolean
   data?: any | null
   dataManager?: ((sortOrder: SortOrder[], pagination: { [key: string]: any }) => any[]) | null
+  localSort?: boolean
   dataPath?: string
   paginationPath?: string
   queryParams?: { [key: string]: string | number } | ((sortOrder: SortOrder[] | string, currentPage: number, perPage: number) => { [key: string]: string | number } | string | number)
@@ -273,6 +275,7 @@ interface Props {
   detailRowTransition?: string
   detailRowClass?: string | ((...args: any[]) => any)
   detailRowOptions?: { [key: string]: any }
+  detailRowMode?: "multiple" | "accordion"
   trackBy?: string
   css?: { [key: string]: any }
   unstyled?: boolean
@@ -342,6 +345,7 @@ export default defineComponent({
     apiMode: { type: Boolean, required: false, default: true },
     data: { type: null, required: false, default: null },
     dataManager: { type: Function as PropType<Props["dataManager"]>, required: false, default: null },
+    localSort: { type: Boolean, required: false, default: false },
     dataPath: { type: String, required: false, default: "data" },
     paginationPath: { type: String, required: false, default: "links.pagination" },
     queryParams: { type: [Object, Function] as PropType<Props["queryParams"]>, required: false, default: () => ({
@@ -365,6 +369,7 @@ export default defineComponent({
     detailRowTransition: { type: String, required: false, default: "" },
     detailRowClass: { type: [String, Function] as PropType<Props["detailRowClass"]>, required: false, default: "vuetable-detail-row" },
     detailRowOptions: { type: Object as PropType<Props["detailRowOptions"]>, required: false, default: () => ({}) },
+    detailRowMode: { type: String as PropType<Props["detailRowMode"]>, required: false, default: "multiple", validator: (value: string) => value === "multiple" || value === "accordion" },
     trackBy: { type: String, required: false, default: "id" },
     css: { type: Object as PropType<Props["css"]>, required: false, default: () => ({}) },
     unstyled: { type: Boolean, required: false, default: undefined },
@@ -500,6 +505,10 @@ export default defineComponent({
 
     const isApiMode = computed(() => props.apiMode);
     const isDataMode = computed(() => !props.apiMode);
+    const isAccordionDetails = computed(() => props.detailRowMode === "accordion");
+    const localSortSource = isVue2 ? ref<any[] | null>(null) : shallowRef<any[] | null>(null);
+    const localSortActive = computed(() => props.localSort && !props.apiMode && !props.dataManager);
+    const localSortedRows = computed(() => localSortActive.value && localSortSource.value ? sortLocalRows(localSortSource.value, order.value) : null);
     const isFixedHeader = computed(() => props.tableHeight != null);
     const fixedColumns = useVuetableFixedColumns({ fields: tableFields, root: () => app?.proxy?.$el, isFixedHeader, scrollVisible, scrollBarWidth });
     const { getCellProps, getSpanProps, enabled: fixedColumnsEnabled } = fixedColumns;
@@ -778,14 +787,16 @@ export default defineComponent({
       return !disposed && generation === requestGeneration;
     }
 
-    function applyData (data: any | null, generation: number) {
+    function applyData (data: any | null, generation: number, managed = false) {
       if (!isCurrentRequest(generation) || data === null || typeof(data) === "undefined") return;
 
       fireEvent("loading");
       if (!isCurrentRequest(generation)) return;
 
       if (Array.isArray(data)) {
-        tableData.value = data;
+        localSortSource.value = managed ? null : data;
+        tableData.value = !managed && localSortedRows.value ? localSortedRows.value : data;
+        reconcileVisibleDetailRows(data);
         if (!isCurrentRequest(generation)) return;
         fireEvent("loaded");
         return;
@@ -797,7 +808,9 @@ export default defineComponent({
     function applyResponseData (body: any, generation: number, warnMissingPagination = false) {
       const rows = getObjectValue(body, props.dataPath, null);
       if (!isCurrentRequest(generation)) return;
+      localSortSource.value = null;
       tableData.value = rows;
+      reconcileVisibleDetailRows(Array.isArray(rows) ? rows : []);
       if (!isCurrentRequest(generation)) return;
       const pagination = getObjectValue(body, props.paginationPath, null);
       if (!isCurrentRequest(generation)) return;
@@ -1205,9 +1218,34 @@ export default defineComponent({
       return visibleDetailRows.value.indexOf(rowId) >= 0;
     }
 
+    function reconcileVisibleDetailRows (rows: any[]) {
+      if (!visibleDetailRows.value.length) return;
+
+      const currentIds = new Set(rows
+        .map(row => row?.[props.trackBy])
+        .filter(identity => identity !== undefined && identity !== null));
+      const openRows = visibleDetailRows.value;
+      const validRows = openRows.filter(rowId => currentIds.has(rowId));
+      if (validRows.length === openRows.length && (!isAccordionDetails.value || validRows.length <= 1)) return;
+
+      const nextRows = isAccordionDetails.value ? validRows.slice(-1) : validRows;
+      openRows.splice(0, openRows.length, ...nextRows);
+      nextTick(() => {
+        updateHeader();
+        checkScrollbarVisibility();
+      });
+    }
+
     function showDetailRow (rowId: string) {
-      if (!isVisibleDetailRow(rowId)) {
-        visibleDetailRows.value.push(rowId);
+      const openRows = visibleDetailRows.value;
+      if (isAccordionDetails.value) {
+        if (openRows.length !== 1 || openRows[0] !== rowId) {
+          const closesOthers = openRows.some(openRow => openRow !== rowId);
+          openRows.splice(0, openRows.length, rowId);
+          if (closesOthers) updateHeader();
+        }
+      } else if (!isVisibleDetailRow(rowId)) {
+        openRows.push(rowId);
       }
       checkScrollbarVisibility();
     }
@@ -1313,9 +1351,9 @@ export default defineComponent({
       const result = props.dataManager!(order.value, makePagination()) as any;
 
       if (isPromiseObject(result)) {
-        result.then((data: any[]) => applyData(data, generation));
+        result.then((data: any[]) => applyData(data, generation, true));
       } else {
-        applyData(result, generation);
+        applyData(result, generation, true);
       }
     }
 
@@ -1459,6 +1497,7 @@ export default defineComponent({
     function resetData () {
       const generation = ++requestGeneration;
       if (!isCurrentRequest(generation)) return;
+      localSortSource.value = null;
       tableData.value = null;
       if (!isCurrentRequest(generation)) return;
       tablePagination.value = null;
@@ -1475,6 +1514,21 @@ export default defineComponent({
     });
 
     watch(() => props.apiUrl, (newValue, oldValue) => props.reactiveApiUrl && newValue !== oldValue && refresh());
+    watch(() => props.localSort && !props.apiMode && Boolean(props.dataManager), conflict => {
+      if (conflict) warn("local-sort is ignored because data-manager is set; the data manager owns sorting of its result.");
+    }, { immediate: true });
+    watch(localSortedRows, rows => {
+      if (rows && toRaw(tableData.value) !== toRaw(rows)) tableData.value = rows;
+    });
+    watch(localSortActive, active => {
+      const source = localSortSource.value;
+      if (!active && source && toRaw(tableData.value) !== toRaw(source)) tableData.value = source;
+    });
+    watch(() => isAccordionDetails.value && visibleDetailRows.value.length > 1, collapse => {
+      if (!collapse) return;
+      visibleDetailRows.value.splice(0, visibleDetailRows.value.length - 1);
+      updateHeader();
+    }, { immediate: true });
     watch(() => props.data, setData, { immediate: true });
     watch([tableData, countTableData], () => {
       if (isFixedHeader.value) nextTick(updateHeader);

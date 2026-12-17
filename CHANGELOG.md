@@ -3,6 +3,19 @@
 Notable changes to Vuetable Next. Published releases use semantic versions and
 dates in `YYYY-MM-DD` format.
 
+## [1.4.0] - 2026-12-17
+
+### Added
+
+- Optional `detail-row-mode="accordion"` keeps at most one detail row open:
+  opening another record closes the previous one, and toggling the open record
+  closes it. The default `multiple` mode is unchanged. Works on Vue 2.6, Vue 2.7
+  and Vue 3, including `createVuetable`; see the new Detail rows example.
+- Optional `local-sort` sorts a local `data` array from the current sort order:
+  header clicks, `sort-reset`, multi-sort, `sortOrder` changes and data updates
+  reorder a stable copy. The original array and its records are never mutated.
+  It is off by default, inactive in API mode and ignored when `data-manager` is set.
+
 ## [1.3.1] - 2026-12-11
 
 ### Fixed

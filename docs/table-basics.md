@@ -11,9 +11,11 @@ required. The default table event prefix is `vuetable:`.
 - [Fields and rows](#fields-and-rows)
 - [Header attributes](#header-attributes)
 - [Sorting](#sorting)
+  - [Automatic local sorting](#automatic-local-sorting)
 - [Selection and record identity](#selection-and-record-identity)
 - [Pagination](#pagination)
 - [Detail rows and custom cells](#detail-rows-and-custom-cells)
+  - [Accordion detail rows](#accordion-detail-rows)
 - [Scrolling and layout](#scrolling-and-layout)
 
 ## Fields and rows
@@ -65,19 +67,39 @@ ascending → descending → unsorted → ascending.
 <Vuetable :fields="fields" :data="rows" :api-mode="false" sort-reset />
 ```
 
-On the third click, `sortOrder` is empty. Your local `data-manager` can return
-the original row order; in API mode, the default serializer sends an empty sort
+On the third click, `sortOrder` is empty. With `local-sort` the table restores
+the supplied row order; a local `data-manager` can return the original order; in API mode, the default serializer sends an empty sort
 value. A custom `sort-params` callback receives the empty array and controls its
 serialization as usual.
 This prop works in Vue 2.6, Vue 2.7 and Vue 3, including `createVuetable` and
 `VuetableDraggable`. Modifier-key multi-sort already cycles through these three
 states for each column and keeps its existing behavior.
 
-Local arrays are not automatically sorted or paginated simply by enabling a
-header. Your application owns those operations, usually through `data-manager`.
-See the working [factory playground](../demo/README.md#factory-playground) for
-sorting and slicing in the application. Data managers also work with ordinary
-tables.
+### Automatic local sorting
+
+A sortable header does not reorder a local array by itself. Add the opt-in
+`local-sort` prop to let the table sort the `data` array it receives:
+
+```vue
+<Vuetable :fields="fields" :data="rows" :api-mode="false" local-sort sort-reset />
+```
+
+- The table displays a sorted **copy**; your `data` array and its records are
+  never reordered or mutated.
+- The initial `sort-order`, header clicks, `sort-reset`, modifier multi-sort,
+  `clearSortOrder()`, replaced `data` and reactive record edits all re-sort.
+- Values are read from `sortField` (dotted paths such as `customer.name` work),
+  not from formatter output. Numbers compare numerically, strings use plain
+  code-unit order (`"B"` before `"a"`), `Date` objects compare by time and date
+  strings are not parsed. `null`, `undefined` and `NaN` go last in ascending
+  order and first in descending order. Equal values keep the supplied order.
+- Selection and open detail rows follow `track-by` identities after sorting.
+- `local-sort` is off by default, has no effect in API mode or for object
+  `data` read through `data-path`, and is ignored with a warning when
+  `data-manager` is set. It does not paginate; use `data-manager` when you need
+  a custom comparator, filtering or client-side pages. See the working
+  [factory playground](../demo/README.md#factory-playground) for sorting and
+  slicing in the application.
 
 ## Selection and record identity
 
@@ -208,6 +230,33 @@ Use `detail-row-component` for a detail component and the table instance's
 `toggleDetailRow(rowId)` to open or close it. The ID is the value of `track-by`,
 not the row's array position. Keep the same identity when replacing data for
 the same record; see [stateful custom fields and details](data-and-requests.md#stateful-custom-fields-and-details).
+
+### Accordion detail rows
+
+By default several detail rows can be open at once. Set
+`detail-row-mode="accordion"` to keep at most one open:
+
+```vue
+<Vuetable
+  ref="table"
+  :fields="fields"
+  :data="rows"
+  :api-mode="false"
+  track-by="id"
+  :detail-row-component="OrderDetail"
+  detail-row-mode="accordion"
+  @vuetable:row-clicked="({ data }) => $refs.table.toggleDetailRow(data.id)"
+/>
+```
+
+- `showDetailRow(id)` and `toggleDetailRow(id)` close the previously open record
+  before opening another one; toggling the open record closes it.
+- `hideDetailRow(id)` for a record that is not open changes nothing.
+- Switching an existing table from `multiple` to `accordion` keeps only the most
+  recently opened detail. Switching back does not reopen closed details.
+- The open record is tracked by its `track-by` value, so it stays open across
+  sorting and data replacement while that record is present.
+- The default value `multiple` keeps the previous behavior.
 
 For custom field components, choose the [matching mixin or composable](mixins-and-composables.md#choose-the-matching-helper).
 For inline cell/header templates, use [declarative columns](declarative-columns.md).

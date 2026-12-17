@@ -4,7 +4,7 @@ import vue from "@vitejs/plugin-vue";
 
 export default defineConfig({
   test: {
-    exclude: [...configDefaults.exclude, "website/**"],
+    exclude: [...configDefaults.exclude, "website/**", "test/feature-surface.test.mjs"],
     globals: true,
     environment: "jsdom",
   },

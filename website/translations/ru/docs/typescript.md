@@ -44,7 +44,9 @@ const rows: Campaign[] = [{ id: 1, name: "Campaign", clicks: 100 }];
 const props: VuetableProps<Campaign, Campaign[]> = {
   apiMode: false,
   data: rows,
-  fields: ["name", "clicks"],
+  fields: [{ name: "name", sortField: "name" }, "clicks"],
+  localSort: true,
+  detailRowMode: "accordion",
   cellSpan: ({ row, columnIndex }) =>
     row.id === 1 && columnIndex === 0 ? { colspan: 2 } : null
 };
@@ -69,6 +71,9 @@ function updateEnvelope(table: VuetableInstance<Campaign, CampaignPayload>) {
   table.setData({ data: rows });
 }
 ```
+
+`localSort` принимает логическое значение, а `detailRowMode` — только `"multiple"`
+(по умолчанию) или `"accordion"`; другие значения считаются ошибкой типов.
 
 Согласуйте эту структуру с фактическими `data-path` и конфигурацией транспорта. Аннотация
 типа не настраивает способ чтения оболочки ответа.

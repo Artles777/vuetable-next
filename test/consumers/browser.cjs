@@ -1,6 +1,7 @@
 const Vue = require("vue");
 require("./docs-browser.cjs");
 require("./spans-browser.cjs");
+require("./details-browser.cjs");
 const library = require("vuetable-next");
 require("vuetable-next/style.css");
 const legacy = Vue.version.startsWith("2.");

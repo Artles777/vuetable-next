@@ -51,6 +51,6 @@ const cellSpan: VuetableCellSpanCallback<Campaign> = context => {
 
 ## Next step
 
-The next example covers table styling and the optional Tailwind preset.
+The next example opens record details as an accordion over automatically sorted local data.
 
-[Themes →](/demos/themes) · [All examples](/demos/)
+[Detail rows →](/demos/details) · [All examples](/demos/)

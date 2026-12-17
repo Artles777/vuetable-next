@@ -44,7 +44,9 @@ const rows: Campaign[] = [{ id: 1, name: "Campaign", clicks: 100 }];
 const props: VuetableProps<Campaign, Campaign[]> = {
   apiMode: false,
   data: rows,
-  fields: ["name", "clicks"],
+  fields: [{ name: "name", sortField: "name" }, "clicks"],
+  localSort: true,
+  detailRowMode: "accordion",
   cellSpan: ({ row, columnIndex }) =>
     row.id === 1 && columnIndex === 0 ? { colspan: 2 } : null
 };
@@ -69,6 +71,9 @@ function updateEnvelope(table: VuetableInstance<Campaign, CampaignPayload>) {
   table.setData({ data: rows });
 }
 ```
+
+`localSort` is a boolean and `detailRowMode` accepts only `"multiple"` (the
+default) or `"accordion"`; other values are type errors.
 
 Match this shape to your actual `data-path` and transport configuration. A type
 annotation does not configure how an envelope is read.

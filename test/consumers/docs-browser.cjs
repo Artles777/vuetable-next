@@ -91,7 +91,7 @@ if (host && query.get("embed") === "docs" && ["basic", "sorting", "selection", "
     },
     render (createElement) {
       const element = legacy ? createElement : Vue.h;
-      const props = { fields, apiMode: false, dataManager: manager, sortOrder: order, trackBy: "id", perPage: 3, paginationPath: "pagination", unstyled: true, ...(sorting ? { css: sortCss, sortReset: query.get("sort-reset") === "1" } : {}) };
+      const props = { fields, apiMode: false, ...(sorting ? { data: rows, localSort: true } : { dataManager: manager }), sortOrder: order, trackBy: "id", perPage: 3, paginationPath: "pagination", unstyled: true, ...(sorting ? { css: sortCss, sortReset: query.get("sort-reset") === "1" } : {}) };
       const events = { "vuetable:loaded": () => Vue.nextTick(report), "vuetable:pagination-data": this.updatePagination, "vuetable:checkbox-toggled": this.updateSelection, "vuetable:checkbox-toggled-all": this.updateSelection };
       const table = element(library.default, legacy ? { ref: "docsTable", props, on: events } : {
         ...props, ref: "docsTable", "onVuetable:loaded": events["vuetable:loaded"], "onVuetable:pagination-data": this.updatePagination,
@@ -106,7 +106,7 @@ if (host && query.get("embed") === "docs" && ["basic", "sorting", "selection", "
         ]));
       }
       if (sorting) {
-        const reset = () => { this.$refs.docsTable.clearSortOrder(); this.$refs.docsTable.reload(); };
+        const reset = () => { this.$refs.docsTable.clearSortOrder(); Vue.nextTick(report); };
         children.push(element("div", { class: "actions" }, [element("button", legacy ? { attrs: { type: "button" }, on: { click: reset } } : { type: "button", onClick: reset }, "Reset sorting")]));
       }
       if (paging) {
@@ -135,6 +135,7 @@ if (host && query.get("embed") === "docs" && ["basic", "sorting", "selection", "
       return element("div", { class: "docs-table-example" }, children);
     }
   };
+  if (sorting) host.addEventListener("click", () => Vue.nextTick(() => Vue.nextTick(report)));
   const capture = error => { errors.push(error.message); report(); };
   if (legacy) {
     const app = new Vue({ ...component, errorCaptured (error) { capture(error); return false; } });

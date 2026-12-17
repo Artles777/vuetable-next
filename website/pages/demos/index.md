@@ -33,12 +33,13 @@ New to Vuetable? [Install it and create your first table](/guide/getting-started
 6. [Grouped headers](/demos/groups) — group related columns without manual header spans.
 7. [Fixed columns](/demos/fixed-columns) — keep identifying columns visible while scrolling.
 8. [Merged cells](/demos/merged-cells) — merge adjacent body cells with a callback.
-9. [Themes](/demos/themes) — compare default, unstyled and Tailwind-based tables.
+9. [Detail rows](/demos/details) — open record details as an accordion over automatically sorted local data.
+10. [Themes](/demos/themes) — compare default, unstyled and Tailwind-based tables.
 
 ## Add optional integrations
 
-10. [Drag-and-drop](/demos/drag-and-drop) — reorder local rows and columns with the optional DnD entry.
-11. [Vue 3 factory](/demos/factory) — define a component’s event prefix and custom events; ordinary tables do not need a factory.
+11. [Drag-and-drop](/demos/drag-and-drop) — reorder local rows and columns with the optional DnD entry.
+12. [Vue 3 factory](/demos/factory) — define a component’s event prefix and custom events; ordinary tables do not need a factory.
 
 Advanced features are optional. See the [demo guide](/demos/guide)
 for setup details, standalone demo URLs and limitations.

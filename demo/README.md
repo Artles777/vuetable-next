@@ -12,6 +12,7 @@
 - [Pinned columns playground](#pinned-columns-playground)
 - [Optional drag-and-drop playground](#optional-drag-and-drop-playground)
 - [Source code for site examples](#source-code-for-site-examples)
+- [Detail rows playground](#detail-rows-playground)
 
 ---
 
@@ -58,8 +59,9 @@ Newly added files become available there after the changes are pushed.
 Vue 2.6 and Vue 2.7 examples use the Options API; Vue 3 examples use
 `<script setup>`. Open `App.vue` to see the imports, data, props and template
 you would use in your own application. The factory example is Vue 3-only.
-The sorting examples demonstrate the default two-state cycle and optional
-`sort-reset` three-state cycle.
+The sorting examples sort local rows with `local-sort` and demonstrate the
+default two-state cycle and optional `sort-reset` three-state cycle. The detail
+rows example combines `detail-row-mode="accordion"` with `local-sort`.
 
 **StackBlitz** opens a standalone copy of that example for the selected
 Vue version, not a project containing the other demos.
@@ -321,3 +323,22 @@ Hide Leads, swap the first columns, reverse rows, toggle a fixed header, and
 disable/re-enable merging. Each grid must remain rectangular, with no duplicate
 cells or gaps. Repeat on Vue 2.6, Vue 2.7 and Vue 3. Header/footer slots use native
 HTML spans; body cells use the [cellSpan callback](../docs/cell-spans.md).
+
+## Detail rows playground
+
+The overview's **Detail rows · accordion + local sorting** section renders one
+table with `detail-row-mode="accordion"`, `local-sort`, `sort-reset` and
+`multi-sort` (`createVuetable` on Vue 3; the standard table on Vue 2).
+
+1. Click two rows: only the second detail stays open.
+2. Click **Open every detail**: in accordion mode only the last record stays open.
+3. Turn **Accordion mode** off and open every detail, then turn it back on: only
+   the most recently opened detail remains.
+4. Click **Name** three times: ascending, descending, then the input order.
+   Alt+click a second heading to add a sort column.
+5. Click **Rotate source rows**: the replaced array is re-sorted and the open
+   detail stays with its record. The source array keeps its own order.
+
+Repeat on Vue 2.6, Vue 2.7 and Vue 3. See
+[accordion detail rows](../docs/table-basics.md#accordion-detail-rows) and
+[automatic local sorting](../docs/table-basics.md#automatic-local-sorting).

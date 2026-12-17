@@ -17,7 +17,7 @@ features:
     link: /guide/migration
     linkText: Plan your migration
   - title: Data and columns
-    details: Local rows or API requests. Declarative columns, custom cells, grouped headers, body spans and pinned columns.
+    details: Local rows with optional automatic sorting, or API requests. Declarative columns, custom cells, accordion detail rows, grouped headers, body spans and pinned columns.
     link: /guide/table-basics
     linkText: Explore table features
   - title: Styles and extensions

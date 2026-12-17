@@ -136,7 +136,7 @@ function initializeDocumentationEmbed () {
   const selectors = {
     basic: "#docs-example", sorting: "#docs-example", selection: "#docs-example", pagination: "#docs-example",
     columns: "#columns-section", groups: 'section[aria-labelledby="layout-title"]',
-    "fixed-columns": 'section[aria-labelledby="pinned-title"]', "merged-cells": "#cell-spans",
+    "fixed-columns": 'section[aria-labelledby="pinned-title"]', "merged-cells": "#cell-spans", details: "#details-section",
     themes: ":scope > .demo-actions, :scope > section.demo-card",
     "drag-and-drop": ":scope > section.card, :scope > details#dnd-advanced",
     factory: ":scope > section.card, :scope > .columns"
@@ -158,7 +158,7 @@ function initializeDocumentationEmbed () {
       scheduled = false;
       let fixtureErrors = false;
       const reporter = {
-        columns: "columns-result", groups: "result", "fixed-columns": "result", "merged-cells": "spans-status",
+        columns: "columns-result", groups: "result", "fixed-columns": "result", "merged-cells": "spans-status", details: "details-result",
         themes: "themes-result", "drag-and-drop": "dnd-result", factory: "runtime-status"
       }[example] || "docs-example-state";
       const state = document.getElementById(reporter)?.textContent;
