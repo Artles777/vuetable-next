@@ -3,6 +3,15 @@
 Notable changes to Vuetable Next. Published releases use semantic versions and
 dates in `YYYY-MM-DD` format.
 
+## [1.5.1] - 2026-12-21
+
+### Fixed
+
+- Removed the duplicate sort arrow from sortable headers. The native sort button
+  is visually hidden until focused, when it displays its localized accessible
+  name instead of a second icon. Existing sort indicators, custom header/icon
+  controls, keyboard activation and ARIA behavior remain unchanged.
+
 ## [1.5.0] - 2026-12-21
 
 ### Added
