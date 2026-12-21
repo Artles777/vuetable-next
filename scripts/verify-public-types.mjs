@@ -146,6 +146,57 @@ void [vue2HeaderAttrs, leanHeaderAttrs, headerField, headerColumn, nullableHeade
 import type { VuetableCellSpan, VuetableCellSpanContext, VuetableCellSpanCallback } from "vuetable-next";
 interface Campaign { id: number; name: string; }
 const campaignRows: Campaign[] = [{ id: 1, name: "Campaign" }];
+import type { VuetableAriaLabels, VuetableCellClass, VuetableClassValue, VuetableFormatter, VuetableSortIconScope } from "vuetable-next";
+const recursiveClass: VuetableClassValue = ["amount", [false, null, undefined, { positive: true }]] as const;
+const typedCellClass: VuetableCellClass<Campaign, number> = (value, row, rowIndex, field) => {
+  const raw: number = value;
+  const campaign: Campaign = row;
+  const position: number = rowIndex;
+  const sameField: VuetableField<Campaign, number> = field;
+  // @ts-expect-error Raw class callback values retain the explicit Value generic.
+  const invalid: string = value;
+  void [raw, campaign, position, sameField, invalid];
+  return recursiveClass;
+};
+const explicitFormatter: VuetableFormatter<Campaign, number> = (value, table, row, field) => {
+  const raw: number = value;
+  const campaign: Campaign = row;
+  const sameField: VuetableField<Campaign, number> = field;
+  // @ts-expect-error Formatter row values retain the explicit Row generic.
+  const invalid: number = row.name;
+  void [table, campaign, sameField, invalid];
+  return raw.toFixed(2);
+};
+const canonicalField: VuetableField<Campaign, number> = { name: "amount", cellClass: typedCellClass, dataClass: null, formatter: explicitFormatter };
+const rowOnlyClass: VuetableCellClass<Campaign> = (_value, row) => row.name;
+const unrestrictedFormatter: VuetableFormatter = (value: string) => value.toUpperCase();
+unrestrictedFormatter();
+const labels: Partial<VuetableAriaLabels> = { sortColumn: column => column.toUpperCase(), selectRow: rowNumber => String(rowNumber), page: pageNumber => String(pageNumber), pageSelect: "Choose page" };
+const accessibleProps: VuetableProps<Campaign> = { ariaLabels: labels };
+declare const pagerLabels: InstanceType<typeof import("vuetable-next").VuetablePagination>["$props"]["ariaLabels"];
+declare const dropdownLabels: InstanceType<typeof import("vuetable-next/vue2").VuetablePaginationDropdown>["$props"]["ariaLabels"];
+const samePagerLabels: Partial<VuetableAriaLabels> | undefined = pagerLabels;
+const sameDropdownLabels: Partial<VuetableAriaLabels> | undefined = dropdownLabels;
+// @ts-expect-error Standalone pager overrides retain the exact label callback contract.
+const invalidPagerLabels: NonNullable<typeof pagerLabels> = { sortColumn: (column: number) => String(column) };
+const sortScope: VuetableSortIconScope<Campaign> = { field: canonicalField, index: 0, sortIndex: 0, sortField: "amount", direction: "asc", sorted: true };
+const explicitClass: import("vuetable-next/vue2").VuetableCellClass<Campaign, number> = typedCellClass;
+const leanClass: import("vuetable-next/vue2/table").VuetableCellClass<Campaign, number> = explicitClass;
+const explicitLabels: Partial<import("vuetable-next/vue2").VuetableAriaLabels> = labels;
+const leanLabels: Partial<import("vuetable-next/vue2/table").VuetableAriaLabels> = explicitLabels;
+const explicitFormatterType: import("vuetable-next/vue2").VuetableFormatter<Campaign, number> = explicitFormatter;
+const leanFormatterType: import("vuetable-next/vue2/table").VuetableFormatter<Campaign, number> = explicitFormatterType;
+// @ts-expect-error Classes permit false, not arbitrary booleans.
+const invalidClass: VuetableClassValue = true;
+// @ts-expect-error Explicit raw numeric values reject string callbacks.
+const invalidCellClass: VuetableCellClass<Campaign, number> = (value: string) => value;
+// @ts-expect-error The field's declared formatter type cannot change its raw Value generic.
+const invalidFormatterField: VuetableField<Campaign, number> = { name: "amount", formatter: (value: string) => value };
+// @ts-expect-error Labels use known argument types.
+const invalidLabels: Partial<VuetableAriaLabels> = { page: (pageNumber: string) => pageNumber };
+// @ts-expect-error Sort icon scopes expose the additive precedence value.
+const incompleteSortScope: VuetableSortIconScope = { field: { name: "id" }, index: false, sortField: null, direction: null, sorted: false };
+void [canonicalField, rowOnlyClass, accessibleProps, samePagerLabels, sameDropdownLabels, invalidPagerLabels, sortScope, leanClass, leanLabels, leanFormatterType, invalidClass, invalidCellClass, invalidFormatterField, invalidLabels, incompleteSortScope];
 const genericProps: VuetableProps<Campaign, Campaign[]> = {
   data: campaignRows,
   fields: [{ name: "name", customMetadata: { nested: true } }],
@@ -371,6 +422,17 @@ void [nativeHeaderAttrs, nativeLeanHeaderAttrs, nativeHeaderField, nativeHeaderC
 const sameProps: NativeProps<Campaign, Campaign[]> = genericProps;
 const sameTable: NativeInstance<Campaign, Campaign[]> = genericTable;
 const sameFormatter: NativeField<Campaign, number> = typedFormatter;
+const nativeClass: import("vuetable-next/vue3").VuetableCellClass<Campaign, number> = typedCellClass;
+const nativeLeanClass: import("vuetable-next/vue3/table").VuetableCellClass<Campaign, number> = nativeClass;
+const nativeLabels: Partial<import("vuetable-next/vue3").VuetableAriaLabels> = labels;
+const nativeLeanLabels: Partial<import("vuetable-next/vue3/table").VuetableAriaLabels> = nativeLabels;
+const nativeFormatter: import("vuetable-next/vue3").VuetableFormatter<Campaign, number> = explicitFormatter;
+const nativeLeanFormatter: import("vuetable-next/vue3/table").VuetableFormatter<Campaign, number> = nativeFormatter;
+declare const nativePagerLabels: InstanceType<typeof import("vuetable-next/vue3").VuetablePagination>["$props"]["ariaLabels"];
+declare const nativeDropdownLabels: InstanceType<typeof import("vuetable-next/vue3").VuetablePaginationDropdown>["$props"]["ariaLabels"];
+const sameNativePagerLabels: Partial<VuetableAriaLabels> | undefined = nativePagerLabels;
+const sameNativeDropdownLabels: Partial<VuetableAriaLabels> | undefined = nativeDropdownLabels;
+void [nativeLeanClass, nativeLeanLabels, nativeLeanFormatter, sameNativePagerLabels, sameNativeDropdownLabels];
 const leanSameProps: import("vuetable-next/vue3/table").VuetableProps<Campaign, Campaign[]> = sameProps;
 void [sameTable, sameFormatter, leanSameProps];
 import LeanVue3, * as leanVue3 from "vuetable-next/vue3/table";

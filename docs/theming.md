@@ -187,6 +187,11 @@ Forward `pagination-data` and `change-page` using the existing pagination API.
 Unstyled does not change paging, selection or event payloads. No Semantic icon
 font is required for the built-in navigation fallbacks.
 
+Keep visible keyboard focus in custom themes. Standalone pagers accept
+`aria-labels` for localization; native sort buttons, named checkboxes and
+current-page/disabled semantics remain available in unstyled mode. See
+[accessibility](accessibility.md) for custom-slot responsibilities.
+
 Legacy pagination mixins accept `unstyled`. Pagination composables accept it in
 their options object alongside `css`. You still need to call `mergeCss()`
 explicitly after changing CSS or mode options; see [mixins and composables](mixins-and-composables.md).

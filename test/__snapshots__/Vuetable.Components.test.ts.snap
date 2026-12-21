@@ -5,6 +5,7 @@ exports[`Vuetable - Components > render VuetableFieldCheckbox 1`] = `
   class="vuetable-td-component-checkbox"
 >
   <input
+    aria-label="Select row 1"
     type="checkbox"
   />
 </td>

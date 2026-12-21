@@ -24,6 +24,7 @@ const rows = [
 ];
 const fields = [{ name: "name", title: "Name" }, { name: "email", title: "Email" }];
 const table = ref(null);
+const ariaLabels = { pagination: "Customer pages", page: number => `Customer page ${number}` };
 const pager = ref(null);
 const page = ref(1);
 const totalPages = ref(0);
@@ -59,7 +60,7 @@ function changePage (page) {
     <button :aria-pressed="String(customButtons)" class="pagination-toggle" type="button" @click="customButtons = !customButtons">
       Custom buttons
     </button>
-    <VuetablePagination ref="pager" unstyled class="demo-pagination" @vuetable-pagination:change-page="changePage" >
+    <VuetablePagination ref="pager" unstyled :aria-labels="ariaLabels" class="demo-pagination" @vuetable-pagination:change-page="changePage" >
       <template v-if="customButtons" #first="{ disabled, onClick }">
         <button :disabled="disabled" class="pagination-button" aria-label="First page" type="button" @click="onClick">
           First

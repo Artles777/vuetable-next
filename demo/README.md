@@ -121,6 +121,21 @@ See [the full guide](../docs/drag-and-drop.md) for controlled updates, column
 group/fixed barriers and local-data restrictions. These demos install the
 optional engine separately; ordinary demos do not import the DnD module.
 
+## Rendering and accessibility
+
+The **Rendering and accessibility** card (`#accessibility-section`) runs from
+the freshly packed library on Vue 2.6, Vue 2.7 and Vue 3. Use Tab, Enter and Space
+to sort, select records and change pages. Inspect `aria-sort` on the primary
+sorted header, accessible checkbox labels, native mixed state, `aria-current`,
+disabled navigation, the named dropdown and pagination-info status.
+
+Toggle unstyled mode, Russian `ariaLabels` or custom icons with `sortIndex`.
+The Header action button increments the action counter without sorting. Class
+callbacks return nested arrays, conditional false/null values and canonical
+`cellClass`; Amount formats the numeric raw value. JSON below the table records
+the order, selected IDs, page and action count. See [Accessibility](../docs/accessibility.md)
+for custom-component responsibilities and screen-reader testing limitations.
+
 ## Declarative columns
 
 The **Declarative columns** card appears on all three shared runtime pages

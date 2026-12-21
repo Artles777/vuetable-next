@@ -242,6 +242,12 @@ const fields = [
       <p class="note">Pinned areas must fit inside the viewport. On a small screen, hide Customer or disable one side to leave room for scrolling columns.</p>
       <pre id="pinned-result" aria-live="polite"></pre>
     </section>
+    <section id="accessibility-section" class="card" aria-labelledby="accessibility-heading">
+      <h2 id="accessibility-heading">Rendering and accessibility</h2>
+      <p class="note">Tab to the sort controls and use Enter or Space. Check primary aria-sort, checkbox names and mixed state, current and disabled pages, and the named page select. Header action must not sort. Toggle unstyled mode, Russian labels and custom sort icons; class callbacks and typed formatter values keep their existing contracts.</p>
+      <div id="accessibility-table"></div>
+      <pre id="accessibility-result" aria-label="Accessibility demo state"></pre>
+    </section>
   </main>
   <footer>vuetable-next · Vue {{VUE_VERSION}} compatibility showcase</footer>
   <script src="{{RUNTIME_PATH}}/browser.js"></script>

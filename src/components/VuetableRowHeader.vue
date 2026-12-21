@@ -9,7 +9,7 @@
                      is-header
                      :vuetable="headerTable"
                      :row-field="field"
-                     :title="renderTitle(field)"
+                     :title="renderTitle(field, false, false)"
                      :data-vuetable-column="headerTable.getCellProps(field, 'header')['data-vuetable-column']"
                      :class="headerClass('vuetable-th-component', field)"
                      :style="[{ width: field.width }, headerTable.getCellProps(field, 'header').style]"
@@ -19,17 +19,24 @@
         </template>
         <template v-else-if="headerTable.isFieldSlot(field.name)">
           <th :key="headerTable.getColumnKey(field)"
-              v-bind="sanitizeHeaderAttrs(field.headerAttrs)"
+              v-bind="getHeaderAttrs(field)"
               :data-vuetable-column="headerTable.getCellProps(field, 'header')['data-vuetable-column']"
               :class="headerClass('vuetable-th-slot', field)"
               :style="[{ width: field.width }, headerTable.getCellProps(field, 'header').style]"
-              v-html="renderTitle(field)"
               @click="onColumnHeaderClicked(field, $event)">
+            <span v-html="renderTitle(field)">
+            </span>
+            <slot-outlet :content="getSortIconSlot(field)" :scope="sortIconScope(field)">
+            </slot-outlet>
+            <button v-if="headerTable.isSortable(field)" :aria-label="sortLabel(field)" type="button" class="vuetable-sort-button" @click.stop="onSortButtonClicked(field, $event)">
+              <span aria-hidden="true">
+              </span>
+            </button>
           </th>
         </template>
         <template v-else-if="getHeaderSlot(field)">
           <th :key="headerTable.getColumnKey(field)"
-              v-bind="sanitizeHeaderAttrs(field.headerAttrs)"
+              v-bind="getHeaderAttrs(field)"
               :id="'_' + field.name"
               :data-vuetable-column="headerTable.getCellProps(field, 'header')['data-vuetable-column']"
               :class="headerClass('vuetable-th', field)"
@@ -39,11 +46,50 @@
             </slot-outlet>
             <span v-html="renderTitle(field, true)">
             </span>
+            <slot-outlet :content="getSortIconSlot(field)" :scope="sortIconScope(field)">
+            </slot-outlet>
+            <button v-if="headerTable.isSortable(field)" :aria-label="sortLabel(field)" type="button" class="vuetable-sort-button" @click.stop="onSortButtonClicked(field, $event)">
+              <span aria-hidden="true">
+              </span>
+            </button>
           </th>
         </template>
         <template v-else>
-          <th :key="headerTable.getColumnKey(field)"
-              v-bind="sanitizeHeaderAttrs(field.headerAttrs)"
+          <th v-if="getSortIconSlot(field)"
+              :key="headerTable.getColumnKey(field)"
+              v-bind="getHeaderAttrs(field)"
+              :id="'_' + field.name"
+              :data-vuetable-column="headerTable.getCellProps(field, 'header')['data-vuetable-column']"
+              :class="headerClass('vuetable-th', field)"
+              :style="[{ width: field.width }, headerTable.getCellProps(field, 'header').style]"
+              @click="onColumnHeaderClicked(field, $event)">
+            <span v-html="renderTitle(field)">
+            </span>
+            <slot-outlet :content="getSortIconSlot(field)" :scope="sortIconScope(field)">
+            </slot-outlet>
+            <button v-if="headerTable.isSortable(field)" :aria-label="sortLabel(field)" type="button" class="vuetable-sort-button" @click.stop="onSortButtonClicked(field, $event)">
+              <span aria-hidden="true">
+              </span>
+            </button>
+          </th>
+          <th v-else-if="headerTable.isSortable(field)"
+              :key="headerTable.getColumnKey(field)"
+              v-bind="getHeaderAttrs(field)"
+              :id="'_' + field.name"
+              :data-vuetable-column="headerTable.getCellProps(field, 'header')['data-vuetable-column']"
+              :class="headerClass('vuetable-th', field)"
+              :style="[{ width: field.width }, headerTable.getCellProps(field, 'header').style]"
+              @click="onColumnHeaderClicked(field, $event)">
+            <span v-html="renderTitle(field)">
+            </span>
+            <button :aria-label="sortLabel(field)" type="button" class="vuetable-sort-button" @click.stop="onSortButtonClicked(field, $event)">
+              <span aria-hidden="true">
+              </span>
+            </button>
+          </th>
+          <th v-else
+              :key="headerTable.getColumnKey(field)"
+              v-bind="getHeaderAttrs(field)"
               :id="'_' + field.name"
               :data-vuetable-column="headerTable.getCellProps(field, 'header')['data-vuetable-column']"
               :class="headerClass('vuetable-th', field)"
@@ -71,7 +117,7 @@ import type { VuetableContext } from "./VuetableContext";
 import type { VuetableFixedSide } from "./useVuetableFixedColumns";
 import { SlotOutlet } from "./VuetableRenderBoundary";
 import { sanitizeHeaderAttrs } from "./headerAttrs";
-import type { VuetableHeaderAttrs } from "./VuetablePublicTypes";
+import type { VuetableCellClass, VuetableHeaderAttrs } from "./VuetablePublicTypes";
 
 export interface Field {
   headerAttrs?: VuetableHeaderAttrs | null
@@ -82,7 +128,7 @@ export interface Field {
   sortField: string | null
   title: string | ((str?: any) => string)
   titleClass: string
-  dataClass: string
+  dataClass: VuetableCellClass
   formatter: (<T>(...args: any[]) => T) | null
   visible: boolean
   width: string | null
@@ -110,6 +156,12 @@ export default defineComponent({
     function getHeaderSlot (field: Field) {
       void headerTable.columnRevision;
       return headerTable.getColumnSlot(field.name as string, true);
+    }
+
+    function getSortIconSlot (field: Field) {
+      void headerTable.columnRevision;
+      if (!headerTable.showSortIcons || !headerTable.isSortable(field)) return undefined;
+      return headerTable.getSlot(`sort-icon-${String(field.name)}`) || headerTable.getSlot("sort-icon") || headerTable.getSlot("sortIcon");
     }
 
     function stripPrefix (name: string) {
@@ -170,8 +222,10 @@ export default defineComponent({
       return headerTable.sortOrder![index].field === field.name && headerTable.sortOrder![index].sortField === field.sortField;
     }
 
-    function renderTitle (field: Field, headerSlot = false) {
+    function renderTitle (field: Field, headerSlot = false, allowSortSlot = true) {
       const title = headerSlot ? "" : getTitle(field);
+
+      if (allowSortSlot && getSortIconSlot(field)) return title;
 
       if ((headerSlot || title.length > 0) && isInCurrentSortGroup(field) || hasSortableIcon(field)) {
         const style = `opacity:${sortIconOpacity(field)};position:relative;float:right`;
@@ -181,6 +235,18 @@ export default defineComponent({
       }
 
       return title;
+    }
+
+    function sortIconScope (field: Field) {
+      const index = currentSortOrderPosition(field);
+      return {
+        field,
+        index,
+        sortIndex: index,
+        sortField: field.sortField,
+        direction: index === false ? null : headerTable.sortOrder![index].direction,
+        sorted: index !== false
+      };
     }
 
     function getTitle (field: Field) {
@@ -222,10 +288,39 @@ export default defineComponent({
     }
 
     function onColumnHeaderClicked (field: Field, event: Event): void {
+      if (event.defaultPrevented) return;
+      const target = event.target as Element | null;
+      const interactive = target?.closest?.('a, button, input, select, textarea, label, summary, [contenteditable]:not([contenteditable="false"]), [role="button"], [role="link"], [tabindex]');
+      if (interactive && interactive !== event.currentTarget && (event.currentTarget as Element | null)?.contains(interactive)) return;
+      onSortButtonClicked(field, event);
+    }
+
+    function onSortButtonClicked (field: Field, event: Event): void {
+      if (event.defaultPrevented) return;
       headerTable.orderBy(field, event as Event & { [key: string]: string });
     }
 
-    return { headerTable, sanitizeHeaderAttrs, getHeaderSlot, stripPrefix, headerClass, toSnakeCase, sortClass, sortIcon, isInCurrentSortGroup, hasSortableIcon, currentSortOrderPosition, fieldIsInSortOrderPosition, renderTitle, getTitle, sortIconOpacity, renderIconTag, onColumnHeaderClicked, VuetableColGutter };
+    function getHeaderAttrs (field: Field) {
+      const attrs = sanitizeHeaderAttrs(field.headerAttrs);
+      delete attrs["aria-sort"];
+      if (currentSortOrderPosition(field) === 0) attrs["aria-sort"] = headerTable.sortOrder[0].direction === "asc" ? "ascending" : "descending";
+      return { scope: "col", ...attrs };
+    }
+
+    function sortLabel (field: Field) {
+      const entities: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+      const title = getTitle(field)
+        .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "")
+        .replace(/<(?:[^>"']|"[^"]*"|'[^']*')*>/g, "")
+        .replace(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (entity, code: string) => {
+          if (!code.startsWith("#")) return entities[code.toLowerCase()];
+          const point = code[1].toLowerCase() === "x" ? parseInt(code.slice(2), 16) : Number(code.slice(1));
+          return point > 0 && point <= 0x10ffff && !(point >= 0xd800 && point <= 0xdfff) ? String.fromCodePoint(point) : entity;
+        }).trim();
+      return headerTable.ariaLabels.sortColumn(title || String(field.name));
+    }
+
+    return { headerTable, sanitizeHeaderAttrs, getHeaderAttrs, sortLabel, onSortButtonClicked, getHeaderSlot, getSortIconSlot, sortIconScope, stripPrefix, headerClass, toSnakeCase, sortClass, sortIcon, isInCurrentSortGroup, hasSortableIcon, currentSortOrderPosition, fieldIsInSortOrderPosition, renderTitle, getTitle, sortIconOpacity, renderIconTag, onColumnHeaderClicked, VuetableColGutter };
   }
 });
 </script>

@@ -1,9 +1,10 @@
 <template>
-  <div v-show="tablePagination && lastPage > firstPage" :class="[tableCss.wrapperClass, { 'vuetable-unstyled': resolvedUnstyled, 'vuetable-styled': !resolvedUnstyled }]">
+  <div v-show="tablePagination && lastPage > firstPage" :class="[tableCss.wrapperClass, { 'vuetable-unstyled': resolvedUnstyled, 'vuetable-styled': !resolvedUnstyled }]" :aria-label="resolvedAriaLabels.pagination" role="navigation">
     <SlotOutlet :content="getSlot('first')" :scope="getSlotScope('first', firstPage)">
       <a :class="['btn-nav', tableCss.linkClass, isOnFirstPage ? tableCss.disabledClass : '']"
-         aria-label="First page"
-         @click="loadPage(firstPage)">
+         v-bind="buttonAttrs('first')"
+         @keydown="onKeydown($event, 'first')"
+         @click="getSlotScope('first', firstPage).onClick()">
         <i v-if="tableCss.icons && tableCss.icons.first" :class="[tableCss.icons.first]">
         </i>
         <span v-else>
@@ -13,8 +14,9 @@
     </SlotOutlet>
     <SlotOutlet :content="getSlot('prev')" :scope="getSlotScope('prev')">
       <a :class="['btn-nav', tableCss.linkClass, isOnFirstPage ? tableCss.disabledClass : '']"
-         aria-label="Previous page"
-         @click="loadPage('prev')">
+         v-bind="buttonAttrs('prev')"
+         @keydown="onKeydown($event, 'prev')"
+         @click="getSlotScope('prev').onClick()">
         <i v-if="tableCss.icons && tableCss.icons.prev" :class="[tableCss.icons.prev]">
         </i>
         <span v-else>
@@ -25,23 +27,28 @@
     <template v-if="notEnoughPages">
       <SlotOutlet :key="i" v-for="(n, i) in totalPage" :content="getSlot('page')" :scope="getSlotScope('page', i+firstPage)">
         <a :class="[tableCss.pageClass, isCurrentPage(i+firstPage) ? tableCss.activeClass : '']"
+           v-bind="buttonAttrs('page', i+firstPage)"
            v-html="n"
-           @click="loadPage(i+firstPage)">
+           @keydown="onKeydown($event, 'page', i+firstPage)"
+           @click="getSlotScope('page', i+firstPage).onClick()">
         </a>
       </SlotOutlet>
     </template>
     <template v-else>
       <SlotOutlet :key="i" v-for="(n, i) in windowSize" :content="getSlot('page')" :scope="getSlotScope('page', windowStart+i+firstPage-1)">
         <a :class="[tableCss.pageClass, isCurrentPage(windowStart+i+firstPage-1) ? tableCss.activeClass : '']"
+           v-bind="buttonAttrs('page', windowStart+i+firstPage-1)"
            v-html="windowStart+n-1"
-           @click="loadPage(windowStart+i+firstPage-1)">
+           @keydown="onKeydown($event, 'page', windowStart+i+firstPage-1)"
+           @click="getSlotScope('page', windowStart+i+firstPage-1).onClick()">
         </a>
       </SlotOutlet>
     </template>
     <SlotOutlet :content="getSlot('next')" :scope="getSlotScope('next')">
       <a :class="['btn-nav', tableCss.linkClass, isOnLastPage ? tableCss.disabledClass : '']"
-         aria-label="Next page"
-         @click="loadPage('next')">
+         v-bind="buttonAttrs('next')"
+         @keydown="onKeydown($event, 'next')"
+         @click="getSlotScope('next').onClick()">
         <i v-if="tableCss.icons && tableCss.icons.next" :class="[tableCss.icons.next]">
         </i>
         <span v-else>
@@ -51,8 +58,9 @@
     </SlotOutlet>
     <SlotOutlet :content="getSlot('last')" :scope="getSlotScope('last', lastPage)">
       <a :class="['btn-nav', tableCss.linkClass, isOnLastPage ? tableCss.disabledClass : '']"
-         aria-label="Last page"
-         @click="loadPage(lastPage)">
+         v-bind="buttonAttrs('last')"
+         @keydown="onKeydown($event, 'last')"
+         @click="getSlotScope('last', lastPage).onClick()">
         <i v-if="tableCss.icons && tableCss.icons.last" :class="[tableCss.icons.last]">
         </i>
         <span v-else>
@@ -64,7 +72,11 @@
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, getCurrentInstance, isVue2 } from "vue-demi";
+import { computed, defineComponent, getCurrentInstance, inject, isVue2 } from "vue-demi";
+import type { PropType } from "vue-demi";
+import type { VuetableAriaLabels } from "./VuetablePublicTypes";
+import type { VuetableContext } from "./VuetableContext";
+import { resolveVuetableAriaLabels } from "./resolveVuetableAriaLabels";
 import { SlotOutlet } from "./VuetableRenderBoundary";
 import { resolveVuetableCss } from "./resolveVuetableCss";
 import { useVuetableConfig } from "./useVuetableConfig";
@@ -76,6 +88,7 @@ type PaginationSlot = "first" | "prev" | "page" | "next" | "last";
 export default defineComponent({
   components: { SlotOutlet },
   props: {
+    ariaLabels: { type: Object as PropType<Partial<VuetableAriaLabels>>, default: undefined },
     css: { type: Object, required: false, default: () => ({}) },
     unstyled: { type: Boolean, required: false, default: undefined },
     onEachSide: { type: Number, required: false, default: 2 },
@@ -84,6 +97,8 @@ export default defineComponent({
   emits: ["vuetable-pagination:change-page"],
   setup (props, { emit, slots }) {
     const owner = getCurrentInstance();
+    const table = inject<VuetableContext | null>("vuetable", null);
+    const resolvedAriaLabels = computed(() => resolveVuetableAriaLabels(props.ariaLabels, table?.ariaLabels));
 
     const resolvedUnstyled = useVuetableConfig(props);
     const tableCss = computed(() => resolveVuetableCss("pagination", props.css, resolvedUnstyled.value));
@@ -118,6 +133,24 @@ export default defineComponent({
       return false;
     }
 
+    function buttonAttrs (name: PaginationSlot, target?: number) {
+      const scope = getSlotScope(name, target);
+      const labels = { first: resolvedAriaLabels.value.firstPage, prev: resolvedAriaLabels.value.previousPage, next: resolvedAriaLabels.value.nextPage, last: resolvedAriaLabels.value.lastPage, page: resolvedAriaLabels.value.page(scope.page - props.firstPage + 1) };
+      return {
+        role: "button",
+        tabindex: scope.disabled ? -1 : 0,
+        "aria-disabled": scope.disabled ? "true" as const : "false" as const,
+        "aria-current": scope.active ? "page" as const : undefined,
+        "aria-label": labels[name]
+      };
+    }
+
+    function onKeydown (event: KeyboardEvent, name: PaginationSlot, target?: number) {
+      if (event.defaultPrevented || (event.key !== "Enter" && event.key !== " ")) return;
+      event.preventDefault();
+      if (!event.repeat) getSlotScope(name, target).onClick();
+    }
+
     function getSlotScope (name: PaginationSlot, target?: number): VuetablePaginationSlotScope & Record<string, unknown> {
       const current = tablePagination.value?.current_page ?? props.firstPage;
       const page = !tablePagination.value ? props.firstPage
@@ -138,7 +171,7 @@ export default defineComponent({
       };
     }
 
-    return { resolvedUnstyled, tableCss, tablePagination, totalPage, lastPage, isOnFirstPage, isOnLastPage, notEnoughPages, windowSize, windowStart, isCurrentPage, setPaginationData, resetData, loadPage, getSlot, getSlotScope };
+    return { resolvedAriaLabels, buttonAttrs, onKeydown, resolvedUnstyled, tableCss, tablePagination, totalPage, lastPage, isOnFirstPage, isOnLastPage, notEnoughPages, windowSize, windowStart, isCurrentPage, setPaginationData, resetData, loadPage, getSlot, getSlotScope };
   }
 });
 </script>

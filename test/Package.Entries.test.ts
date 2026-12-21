@@ -16,8 +16,8 @@ describe("lean package contract", () => {
     expect(packageJson.exports[`./${runtime}/table` as "./vue2/table" | "./vue3/table"].import).toBe(`./dist/${runtime}-table.js`);
   });
 
-  it("keeps the 1.4.0 core version and ordinary entry contract unchanged", () => {
-    expect(packageJson.version).toBe("1.4.0");
+  it("keeps the 1.5.0 core version and ordinary entry contract unchanged", () => {
+    expect(packageJson.version).toBe("1.5.0");
     expect(Object.keys(packageJson.exports)).toEqual([
       ".", "./vue2", "./vue3", "./vue2/table", "./vue3/table", "./themes/tailwind",
       "./structure.css", "./themes/semantic.css", "./style.css", "./package.json"
@@ -43,6 +43,13 @@ describe("lean package contract", () => {
     }
     expect(packageJson.exports).toHaveProperty("./structure.css");
     expect(packageJson.exports).toHaveProperty("./themes/semantic.css");
+  });
+
+  it("keeps the lean table declaration entrypoint aligned with the public type exports", () => {
+    const declaration = readFileSync(resolve("types/table.d.ts"), "utf8");
+    expect(declaration).toContain("VuetableClassValue");
+    expect(declaration).toContain("VuetableCellClass");
+    expect(declaration).toContain("VuetableSortIconScope");
   });
 
   it("excludes published source maps and obsolete demo dependencies", () => {

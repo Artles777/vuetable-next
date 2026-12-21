@@ -189,8 +189,14 @@ Selection still uses the table's `track-by` key and existing methods
 | `visible` | Boolean visibility, defaults to visible; use `:visible="false"` to hide. |
 | `header-class` | Header classes, mapped to `column.titleClass`. |
 | `header-attrs` | Optional object of HTML attributes for the generated header cell, mapped to `column.headerAttrs`. |
-| `cell-class` | Body-cell classes, mapped to `column.dataClass`. |
+| `cell-class` | Body-cell classes, mapped to canonical `column.cellClass` and the compatibility `column.dataClass` alias. |
 | `class` | Normal class binding applied to both header and body, combined with the respective classes above. |
+
+`cell-class` supports nested readonly Vue class arrays and callbacks receiving
+`(value, row, rowIndex, field)`, using the raw value before formatting. The
+normalized `cellClass` is canonical; `dataClass` remains a compatibility alias.
+See [cell classes](table-basics.md#cell-classes-and-formatter-context) and
+[accessibility](accessibility.md) for header-slot keyboard responsibilities.
 
 Use Vue Boolean bindings, not strings such as `visible="false"`. In render
 functions, use camelCase props such as `sortField`, `headerClass`, `cellClass`.

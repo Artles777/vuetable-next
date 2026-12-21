@@ -37,6 +37,8 @@ Axios remain external dependencies rather than copies embedded in the library.
 TypeScript declarations need no separate `@types` package.
 
 - **Local or remote rows:** field definitions, sorting state, pagination and API requests.
+- **Rendering control:** scoped sort-icon slots, conditional cell classes and optional row/field formatter context.
+- **Accessible controls:** keyboard sorting, named checkboxes, current-page and disabled navigation states, and customizable `ariaLabels`. See [accessibility](docs/accessibility.md).
 - **Custom presentation:** cell/header templates, expandable details, groups, subheaders and totals.
 - **Pinned columns:** left/right edges, automatic or explicit order, and dynamic visibility.
 - **Optional drag-and-drop:** the separate [vuetable-dnd](https://www.npmjs.com/package/vuetable-dnd) package reorders rows and columns, with automatic or externally controlled column order. Applications without DnD do not install its code or SortableJS.

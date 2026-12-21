@@ -11,7 +11,6 @@ exports[`Vuetable - HTML structure > renders the HTML table 1`] = `
     <table
       class="vuetable ui blue selectable unstackable celled table vuetable-semantic-table fixed vuetable-styled"
     >
-      
       <colgroup>
         <col
           class="vuetable-col-code code-0"
@@ -20,58 +19,32 @@ exports[`Vuetable - HTML structure > renders the HTML table 1`] = `
           class="vuetable-col-describe describe-1"
         />
       </colgroup>
-      
       <thead>
-        
-        
-        
         <!--v-if-->
-        
         <tr
           index="0"
         >
-          
-          
-          
           <th
             class="vuetable-th-code"
             id="_code"
+            scope="col"
           >
             Code
           </th>
-          
-          
-          
-          
           <th
             class="vuetable-th-describe"
             id="_describe"
+            scope="col"
           >
             Describe
           </th>
-          
-          
-          
           <!--v-if-->
         </tr>
-        
-        
-        
-        
       </thead>
-      <tfoot>
-        
-        
-        
-        
-        
-        
-      </tfoot>
+      <tfoot />
       <tbody
         class="vuetable-body"
       >
-        
-        
         <tr>
           <td
             class="vuetable-empty-result"
@@ -80,8 +53,6 @@ exports[`Vuetable - HTML structure > renders the HTML table 1`] = `
             No Data Available
           </td>
         </tr>
-        
-        
       </tbody>
     </table>
   </div>

@@ -31,16 +31,16 @@ async function setData (wrapper: ReturnType<typeof mount>, current = 2, last = 3
 }
 
 describe("whole-button pagination slots", () => {
-  it("preserves no-slot DOM, classes, labels, icons and unguarded legacy events", async () => {
+  it("preserves no-slot anchors, classes and icons while naming controls and guarding disabled events", async () => {
     const wrapper = mount(VuetablePagination);
     await setData(wrapper, 1);
-    expect(wrapper.element.outerHTML).toBe('<div class="ui right floated pagination menu vuetable-styled" style=""><a class="btn-nav icon item disabled" aria-label="First page"><i class="angle double left icon"></i></a><a class="btn-nav icon item disabled" aria-label="Previous page"><i class="left chevron icon"></i></a><a class="item active large">1</a><a class="item">2</a><a class="item">3</a><a class="btn-nav icon item" aria-label="Next page"><i class="right chevron icon"></i></a><a class="btn-nav icon item" aria-label="Last page"><i class="angle double right icon"></i></a></div>');
+    expect(wrapper.element.outerHTML).toMatchSnapshot();
     for (const anchor of wrapper.findAll("a")) await anchor.trigger("click");
-    expect(wrapper.emitted(event)).toEqual([[1], ["prev"], [1], [2], [3], ["next"], [3]]);
+    expect(wrapper.emitted(event)).toEqual([[1], [2], [3], ["next"], [3]]);
     (wrapper.vm as any).resetData();
     await nextTick();
     await wrapper.find('[aria-label="Next page"]').trigger("click");
-    expect(wrapper.emitted(event)?.at(-1)).toEqual(["next"]);
+    expect(wrapper.emitted(event)).toHaveLength(5);
   });
 
   it("preserves text fallbacks and numeric labels in the window branch", async () => {

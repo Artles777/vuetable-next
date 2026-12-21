@@ -80,25 +80,33 @@ function updateEnvelope(table: VuetableInstance<Campaign, CampaignPayload>) {
 
 ## Типизация форматтеров
 
-Используйте необязательный второй параметр поля для значения, передаваемого форматтеру.
-Второй аргумент форматтера — **экземпляр таблицы**, а не текущая строка.
+Форматтеры сохраняют старые аргументы `(value, table)` и могут дополнительно получать
+текущую строку и нормализованное поле третьим и четвёртым аргументами.
 
 ```ts
-import type { VuetableField } from "vuetable-next";
+import type { VuetableField, VuetableCellClass, VuetableFormatter } from "vuetable-next";
+
+const clickClasses: VuetableCellClass<Campaign, number> = (value, row) => [
+  "clicks", value === 0 && "empty", [row.id === 1 ? "featured" : null]
+];
+const formatClicks: VuetableFormatter<Campaign, number> = (value, table, row, field) =>
+  `${value.toLocaleString()} (${row.name}, ${field.name})`;
 
 const clicks: VuetableField<Campaign, number> = {
   name: "clicks",
   title: "Clicks",
-  formatter(value, table) {
-    const first: Campaign | undefined = table.tableData?.[0];
-    return `${value.toLocaleString()} (${first?.name ?? ""})`;
-  }
+  cellClass: clickClasses,
+  formatter: formatClicks
 };
 ```
 
 `VuetableField` и `VuetableField<Campaign>` сохраняют прежний гибкий
 контракт форматтера. Имена полей остаются строками, включая специальные и динамические
 поля; по одному имени поля библиотека не определяет тип его значения.
+Второй generic `Value` явно типизирует исходное значение `formatter` и `cellClass`,
+а также поле в четвёртом аргументе. Он не описывает результат форматирования.
+`VuetableClassValue` допускает рекурсивные readonly-массивы, строки, карты
+и значения `false`, `null`, `undefined` без ручного объединения в строку.
 Используйте `VuetableColumnCellScope<Campaign>`, чтобы явно описать строку слота
 декларативной ячейки, если редактор не может вывести её тип.
 

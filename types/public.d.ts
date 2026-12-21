@@ -1,14 +1,33 @@
-import type { VuetableHeaderAttrs, VuetablePaginationData, VuetableInstance } from "./types/components/VuetablePublicTypes.js";
-export type { VuetableHeaderAttrs, VuetableSortOrder, VuetablePaginationData, VuetableField, VuetableProps, VuetableInstance } from "./types/components/VuetablePublicTypes.js";
+export type {
+  VuetableAriaLabels,
+  VuetableFormatter,
+  VuetableHeaderAttrs,
+  VuetableSortOrder,
+  VuetablePaginationData,
+  VuetableField,
+  VuetableProps,
+  VuetableInstance,
+  VuetableClassValue,
+  VuetableCellClass,
+  VuetableSortIconScope
+} from "@/components/VuetablePublicTypes.js";
+import type {
+  VuetableAriaLabels,
+  VuetableClassValue,
+  VuetableCellClass,
+  VuetableHeaderAttrs,
+  VuetableInstance,
+  VuetablePaginationData
+} from "@/components/VuetablePublicTypes.js";
 
-export { useVuetableField } from "./portable/components/useVuetableField.js";
-export { useVuetableFieldCheckbox } from "./portable/components/useVuetableFieldCheckbox.js";
-export { useVuetablePagination } from "./portable/components/useVuetablePagination.js";
-export { useVuetablePaginationInfo } from "./portable/components/useVuetablePaginationInfo.js";
-export type { VuetableFieldContext, VuetableFieldDefinition, VuetableFieldProps, VuetableFieldResult, VuetableFieldRow } from "./portable/components/useVuetableField.js";
-export type { VuetableFieldCheckboxContext, VuetableFieldCheckboxProps, VuetableFieldCheckboxResult } from "./portable/components/useVuetableFieldCheckbox.js";
-export type { VuetablePaginationOptions, VuetablePaginationResult, VuetablePaginationSlotScope } from "./portable/components/useVuetablePagination.js";
-export type { VuetablePaginationInfoOptions, VuetablePaginationInfoResult } from "./portable/components/useVuetablePaginationInfo.js";
+export { useVuetableField } from "@/components/useVuetableField.js";
+export { useVuetableFieldCheckbox } from "@/components/useVuetableFieldCheckbox.js";
+export { useVuetablePagination } from "@/components/useVuetablePagination.js";
+export { useVuetablePaginationInfo } from "@/components/useVuetablePaginationInfo.js";
+export type { VuetableFieldContext, VuetableFieldDefinition, VuetableFieldProps, VuetableFieldResult, VuetableFieldRow } from "@/components/useVuetableField.js";
+export type { VuetableFieldCheckboxContext, VuetableFieldCheckboxProps, VuetableFieldCheckboxResult } from "@/components/useVuetableFieldCheckbox.js";
+export type { VuetablePaginationOptions, VuetablePaginationResult, VuetablePaginationSlotScope } from "@/components/useVuetablePagination.js";
+export type { VuetablePaginationInfoOptions, VuetablePaginationInfoResult } from "@/components/useVuetablePaginationInfo.js";
 
 export interface VuetablePaginationInfoInstance {
   setPaginationData(data: VuetablePaginationData): void;
@@ -17,6 +36,7 @@ export interface VuetablePaginationInfoInstance {
 }
 
 export interface VuetablePaginationInstance extends VuetablePaginationInfoInstance {
+  $props: { ariaLabels?: Partial<VuetableAriaLabels>; [key: string]: any };
   loadPage(page: string | number): void;
 }
 
@@ -65,8 +85,8 @@ export interface VuetableColumnProps {
   width?: string;
   visible?: boolean;
   headerClass?: string;
-  cellClass?: string;
-  class?: string | string[] | Record<string, boolean>;
+  cellClass?: VuetableCellClass;
+  class?: VuetableClassValue;
 }
 export type VuetableCheckboxProps = Omit<VuetableColumnProps, "field" | "sortable" | "sortField">;
 export interface VuetableColumnDefinition {
@@ -79,6 +99,7 @@ export interface VuetableColumnDefinition {
   visible: boolean;
   width: string | null;
   titleClass: any;
+  cellClass?: VuetableCellClass;
   dataClass: any;
   [key: string]: any;
 }

@@ -31,6 +31,36 @@ const fields = [{ name: "name", title: "Customer", sortField: "name" }];
 <Vuetable :fields="fields" :data="rows" :api-mode="false" local-sort sort-reset />
 ```
 
+## Пользовательские иконки сортировки
+
+Scoped-слот `sort-icon` получает текущее поле, направление, активность и
+позицию в мультисортировке. Для отдельной колонки используйте
+`sort-icon-{field}`.
+
+```vue
+<Vuetable :fields="fields" :data="rows" :api-mode="false">
+  <template #sort-icon="{ direction, sorted, sortIndex }">
+    <span aria-hidden="true" class="my-sort-icon">{{ sorted ? direction : 'none' }} {{ sortIndex === false ? '' : sortIndex + 1 }}</span>
+  </template>
+</Vuetable>
+```
+
+## Клавиатура, классы и типизация formatter
+
+Перейдите Tab к кнопке сортировки и нажмите Enter или пробел. Только основной
+отсортированный заголовок имеет `aria-sort`; приоритет остальных доступен в
+`sortIndex` (старый `index` сохранён). Интерактивные контролы в пользовательских
+заголовках не должны дополнительно сортировать таблицу.
+
+Используйте основной `cellClass`; `dataClass` сохранён для совместимости.
+Поддерживаются вложенные readonly-массивы, строки, карты и `false` / `null` /
+`undefined`. Явный `cellClass` имеет приоритет. `VuetableField<Row, Value>` и
+`VuetableFormatter<Row, Value>` типизируют исходное значение, не результат
+отображения.
+
+[Доступность и локализация ariaLabels](../../../docs/accessibility.md) ·
+[Рецепты TypeScript](../../../docs/typescript.md)
+
 ## Руководство по API
 
 [Сортировка и данные приложения](../../../docs/table-basics.md#sorting) · [Автоматическая локальная сортировка](../../../docs/table-basics.md#automatic-local-sorting) · [Инициализация Vue](../../../docs/getting-started.md)

@@ -50,7 +50,7 @@ export const features = [
       { layer: "local demo", file: "demo/showcase.html", patterns: ['id="details-section"', 'id="details-mode"'] },
       { layer: "local demo fixture", file: "test/consumers/details-browser.cjs", patterns: ['detailRowMode: state.accordion ? "accordion" : "multiple"'] },
       ...both("demo guide", "demo/README.md", "website/translations/ru/demo/README.md", ["#detail-rows-playground", 'detail-row-mode="accordion"']),
-      ...both("changelog", "CHANGELOG.md", "website/translations/ru/CHANGELOG.md", ['`detail-row-mode="accordion"`']).map(check => ({ ...check, latestRelease: true }))
+      ...both("changelog", "CHANGELOG.md", "website/translations/ru/CHANGELOG.md", ['`detail-row-mode="accordion"`']).map(check => ({ ...check, release: "1.4.0" }))
     ]
   },
   {
@@ -79,7 +79,7 @@ export const features = [
       { layer: "docs embed", file: "test/consumers/docs-browser.cjs", patterns: ["localSort: true"] },
       { layer: "local demo fixture", file: "test/consumers/details-browser.cjs", patterns: ["localSort: true"] },
       ...both("demo guide", "demo/README.md", "website/translations/ru/demo/README.md", ["`local-sort`"]),
-      ...both("changelog", "CHANGELOG.md", "website/translations/ru/CHANGELOG.md", ["`local-sort`"]).map(check => ({ ...check, latestRelease: true }))
+      ...both("changelog", "CHANGELOG.md", "website/translations/ru/CHANGELOG.md", ["`local-sort`"]).map(check => ({ ...check, release: "1.4.0" }))
     ],
     forbidden: [
       { file: "docs/table-basics.md", pattern: "Local arrays are not automatically sorted or paginated simply by enabling a\nheader." },
@@ -87,13 +87,74 @@ export const features = [
       { file: "README.md", pattern: "application owns sorting and pagination, for example through `data-manager`;" },
       { file: "website/pages/examples/sorting.md", pattern: "The embedded demo supplies a `dataManager`" }
     ]
+  },
+  {
+    id: "rendering-context",
+    examples: ["sorting"],
+    checks: [
+      { layer: "runtime formatter context", file: "src/components/Vuetable.vue", patterns: ["field.formatter(getObjectValue(item, field.name), app?.proxy, item, field)"] },
+      { layer: "runtime cell class callback", file: "src/components/Vuetable.vue", patterns: ["resolveFieldClass", "field.cellClass !== undefined ? field.cellClass : field.dataClass", "typeof field.name === \"string\" ? getObjectValue(row, field.name) : null", "cellClass(value, row, rowIndex, field)"] },
+      { layer: "declarative cell class callback", file: "src/components/useVuetableColumns.ts", patterns: ["typeof cellClass === \"function\"", "commonClass"] },
+      { layer: "runtime sort slot", file: "src/components/VuetableRowHeader.vue", patterns: ["getSortIconSlot", "sort-icon-${String(field.name)}", "sortIconScope"] },
+      { layer: "public types", file: "src/components/VuetablePublicTypes.ts", patterns: ["VuetableCellClass<Row = any, Value = any>", "readonly VuetableClassValue[]", "false | null | undefined", "VuetableSortIconScope", "row: Row, field: VuetableField<Row, Value>", "export type VuetableFormatter<Row = any, Value = any>"] },
+      ...["src/index.ts", "src/table.ts", "types/public.d.ts", "types/table.d.ts"].map(file => ({ layer: "published type exports", file, patterns: ["VuetableFormatter", "VuetableCellClass", "VuetableSortIconScope", "VuetableAriaLabels"] })),
+      { layer: "column props", file: "src/components/VuetableColumn.ts", patterns: ["cellClass?: VuetableCellClass", "PropType<VuetableCellClass>"] },
+      { layer: "unit tests", file: "test/Vuetable.FieldsDefinition.test.ts", patterns: ["passes the row and field to formatter callbacks", "resolves conditional cell classes for each row"] },
+      { layer: "unit tests", file: "test/Vuetable.TriStateSort.test.ts", patterns: ["renders scoped sort-icon slots with the current field state"] },
+      ...both("guide", "docs/table-basics.md", "website/translations/ru/docs/table-basics.md", ["sort-icon", "cellClass", "formatter", "row, field"]),
+      { layer: "documentation map (EN)", file: "docs/README.md", patterns: ["sort icons", "cell classes"] },
+      { layer: "documentation map (RU)", file: "website/translations/ru/docs/README.md", patterns: ["иконки сортировки", "классы ячеек"] },
+      { layer: "package README (EN)", file: "README.md", patterns: ["sort-icon", "cell classes"] },
+      { layer: "package README (RU)", file: "website/translations/ru/README.md", patterns: ["иконок сортировки", "классы ячеек"] },
+      ...both("website example", "website/pages/examples/sorting.md", "website/pages/ru/examples/sorting.md", ["sort-icon", "sort-icon-{field}"]),
+      { layer: "homepage (EN)", file: "website/pages/index.md", patterns: ["sort-icon slots", "conditional cell classes"] },
+      { layer: "homepage (RU)", file: "website/pages/ru/index.md", patterns: ["слоты иконок сортировки", "условные классы ячеек"] },
+      ...stackblitz("sorting", ["cellClass", "formatter", "#sort-icon"]),
+      ...both("typed values guide", "docs/typescript.md", "website/translations/ru/docs/typescript.md", ["VuetableField<Campaign, number>", "VuetableFormatter<Campaign, number>", "VuetableCellClass<Campaign, number>"]),
+      ...both("class semantics guide", "docs/table-basics.md", "website/translations/ru/docs/table-basics.md", ["cellClass", "dataClass", "undefined", "sortIndex", "readonly"]),
+      ...both("declarative guide", "docs/declarative-columns.md", "website/translations/ru/docs/declarative-columns.md", ["column.cellClass", "column.dataClass", "accessibility.md"]),
+      ...both("changelog", "CHANGELOG.md", "website/translations/ru/CHANGELOG.md", ["sort-icon", "cellClass", "formatter"]).map(check => ({ ...check, release: "1.5.0" }))
+    ]
+  },
+  {
+    id: "accessibility",
+    examples: ["sorting", "selection", "pagination"],
+    checks: [
+      { layer: "runtime prop", file: "src/components/Vuetable.vue", patterns: ["ariaLabels"] },
+      { layer: "runtime sort accessibility", file: "src/components/VuetableRowHeader.vue", patterns: ['class="vuetable-sort-button"', 'type="button"', 'attrs["aria-sort"]', "sortIndex: index", 'scope: "col"'] },
+      { layer: "runtime labels", file: "src/components/resolveVuetableAriaLabels.ts", patterns: ["resolveVuetableAriaLabels", "sortColumn", "selectAllRows", "selectRow", "pageSelect"] },
+      { layer: "public types", file: "src/components/VuetablePublicTypes.ts", patterns: ["VuetableAriaLabels", "ariaLabels", "sortIndex"] },
+      { layer: "unit tests", file: "test/Vuetable.Accessibility.test.ts", patterns: ["aria-sort", "aria-label"] },
+      { layer: "type contract", file: "scripts/verify-public-types.mjs", patterns: ["VuetableAriaLabels", "sortIndex"] },
+      { layer: "packed consumer", file: "test/consumers/accessibility-state.cjs", patterns: ["aria-sort", "aria-label"] },
+      { layer: "packed browser bundle", file: "test/consumers/accessibility-bundle.cjs", patterns: ["browser.js", "state.failures", "Select page"] },
+      { layer: "packed consumer wiring", file: "scripts/verify-consumers.mjs", patterns: ['"accessibility-browser.cjs"', '"test/consumers/accessibility-state.cjs"', '"test/consumers/accessibility-bundle.cjs"'] },
+      ...both("guide", "docs/accessibility.md", "website/translations/ru/docs/accessibility.md", ["aria-sort", "aria-current", "aria-expanded", "aria-controls", "ariaLabels", "VuetableAriaLabels"]),
+      ...both("documentation map", "docs/README.md", "website/translations/ru/docs/README.md", ["accessibility.md"]),
+      ...both("package README", "README.md", "website/translations/ru/README.md", ["docs/accessibility.md"]),
+      ...both("website example", "website/pages/examples/sorting.md", "website/pages/ru/examples/sorting.md", ["aria-sort", "sortIndex", "docs/accessibility.md"]),
+      ...both("selection example", "website/pages/examples/selection.md", "website/pages/ru/examples/selection.md", ["ariaLabels", "docs/accessibility.md"]),
+      ...both("pagination example", "website/pages/examples/pagination.md", "website/pages/ru/examples/pagination.md", ["aria-current", "docs/accessibility.md"]),
+      { layer: "navigation", file: "website/.vitepress/config.mts", patterns: ["link: '/guide/accessibility'", "Accessibility: 'Доступность'"] },
+      ...stackblitz("sorting", [":aria-labels=", "sortIndex", 'aria-hidden="true"']),
+      ...stackblitz("selection", [":aria-labels=", "selectAllRows", "selectRow"]),
+      ...stackblitz("pagination", [":aria-labels=", "pagination:", ":aria-current="]),
+      { layer: "docs embed", file: "test/consumers/docs-browser.cjs", patterns: ["ariaLabels", "selectAllRows", "pagination: \"Customer pages\""] },
+      { layer: "local demo", file: "demo/showcase.html", patterns: ['id="accessibility-section"', 'id="accessibility-result"'] },
+      { layer: "local demo fixture", file: "test/consumers/accessibility-browser.cjs", patterns: ["a11y-unstyled", "a11y-language", "a11y-icons", "header-action"] },
+      ...both("demo guide", "demo/README.md", "website/translations/ru/demo/README.md", ["ariaLabels", "sortIndex"]),
+      ...both("changelog", "CHANGELOG.md", "website/translations/ru/CHANGELOG.md", ["ariaLabels", "sortIndex"]).map(check => ({ ...check, release: "1.5.0" }))
+    ]
   }
 ];
 
-function latestReleaseSection (markdown) {
+function releaseSection (markdown, version) {
   const headings = [...markdown.matchAll(/^## \[[^\]]+\].*$/gm)];
   if (!headings.length) return "";
-  return markdown.slice(headings[0].index, headings[1]?.index ?? markdown.length);
+  const heading = headings.find(match => match[0].startsWith(`## [${version}]`));
+  if (!heading) return "";
+  const index = headings.indexOf(heading);
+  return markdown.slice(heading.index, headings[index + 1]?.index ?? markdown.length);
 }
 
 function catalogEntries (source) {
@@ -133,10 +194,10 @@ export function verifyFeatureSurface ({ root, manifest = features } = {}) {
         failures.push(`${feature.id}: missing ${check.layer} file ${check.file}`);
         continue;
       }
-      const scope = check.latestRelease ? latestReleaseSection(source) : source;
+      const scope = check.release ? releaseSection(source, check.release) : source;
       for (const pattern of check.patterns) {
         if (!scope.includes(pattern)) {
-          failures.push(`${feature.id}: ${check.layer} in ${check.file} lacks ${JSON.stringify(pattern)}${check.latestRelease ? " in its latest release section" : ""}`);
+          failures.push(`${feature.id}: ${check.layer} in ${check.file} lacks ${JSON.stringify(pattern)}${check.release ? ` in release ${check.release}` : ""}`);
         }
       }
     }

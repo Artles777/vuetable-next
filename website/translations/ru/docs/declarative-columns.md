@@ -191,8 +191,14 @@ export default {
 | `visible` | Логическая видимость, по умолчанию столбец видим; для скрытия используйте `:visible="false"`. |
 | `header-class` | Классы заголовка, соответствует `column.titleClass`. |
 | `header-attrs` | Необязательный объект HTML-атрибутов заголовка, соответствует `column.headerAttrs`. |
-| `cell-class` | Классы ячеек тела, соответствует `column.dataClass`. |
+| `cell-class` | Классы ячеек тела: основной `column.cellClass` и совместимый алиас `column.dataClass`. |
 | `class` | Обычная привязка класса применяется к заголовку и телу и объединяется с соответствующими классами выше. |
+
+`cell-class` принимает вложенные readonly-массивы классов Vue и функции
+`(value, row, rowIndex, field)` с исходным значением до форматирования.
+Основной `cellClass` сохраняется вместе с совместимым алиасом `dataClass`.
+См. [классы ячеек](table-basics.md#cell-classes-and-formatter-context) и
+[доступность](accessibility.md) для требований к пользовательским заголовкам.
 
 Используйте логические привязки Vue, а не строки вроде `visible="false"`.
 В функциях рендеринга используйте свойства в camelCase, например `sortField`,

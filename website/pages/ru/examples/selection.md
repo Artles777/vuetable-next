@@ -46,6 +46,11 @@ function onSelection (checked, fieldName, rowData) {
 
 ## Руководство по API
 
+Нативные чекбоксы имеют доступные имена и сохраняют checked/indeterminate.
+Через `ariaLabels.selectAllRows` и `ariaLabels.selectRow` можно локализовать
+подписи. В собственных checkbox-компонентах подписи inputs и клавиатурное
+управление реализует приложение. См. [доступность](../../../docs/accessibility.md).
+
 [Выбор, стабильные ключи и параметры событий](../../../docs/table-basics.md#selection-and-record-identity) · [Инициализация Vue](../../../docs/getting-started.md)
 
 ## Следующий шаг

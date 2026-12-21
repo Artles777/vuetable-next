@@ -49,10 +49,26 @@ async function verify () {
     baseline.owner.$refs.pager.setPaginationData({ current_page: 1, last_page: 3 });
     await Vue.nextTick();
     const pager = baseline.root.querySelector(".pagination");
-    const gap = legacy ? " " : "";
-    assert.equal(pager.outerHTML, `<div class="ui right floated pagination menu vuetable-styled" style=""><a aria-label="First page" class="btn-nav icon item disabled"><i class="angle double left icon"></i></a>${gap}<a aria-label="Previous page" class="btn-nav icon item disabled"><i class="left chevron icon"></i></a>${gap}<a class="item active large">1</a><a class="item">2</a><a class="item">3</a>${gap}<a aria-label="Next page" class="btn-nav icon item"><i class="right chevron icon"></i></a>${gap}<a aria-label="Last page" class="btn-nav icon item"><i class="angle double right icon"></i></a></div>`.replace(/<a aria-label="([^"]*)" class="([^"]*)">/g, legacy ? '<a aria-label="$1" class="$2">' : '<a class="$2" aria-label="$1">'));
+    assert.equal(pager.tagName, "DIV");
+    assert.equal(pager.className, "ui right floated pagination menu vuetable-styled");
+    assert.equal(pager.getAttribute("role"), "navigation");
+    assert.equal(pager.getAttribute("aria-label"), "Pagination");
+    const anchors = Array.from(pager.children);
+    assert.ok(anchors.every(anchor => anchor.tagName === "A"));
+    assert.deepEqual(anchors.map(anchor => anchor.className), [
+      "btn-nav icon item disabled", "btn-nav icon item disabled", "item active large", "item", "item", "btn-nav icon item", "btn-nav icon item"
+    ]);
+    assert.deepEqual(anchors.map(anchor => anchor.textContent.trim()), ["", "", "1", "2", "3", "", ""]);
+    assert.deepEqual(anchors.map(anchor => anchor.firstElementChild?.outerHTML || ""), [
+      '<i class="angle double left icon"></i>', '<i class="left chevron icon"></i>', "", "", "", '<i class="right chevron icon"></i>', '<i class="angle double right icon"></i>'
+    ]);
+    assert.deepEqual(anchors.map(anchor => [anchor.getAttribute("role"), anchor.getAttribute("tabindex"), anchor.getAttribute("aria-disabled"), anchor.getAttribute("aria-label"), anchor.getAttribute("aria-current")]), [
+      ["button", "-1", "true", "First page", null], ["button", "-1", "true", "Previous page", null],
+      ["button", "0", "false", "Page 1", "page"], ["button", "0", "false", "Page 2", null],
+      ["button", "0", "false", "Page 3", null], ["button", "0", "false", "Next page", null], ["button", "0", "false", "Last page", null]
+    ]);
     for (const anchor of pager.querySelectorAll("a")) anchor.click();
-    assert.deepEqual(events, [1, "prev", 1, 2, 3, "next", 3]);
+    assert.deepEqual(events, [1, 2, 3, "next", 3]);
     baseline.dispose();
 
     const scopes = {};

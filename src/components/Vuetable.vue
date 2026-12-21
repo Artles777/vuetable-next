@@ -91,7 +91,7 @@
                         :row-field="field"
                         :vuetable="tableContext"
                         :data-vuetable-column="tableContext.getCellProps(field)['data-vuetable-column']"
-                        :class="bodyClass('vuetable-component', field)"
+                        :class="bodyClass('vuetable-component', field, itemIndex)"
                         :style="[{ width: field.width || undefined }, tableContext.getCellProps(field).style]"
                         @vuetable:field-event="onFieldEvent">
                       </component>
@@ -226,18 +226,20 @@ import {
   provide,
   toRefs
 } from "vue-demi";
-import type { DefineComponent, PropType } from "vue-demi";
+import type { DefineComponent, PropType, Ref } from "vue-demi";
 import { useVuetableFixedColumnOrder, useVuetableFixedColumns } from "./useVuetableFixedColumns";
 import type { VuetableFixedSide } from "./useVuetableFixedColumns";
 import { useVuetableSpans } from "./useVuetableSpans";
 import { sortLocalRows } from "./useVuetableLocalSort";
 import type { VuetableCellSpanCallback } from "./useVuetableSpans";
-import type { VuetableHeaderAttrs } from "./VuetablePublicTypes";
+import type { VuetableAriaLabels, VuetableCellClass, VuetableHeaderAttrs } from "./VuetablePublicTypes";
+import { resolveVuetableAriaLabels } from "./resolveVuetableAriaLabels";
 
 type SortOrder = { field: string; sortField: string; direction: "asc" | "desc"; };
 const sortOrderParentUpdates = new WeakMap<object, Set<() => void>>();
 
 interface Props {
+  ariaLabels?: Partial<VuetableAriaLabels>
   fields: any[]
   columnOrder?: string[]
   cellSpan?: VuetableCellSpanCallback<any, any>
@@ -299,7 +301,8 @@ export interface Field {
   sortField: string | null
   title: string | ((str?: any) => string)
   titleClass: string
-  dataClass: string
+  dataClass: VuetableCellClass
+  cellClass?: VuetableCellClass
   formatter: (<T>(...args: any[]) => T) | null
   visible: boolean
   width: string | null
@@ -333,6 +336,7 @@ export default defineComponent({
     "vuetable-field-sequence": VuetableFieldSequence
   },
   props: {
+    ariaLabels: { type: Object as PropType<Props["ariaLabels"]>, default: undefined },
     fields: { type: Array as PropType<Props["fields"]>, default: undefined },
     columnOrder: { type: Array as PropType<Props["columnOrder"]>, default: undefined },
     cellSpan: { type: Function as PropType<Props["cellSpan"]>, default: undefined },
@@ -414,7 +418,7 @@ export default defineComponent({
       previousRenderInputs = inputs;
     });
     const vuetable = computed(() => app?.proxy);
-    const normalizedFields = ref<Field[]>([]);
+    const normalizedFields = ref([]) as Ref<Field[]>;
     const internalColumnOrder = ref<string[] | undefined>(undefined);
     watch(() => props.columnOrder, order => {
       if (order !== undefined) internalColumnOrder.value = [...order];
@@ -613,8 +617,10 @@ export default defineComponent({
       css: tableCss,
       $_css: tableCss,
       unstyled,
+      ariaLabels: computed(() => resolveVuetableAriaLabels(props.ariaLabels)),
       isFieldSlot,
       getColumnSlot,
+      getSlot,
       columnRevision: bodyRevision,
       onHeaderEvent,
       setData,
@@ -708,13 +714,21 @@ export default defineComponent({
       return span ? getSpanProps(span.fields, "body").style : [{ width: field.width || undefined }, getCellProps(field).style];
     }
 
-    function bodyClass (base: string, field: Field, rowIndex?: number): string[] {
+    function bodyClass (base: string, field: Field, rowIndex?: number): any[] {
       const span = rowIndex === undefined ? undefined : bodySpans.getSpan(rowIndex, field);
       if (span) {
         const boundaries = [...new Set(span.fields.flatMap(columnGroups.groupClass))];
-        return [base, field.dataClass, ...boundaries, ...getSpanProps(span.fields, "body").class];
+        return [base, resolveFieldClass(field, rowIndex), ...boundaries, ...getSpanProps(span.fields, "body").class];
       }
-      return [ base, field.dataClass, ...columnGroups.groupClass(field), ...getCellProps(field).class ];
+      return [ base, resolveFieldClass(field, rowIndex), ...columnGroups.groupClass(field), ...getCellProps(field).class ];
+    }
+
+    function resolveFieldClass (field: Field, rowIndex?: number) {
+      const cellClass = field.cellClass !== undefined ? field.cellClass : field.dataClass;
+      if (rowIndex === undefined || typeof cellClass !== "function") return cellClass;
+      const row = tableData.value?.[rowIndex];
+      const value = typeof field.name === "string" ? getObjectValue(row, field.name) : null;
+      return cellClass(value, row, rowIndex, field);
     }
 
     function setColumnOrder (next: readonly string[]): boolean {
@@ -757,6 +771,7 @@ export default defineComponent({
       }
 
       const obj = Object.assign({}, defaultField, field) as Field;
+      if (field.cellClass !== undefined) obj.dataClass = field.cellClass;
       obj.headerAttrs = field.headerAttrs ?? null;
       obj.name = normalizeFieldName(obj.name);
       if (obj.title === undefined) {
@@ -1151,7 +1166,7 @@ export default defineComponent({
       if (!hasFormatter(field)) return;
 
       if (typeof(field.formatter) === "function") {
-        return field.formatter(getObjectValue(item, field.name), app?.proxy);
+        return field.formatter(getObjectValue(item, field.name), app?.proxy, item, field);
       }
     }
 

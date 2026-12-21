@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.app.json",
+  "compilerOptions": {
+    "composite": false,
+    "types": [],
+    "skipLibCheck": false
+  },
+  "files": ["public.d.ts"],
+  "include": []
+}

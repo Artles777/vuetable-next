@@ -69,7 +69,7 @@ export {
 
 export default Vuetable;
 
-export type { VuetableHeaderAttrs, VuetableSortOrder, VuetablePaginationData, VuetableField, VuetableProps, VuetableInstance } from "./components/VuetablePublicTypes";
+export type { VuetableAriaLabels, VuetableFormatter, VuetableHeaderAttrs, VuetableSortOrder, VuetablePaginationData, VuetableField, VuetableProps, VuetableInstance, VuetableClassValue, VuetableCellClass, VuetableSortIconScope } from "./components/VuetablePublicTypes";
 
 export { VuetableColumn, VuetableCheckbox };
 export type { VuetableColumnProps, VuetableCheckboxProps, VuetableColumnDefinition, VuetableColumnCellScope, VuetableColumnHeaderScope } from "./components/VuetableColumn";

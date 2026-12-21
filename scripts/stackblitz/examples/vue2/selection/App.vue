@@ -10,7 +10,8 @@ export default {
     { id: 4, name: "Taylor Park", email: "taylor@example.com", amount: 310 },
     { id: 5, name: "Casey Brown", email: "casey@example.com", amount: 65 },
     { id: 6, name: "Robin Chen", email: "robin@example.com", amount: 190 }
-  ], fields: [{ name: VuetableFieldCheckbox }, { name: "name", title: "Name" }, { name: "email", title: "Email" }], selectedCount: 0 }),
+  ], fields: [{ name: VuetableFieldCheckbox }, { name: "name", title: "Name" }, { name: "email", title: "Email" }], selectedCount: 0,
+  ariaLabels: { selectAllRows: "Select all customers", selectRow: number => `Select customer ${number}` } }),
   methods: {
     async updateSelection () {
       await this.$nextTick();
@@ -29,7 +30,7 @@ export default {
     <h1>
       Row selection
     </h1>
-    <Vuetable ref="table" :api-mode="false" :data="rows" :fields="fields" track-by="id" @vuetable:checkbox-toggled="updateSelection" @vuetable:checkbox-toggled-all="updateSelection" >
+    <Vuetable ref="table" :aria-labels="ariaLabels" :api-mode="false" :data="rows" :fields="fields" track-by="id" @vuetable:checkbox-toggled="updateSelection" @vuetable:checkbox-toggled-all="updateSelection" >
     </Vuetable>
     <div class="actions">
       <button type="button" @click="clearSelection">

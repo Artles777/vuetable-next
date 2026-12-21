@@ -22,7 +22,8 @@ export default {
     { id: 16, name: "Parker Evans", email: "parker@example.com", amount: 180 },
     { id: 17, name: "Rowan Williams", email: "rowan@example.com", amount: 325 },
     { id: 18, name: "Finley Scott", email: "finley@example.com", amount: 145 }
-  ], fields: [{ name: "name", title: "Name" }, { name: "email", title: "Email" }], page: 1, totalPages: 0, customButtons: false }),
+  ], fields: [{ name: "name", title: "Name" }, { name: "email", title: "Email" }], page: 1, totalPages: 0, customButtons: false,
+  ariaLabels: { pagination: "Customer pages", page: number => `Customer page ${number}` } }),
   methods: {
     dataManager (sortOrder, pagination) {
       const start = (pagination.current_page - 1) * pagination.per_page;
@@ -57,7 +58,7 @@ export default {
     <button :aria-pressed="String(customButtons)" class="pagination-toggle" type="button" @click="customButtons = !customButtons">
       Custom buttons
     </button>
-    <VuetablePagination ref="pager" unstyled class="demo-pagination" @vuetable-pagination:change-page="changePage" >
+    <VuetablePagination ref="pager" unstyled :aria-labels="ariaLabels" class="demo-pagination" @vuetable-pagination:change-page="changePage" >
       <template v-if="customButtons" #first="{ disabled, onClick }">
         <button :disabled="disabled" class="pagination-button" aria-label="First page" type="button" @click="onClick">
           First

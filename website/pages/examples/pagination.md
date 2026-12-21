@@ -35,6 +35,12 @@ function onPage (page) {
 
 ## API guide
 
+The built-in navigation is keyboard-operable, exposes `aria-current="page"`
+and disabled states, and accepts localized `ariaLabels`. `VuetablePaginationDropdown`
+provides a named select; `VuetablePaginationInfo` exposes a status region. Custom
+buttons should bind the slot's native `disabled`, current-page and label values.
+See [Accessibility](../../../docs/accessibility.md).
+
 [Pagination wiring and complete examples](../../../docs/table-basics.md#pagination) · [Custom buttons and slot properties](../../../docs/table-basics.md#custom-pagination-buttons) · [Runtime setup](../../../docs/getting-started.md)
 
 ## Next step

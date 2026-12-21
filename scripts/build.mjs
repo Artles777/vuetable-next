@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { compactDeclaration } from "./compact-declarations.mjs";
 import { deduplicateDeclaration } from "./deduplicate-declarations.mjs";
+import { relocatePublicDeclaration } from "./relocate-public-declaration.mjs";
 import { buildSharedPureModules } from "./shared-pure-modules.mjs";
 
 const styles = new Set();
@@ -61,7 +62,8 @@ for (const entry of await readdir(generatedTypes, { recursive: true, withFileTyp
 }
 const vuetableDeclaration = join(generatedTypes, "components/Vuetable.vue.d.ts");
 await writeFile(vuetableDeclaration, deduplicateDeclaration(await readFile(vuetableDeclaration, "utf8"), vuetableDeclaration));
-await copyFile(new URL("../types/public.d.ts", import.meta.url), new URL("../dist/public.d.ts", import.meta.url));
+await writeFile(new URL("../dist/public.d.ts", import.meta.url),
+  relocatePublicDeclaration(await readFile(new URL("../types/public.d.ts", import.meta.url), "utf8")));
 await copyFile(new URL("../types/table.d.ts", import.meta.url), new URL("../dist/table.d.ts", import.meta.url));
 await mkdir(new URL("../dist/portable/components/", import.meta.url), { recursive: true });
 await mkdir(new URL("../dist/portable/helpers/", import.meta.url), { recursive: true });

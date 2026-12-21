@@ -35,6 +35,13 @@ function onPage (page) {
 
 ## Руководство по API
 
+Встроенная навигация доступна с клавиатуры, обозначает `aria-current="page"` и
+недоступные действия; `ariaLabels` позволяет локализовать подписи.
+`VuetablePaginationDropdown` подписывает select, а `VuetablePaginationInfo`
+предоставляет status-region. В собственных кнопках используйте нативный
+`disabled`, текущее состояние и доступную подпись из значений слота.
+См. [доступность](../../../docs/accessibility.md).
+
 [Связь пагинации и полные примеры](../../../docs/table-basics.md#pagination) · [Свои кнопки и свойства слотов](../../../docs/table-basics.md#custom-pagination-buttons) · [Инициализация Vue](../../../docs/getting-started.md)
 
 ## Следующий шаг

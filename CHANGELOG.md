@@ -3,6 +3,25 @@
 Notable changes to Vuetable Next. Published releases use semantic versions and
 dates in `YYYY-MM-DD` format.
 
+## [1.5.0] - 2026-12-21
+
+### Added
+
+- Scoped `sort-icon` slots, including field-specific `sort-icon-{field}` slots,
+  expose the field, sort direction, active state and multi-sort position.
+- Functional `cellClass`/`dataClass` values can derive body-cell classes from
+  the cell value, row, row index and field while preserving static classes.
+- Formatters receive the row and field after the existing value and table
+  arguments, so existing formatter callbacks remain compatible.
+- Canonical `cellClass` takes precedence over legacy `dataClass`; class values
+  support nested readonly arrays and conditional `false`, `null` and `undefined`.
+- `sortIndex` names the active multi-sort precedence explicitly while retaining
+  the existing `index`. Typed `VuetableCellClass<Row, Value>` and exported
+  `VuetableFormatter<Row, Value>` carry the raw value and field types.
+- Keyboard-operable sorting, primary-header `aria-sort`, named native checkbox
+  inputs, accessible pagination/dropdown controls and pagination-info status,
+  with customizable `ariaLabels`. Custom markup retains its own responsibilities.
+
 ## [1.4.0] - 2026-12-17
 
 ### Added

@@ -1,6 +1,7 @@
-import { createApp, nextTick } from "vue";
+import { createApp, defineComponent, h, nextTick } from "vue";
 import { shallowMount, mount } from "@vue/test-utils";
 import Vuetable from "../src/components/Vuetable.vue";
+import VuetableColumn from "../src/components/VuetableColumn";
 import VuetableFieldHandle from "../src/components/VuetableFieldHandle.vue";
 
 describe("Vuetable - Fields Definition", () => {
@@ -226,6 +227,66 @@ describe("Vuetable - Fields Definition", () => {
       done(context);
     });
   }));
+
+  it("passes the row and field to formatter callbacks", () => {
+    const row = { code: "A1", status: "ready" };
+    const field = { name: "code", formatter: vitest.fn((value, table, formatterRow, formatterField) => `${value}:${formatterRow.status}:${formatterField.name}`) };
+    const wrapper = mount(Vuetable, { propsData: { apiMode: false, fields: [field], data: [row] } });
+
+    expect(wrapper.find("tbody td").text()).toBe("A1:ready:code");
+    expect(field.formatter).toHaveBeenCalledWith("A1", expect.anything(), row, expect.objectContaining({ name: "code" }));
+  });
+
+  it("resolves conditional cell classes for each row", () => {
+    const wrapper = mount(Vuetable, {
+      propsData: {
+        apiMode: false,
+        fields: [{ name: "code", dataClass: (value, row) => ({ ready: row.status === "ready", archived: value === "A2" }) }],
+        data: [{ code: "A1", status: "ready" }, { code: "A2", status: "closed" }]
+      }
+    });
+
+    expect(wrapper.findAll("tbody td")[0].classes()).toContain("ready");
+    expect(wrapper.findAll("tbody td")[1].classes()).toContain("archived");
+  });
+
+  it("resolves conditional classes for component-backed fields without reading a path", () => {
+    const fieldComponent = defineComponent({
+      props: { rowData: { type: Object, required: true } },
+      setup: () => () => h("td")
+    });
+    const dataClass = vitest.fn((value, row) => value === null && row.status === "ready" ? "component-ready" : "component-other");
+    const wrapper = mount(Vuetable, {
+      propsData: {
+        apiMode: false,
+        fields: [{ name: fieldComponent, dataClass }],
+        data: [{ code: "A1", status: "ready" }]
+      }
+    });
+
+    expect(wrapper.find("tbody td").classes()).toContain("component-ready");
+    expect(dataClass).toHaveBeenCalledWith(null, { code: "A1", status: "ready" }, 0, expect.objectContaining({ name: fieldComponent }));
+  });
+
+  it("resolves conditional cell classes on declarative columns", () => {
+    const wrapper = mount(Vuetable, {
+      propsData: {
+        apiMode: false,
+        data: [{ code: "A1", status: "ready" }, { code: "A2", status: "closed" }]
+      },
+      slots: {
+        default: () => h(VuetableColumn, {
+          field: "code",
+          class: "shared",
+          cellClass: (value, row) => ({ ready: row.status === "ready", archived: value === "A2" })
+        })
+      }
+    });
+
+    expect(wrapper.findAll("tbody td")[0].classes()).toContain("ready");
+    expect(wrapper.findAll("tbody td")[0].classes()).toContain("shared");
+    expect(wrapper.findAll("tbody td")[1].classes()).toContain("archived");
+  });
 
   /**
      * width option

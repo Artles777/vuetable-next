@@ -1,5 +1,7 @@
 <template>
   <div :class="['vuetable-pagination-info', tableCss.infoClass, { 'vuetable-unstyled': resolvedUnstyled, 'vuetable-styled': !resolvedUnstyled }]"
+       role="status"
+       aria-atomic="true"
        v-html="paginationInfo">
   </div>
 </template>

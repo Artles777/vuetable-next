@@ -1,14 +1,16 @@
 {
+  "extends": "./tsconfig.paths.json",
   "files": [],
   "compilerOptions": {
     "noImplicitAny": false,
+    "module": "ESNext",
+    "moduleResolution": "bundler",
     "types": ["vitest/globals"],
     "baseUrl": ".",
     "lib": [
       "es2020",
       "dom"
     ],
-    "moduleResolution": "Node",
     "allowSyntheticDefaultImports": true
   },
   "references": [

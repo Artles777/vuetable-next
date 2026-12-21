@@ -154,7 +154,7 @@ async function verify () {
       assert.equal(header.getAttribute("data-testid"), enabled ? `${field}-header` : null);
       assert.equal(header.getAttribute("title"), enabled ? tooltip : null);
       assert.equal(header.getAttribute("aria-label"), enabled ? label : null);
-      assert.equal(header.getAttribute("scope"), enabled ? "col" : null);
+      assert.equal(header.getAttribute("scope"), "col");
     }
     assert.equal(headerAttrsButton.getAttribute("aria-pressed"), String(enabled));
     assert.equal(JSON.parse(document.getElementById("columns-result").textContent).headerAttrsEnabled, enabled);

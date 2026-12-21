@@ -91,7 +91,8 @@ if (host && query.get("embed") === "docs" && ["basic", "sorting", "selection", "
     },
     render (createElement) {
       const element = legacy ? createElement : Vue.h;
-      const props = { fields, apiMode: false, ...(sorting ? { data: rows, localSort: true } : { dataManager: manager }), sortOrder: order, trackBy: "id", perPage: 3, paginationPath: "pagination", unstyled: true, ...(sorting ? { css: sortCss, sortReset: query.get("sort-reset") === "1" } : {}) };
+      const ariaLabels = { sortColumn: column => `Sort by ${column}`, selectAllRows: "Select all customers", selectRow: number => `Select customer ${number}`, pagination: "Customer pages" };
+      const props = { fields, ariaLabels, apiMode: false, ...(sorting ? { data: rows, localSort: true } : { dataManager: manager }), sortOrder: order, trackBy: "id", perPage: 3, paginationPath: "pagination", unstyled: true, ...(sorting ? { css: sortCss, sortReset: query.get("sort-reset") === "1" } : {}) };
       const events = { "vuetable:loaded": () => Vue.nextTick(report), "vuetable:pagination-data": this.updatePagination, "vuetable:checkbox-toggled": this.updateSelection, "vuetable:checkbox-toggled-all": this.updateSelection };
       const table = element(library.default, legacy ? { ref: "docsTable", props, on: events } : {
         ...props, ref: "docsTable", "onVuetable:loaded": events["vuetable:loaded"], "onVuetable:pagination-data": this.updatePagination,
@@ -128,8 +129,8 @@ if (host && query.get("embed") === "docs" && ["basic", "sorting", "selection", "
           return element("button", legacy ? { class: "pagination-button", attrs, on: { click: onClick } } : { class: "pagination-button", ...attrs, onClick }, content);
         }])) : {};
         children.push(element(library.VuetablePagination, legacy ? {
-          ref: "docsPager", class: "demo-pagination", props: { unstyled: true }, on: { "vuetable-pagination:change-page": changePage }, scopedSlots: slots
-        } : { ref: "docsPager", class: "demo-pagination", unstyled: true, "onVuetable-pagination:change-page": changePage }, legacy ? undefined : slots));
+          ref: "docsPager", class: "demo-pagination", props: { unstyled: true, ariaLabels }, on: { "vuetable-pagination:change-page": changePage }, scopedSlots: slots
+        } : { ref: "docsPager", class: "demo-pagination", unstyled: true, ariaLabels, "onVuetable-pagination:change-page": changePage }, legacy ? undefined : slots));
         children.push(element("p", legacy ? { attrs: { role: "status" } } : { role: "status" }, `Page ${this.page} of ${this.totalPages}`));
       }
       return element("div", { class: "docs-table-example" }, children);

@@ -75,6 +75,26 @@ This prop works in Vue 2.6, Vue 2.7 and Vue 3, including `createVuetable` and
 `VuetableDraggable`. Modifier-key multi-sort already cycles through these three
 states for each column and keeps its existing behavior.
 
+### Sort icon slots
+
+Use the `sort-icon` scoped slot to replace the standard sort icon. The scope
+contains `field`, `sortField`, `direction`, `sorted` and `sortIndex` (the zero-based
+position in the active multi-sort order, or `false`). The existing `index` is
+retained with the same value; neither property is the displayed column index. A field-specific slot
+named `sort-icon-{field}` takes precedence over the shared slot.
+
+```vue
+<Vuetable :fields="fields" :data="rows" :api-mode="false">
+  <template #sort-icon="{ direction, sorted, sortIndex }">
+    <span aria-hidden="true" class="my-sort-icon">{{ sorted ? direction : 'none' }} {{ sortIndex === false ? '' : sortIndex + 1 }}</span>
+  </template>
+</Vuetable>
+```
+
+The slot replaces the icon only; header clicks and sorting state remain the
+table's responsibility. Existing CSS icon settings and `css.renderIcon`
+continue to work when no slot is supplied.
+
 ### Automatic local sorting
 
 A sortable header does not reorder a local array by itself. Add the opt-in
@@ -100,6 +120,53 @@ A sortable header does not reorder a local array by itself. Add the opt-in
   a custom comparator, filtering or client-side pages. See the working
   [factory playground](../demo/README.md#factory-playground) for sorting and
   slicing in the application.
+
+## Cell classes and formatter context
+
+`cellClass` is the canonical spelling for field definitions and declarative
+columns. The legacy `dataClass` remains supported. When both are specified,
+`cellClass` wins unless it is `undefined`; explicit `null`, `false`, `""` and
+`[]` do not fall back to `dataClass`. The losing callback is not evaluated.
+
+Both accept a static class value or a callback `(value, row, rowIndex, field)`.
+Class values can be strings, boolean maps, nested readonly arrays, `false`,
+`null` or `undefined`. Vue normalizes these values; existing common, column
+and group classes are preserved. Callbacks receive the raw value, not formatter
+output. Component-backed field names receive `null` as their raw value.
+
+```js
+const fields = [{
+  name: "amount",
+  cellClass: (value, row) => ["amount", value < 0 && "negative", [row.status === "late" ? "overdue" : null]]
+}];
+```
+
+Formatters keep their existing `(value, table)` arguments and may optionally
+read `(row, field)` as the third and fourth arguments.
+
+```js
+const fields = [{
+  name: "amount",
+  formatter: (value, table, row, field) => `${row.currency} ${value} (${field.name})`
+}];
+```
+
+Use `VuetableField<Row, Value>`, `VuetableCellClass<Row, Value>` and
+`VuetableFormatter<Row, Value>` for strict raw-value typing, including the field
+passed into callbacks. See [TypeScript recipes](typescript.md#type-formatters).
+
+## Accessibility
+
+Built-in sortable headers provide a keyboard-operable sort control and expose
+`aria-sort` on the primary sorted header only. Checkbox inputs have accessible
+names, pagination identifies its current page and disabled controls, and
+pagination information is a status region. Place tables in meaningfully named
+sections in the application when appropriate for your layout.
+
+Use `ariaLabels` / `aria-labels` to customize the built-in accessible labels.
+Custom header components, slots and detail-toggle buttons retain ownership of
+their markup. See [Accessibility](accessibility.md) for localization, keyboard
+behavior, custom controls and fixed-header limitations.
 
 ## Selection and record identity
 

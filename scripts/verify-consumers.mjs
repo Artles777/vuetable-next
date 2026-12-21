@@ -204,8 +204,12 @@ for (const consumer of cases) {
   writeFileSync(join(directory, "spans-state.cjs"), readFileSync(join(root, "test/consumers/spans-state.cjs")));
   execFileSync(process.execPath, ["spans-state.cjs", root], { cwd: directory, stdio: "inherit", timeout: 30000 });
   writeFileSync(join(directory, "details-browser.cjs"), readFileSync(join(root, "test/consumers/details-browser.cjs")));
+  writeFileSync(join(directory, "accessibility-browser.cjs"), readFileSync(join(root, "test/consumers/accessibility-browser.cjs")));
   writeFileSync(join(directory, "details-state.cjs"), readFileSync(join(root, "test/consumers/details-state.cjs")));
   execFileSync(process.execPath, ["details-state.cjs", root], { cwd: directory, stdio: "inherit", timeout: 30000 });
+  execFileSync(process.execPath, [join(root, "test/consumers/accessibility-state.cjs"), root, directory], {
+    cwd: directory, stdio: "inherit", timeout: 30000
+  });
   writeFileSync(join(directory, "browser.cjs"), readFileSync(join(root, "test/consumers/browser.cjs")));
   writeFileSync(join(directory, "docs-browser.cjs"), readFileSync(join(root, "test/consumers/docs-browser.cjs")));
   writeFileSync(join(directory, "docs-browser-state.cjs"), readFileSync(join(root, "test/consumers/docs-browser-state.cjs")));
@@ -383,6 +387,9 @@ for (const consumer of cases) {
     }
   }
   writeFileSync(join(directory, "index.html"), renderDemoPage(showcase, consumer, "overview"));
+  execFileSync(process.execPath, [join(root, "test/consumers/accessibility-bundle.cjs"), root, directory], {
+    cwd: directory, stdio: "inherit", timeout: 30000
+  });
   consumers.push({ name: consumer.name, version: consumer.version, directory, rootFixture });
   console.log(`PASS ${consumer.name}: ${directory}`);
 }

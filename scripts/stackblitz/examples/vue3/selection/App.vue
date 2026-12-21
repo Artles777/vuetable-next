@@ -12,6 +12,7 @@ const rows = [
 ];
 const fields = [{ name: VuetableFieldCheckbox }, { name: "name", title: "Name" }, { name: "email", title: "Email" }];
 const table = ref(null);
+const ariaLabels = { selectAllRows: "Select all customers", selectRow: number => `Select customer ${number}` };
 const selectedCount = ref(0);
 async function updateSelection () {
   await nextTick();
@@ -28,7 +29,7 @@ function clearSelection () {
     <h1>
       Row selection
     </h1>
-    <Vuetable ref="table" :api-mode="false" :data="rows" :fields="fields" track-by="id" @vuetable:checkbox-toggled="updateSelection" @vuetable:checkbox-toggled-all="updateSelection" >
+    <Vuetable ref="table" :aria-labels="ariaLabels" :api-mode="false" :data="rows" :fields="fields" track-by="id" @vuetable:checkbox-toggled="updateSelection" @vuetable:checkbox-toggled-all="updateSelection" >
     </Vuetable>
     <div class="actions">
       <button type="button" @click="clearSelection">

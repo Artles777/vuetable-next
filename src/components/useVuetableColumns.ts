@@ -3,6 +3,8 @@ import { sanitizeHeaderAttrs } from "./headerAttrs";
 
 interface Declaration {
   field: Record<string, any>;
+  cellClassInput: any;
+  commonClassKey: string | undefined;
   cell?: (scope: any) => any;
   header?: (scope: any) => any;
 }
@@ -55,10 +57,20 @@ export function useVuetableColumns (options: {
         }
         const value = (camel: string, kebab: string) => raw[camel] ?? raw[kebab];
         const headerAttrs = value("headerAttrs", "header-attrs");
+        const cellClass = raw.cellClass !== undefined ? raw.cellClass : raw["cell-class"];
         const commonClass = isVue2 ? [node.data?.staticClass, node.data?.class] : raw.class;
+        const commonClassKey = JSON.stringify(commonClass);
+        const previous = declarations.get(field);
         const templates = isVue2 ? node.data?.scopedSlots || {} : node.children || {};
         const children = isVue2 ? node.componentOptions?.children : Array.isArray(templates) ? templates : undefined;
+        const resolvedCellClass = typeof cellClass === "function"
+          ? previous && previous.cellClassInput === cellClass && previous.commonClassKey === commonClassKey
+            ? previous.field.cellClass
+            : (value: any, row: any, rowIndex: number, normalizedField: any) => [commonClass, cellClass(value, row, rowIndex, normalizedField)]
+          : [commonClass, cellClass];
         found.set(field, {
+          cellClassInput: cellClass,
+          commonClassKey,
           field: {
             name: field,
             title: raw.label,
@@ -70,7 +82,8 @@ export function useVuetableColumns (options: {
             visible: booleanProp(raw.visible, "visible", true),
             titleClass: [commonClass, value("headerClass", "header-class")],
             headerAttrs: headerAttrs == null ? null : sanitizeHeaderAttrs(headerAttrs),
-            dataClass: [commonClass, value("cellClass", "cell-class")],
+            cellClass: resolvedCellClass,
+            dataClass: resolvedCellClass,
             $_columnKey: field
           },
           cell: templateSlot(templates.default) || (children?.length ? () => children : undefined),
@@ -98,7 +111,10 @@ export function useVuetableColumns (options: {
       const existing = options.fields.value.find(field => field.$_columnKey === name);
       if (!previous || !existing) return { ...metadata };
       for (const key of Object.keys(metadata)) {
-        if (JSON.stringify(metadata[key]) !== JSON.stringify(previous[key])) existing[key] = metadata[key];
+        const changed = typeof metadata[key] === "function" || typeof previous[key] === "function"
+          ? metadata[key] !== previous[key]
+          : JSON.stringify(metadata[key]) !== JSON.stringify(previous[key]);
+        if (changed) existing[key] = metadata[key];
       }
       return existing;
     });

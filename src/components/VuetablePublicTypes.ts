@@ -18,9 +18,35 @@ export interface VuetablePaginationData {
   first_page: number;
 }
 
-type VuetableFormatter<Row, Value> = 0 extends (1 & Value)
+export type VuetableClassValue = string | Record<string, boolean> | readonly VuetableClassValue[] | false | null | undefined;
+
+export type VuetableCellClass<Row = any, Value = any> = VuetableClassValue | ((value: Value, row: Row, rowIndex: number, field: VuetableField<Row, Value>) => VuetableClassValue);
+
+export interface VuetableAriaLabels {
+  sortColumn(column: string): string;
+  selectAllRows: string;
+  selectRow(rowNumber: number): string;
+  pagination: string;
+  firstPage: string;
+  previousPage: string;
+  nextPage: string;
+  lastPage: string;
+  page(pageNumber: number): string;
+  pageSelect: string;
+}
+
+export interface VuetableSortIconScope<Row = any> {
+  field: VuetableField<Row>;
+  index: number | false;
+  sortIndex: number | false;
+  sortField: string | null;
+  direction: "asc" | "desc" | null;
+  sorted: boolean;
+}
+
+export type VuetableFormatter<Row = any, Value = any> = 0 extends (1 & Value)
   ? (...args: any[]) => any
-  : (value: Value, table: VuetableInstance<Row>, ...args: any[]) => any;
+  : (value: Value, table: VuetableInstance<Row>, row: Row, field: VuetableField<Row, Value>, ...args: any[]) => any;
 
 export interface VuetableField<Row = any, Value = any> {
   headerAttrs?: VuetableHeaderAttrs | null;
@@ -30,7 +56,8 @@ export interface VuetableField<Row = any, Value = any> {
   sortField?: string | null;
   title?: string | ((value?: any) => string);
   titleClass?: string;
-  dataClass?: string;
+  cellClass?: VuetableCellClass<Row, Value>;
+  dataClass?: VuetableCellClass<Row, Value>;
   formatter?: VuetableFormatter<Row, Value> | null;
   visible?: boolean;
   width?: string | null;
@@ -38,6 +65,7 @@ export interface VuetableField<Row = any, Value = any> {
 }
 
 export interface VuetableProps<Row = any, Data = any> {
+  ariaLabels?: Partial<VuetableAriaLabels>;
   unstyled?: boolean;
   fixedMode?: "edges" | "in-place";
   groupBy?: string | null;
@@ -63,6 +91,7 @@ export interface VuetableProps<Row = any, Data = any> {
   firstPage?: number;
   sortOrder?: VuetableSortOrder[];
   sortReset?: boolean;
+  showSortIcons?: boolean;
   detailRowMode?: "multiple" | "accordion";
   trackBy?: string;
   css?: Record<string, any>;

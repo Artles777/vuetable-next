@@ -157,7 +157,7 @@ test('every page embeds its feature variants, preserves EN/RU headings and exact
       assert.ok(snippets.length > 0);
       for (const snippet of snippets) assert.ok(canonical.some(document => document.includes(snippet)), `${slug} must use a known canonical snippet`);
     }
-    const docs = ['table-basics', 'declarative-columns', 'table-layout', 'fixed-columns', 'cell-spans', 'theming', 'drag-and-drop', 'migration', 'getting-started'];
+    const docs = ['table-basics', 'declarative-columns', 'table-layout', 'fixed-columns', 'cell-spans', 'theming', 'drag-and-drop', 'migration', 'getting-started', 'accessibility', 'typescript'];
     for (const [page, prefix] of [[english, ''], [russian, '/ru']]) {
       const routes = new Map([...sourceRoutes(docs.map(name => `docs/${name}.md`))].map(([source, route]) => [source, `${prefix}${route}`]));
       for (const match of page.matchAll(/\]\(([^)]*docs\/[^)]+)\)/g)) {

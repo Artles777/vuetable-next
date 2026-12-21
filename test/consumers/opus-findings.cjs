@@ -17,7 +17,7 @@ const library = consumer("vuetable-next");
 const table = library.default || library.Vuetable;
 const fields = [{ name: "name", sortField: "name" }, { name: "rank", sortField: "rank" }];
 
-function mountTable (getProps, getAttrs = () => ({}), getListeners = () => ({})) {
+function mountTable (getProps, getAttrs = () => ({}), getListeners = () => ({}), errorCaptured) {
   const target = document.createElement("div");
   document.body.appendChild(target);
   let instance;
@@ -25,12 +25,12 @@ function mountTable (getProps, getAttrs = () => ({}), getListeners = () => ({}))
   const setInstance = value => { instance = value; };
   const props = () => ({ fields, apiMode: false, loadOnStart: false, ...getProps() });
   if (legacy) {
-    app = new Vue({ render: createElement => createElement(table, {
+    app = new Vue({ errorCaptured, render: createElement => createElement(table, {
       ref: "table", props: props(), attrs: getAttrs(), on: getListeners()
     }) }).$mount(target);
     instance = app.$refs.table;
   } else {
-    app = Vue.createApp({ render: () => Vue.h(table, {
+    app = Vue.createApp({ errorCaptured, render: () => Vue.h(table, {
       ...props(), ...getAttrs(), ...getListeners(), ref: setInstance
     }) });
     app.mount(target);
@@ -66,13 +66,23 @@ test(`OPUS001 Vue ${Vue.version} does not rerender rows for stable listeners and
 test(`OPUS002 Vue ${Vue.version} renders without Object.fromEntries or Object.entries`, async () => {
   const fromEntries = Object.fromEntries;
   const entries = Object.entries;
+  const errors = [];
   let mounted;
   try {
     Object.fromEntries = undefined;
     Object.entries = undefined;
-    mounted = mountTable(() => ({}), () => ({ id: "es2015-root" }));
+    mounted = mountTable(() => ({}), () => ({ id: "es2015-root" }), () => ({}), error => {
+      errors.push(error);
+      return false;
+    });
     await Vue.nextTick();
+    assert.deepEqual(errors, []);
     assert.equal(mounted.instance.$el.id, "es2015-root");
+    const headers = [...mounted.instance.$el.querySelectorAll("thead th")];
+    assert.equal(headers.length, fields.length);
+    assert.ok(headers.every(header => !header.hasAttribute("aria-sort")));
+    assert.deepEqual(headers.map(header => header.textContent.trim()), ["Name", "Rank"]);
+    assert.deepEqual(headers.map(header => header.querySelector('button.vuetable-sort-button[type="button"]')?.getAttribute("aria-label")), ["Sort by Name", "Sort by Rank"]);
   } finally {
     Object.fromEntries = fromEntries;
     Object.entries = entries;

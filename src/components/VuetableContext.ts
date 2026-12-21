@@ -1,7 +1,9 @@
 import type { VuetableTableScope } from "./useVuetableColumnGroups";
 import type { VuetableCellProps, VuetableCellRegion } from "./useVuetableFixedColumns";
+import type { VuetableAriaLabels } from "./VuetablePublicTypes";
 
 export interface VuetableContext {
+  ariaLabels: VuetableAriaLabels;
   unstyled: boolean;
   hasFixedRightColumn: boolean;
   getHeaderWidth(field: any): string | undefined;
@@ -11,6 +13,7 @@ export interface VuetableContext {
   getSpanProps(fields: any[], region?: VuetableCellRegion): VuetableCellProps;
   groupClass(field: any): string[];
   getColumnSlot(name: string, header?: boolean): ((scope: any) => any) | undefined;
+  getSlot(name: string): ((scope: any) => any) | undefined;
   columnRevision: number;
   [key: string]: any;
   fieldPrefix: string;

@@ -31,6 +31,36 @@ const fields = [{ name: "name", title: "Customer", sortField: "name" }];
 <Vuetable :fields="fields" :data="rows" :api-mode="false" local-sort sort-reset />
 ```
 
+## Custom sort icons
+
+The `sort-icon` scoped slot receives the current field, direction, active state
+and multi-sort position. Use `sort-icon-{field}` when one column needs a
+different icon.
+
+```vue
+<Vuetable :fields="fields" :data="rows" :api-mode="false">
+  <template #sort-icon="{ direction, sorted, sortIndex }">
+    <span aria-hidden="true" class="my-sort-icon">{{ sorted ? direction : 'none' }} {{ sortIndex === false ? '' : sortIndex + 1 }}</span>
+  </template>
+</Vuetable>
+```
+
+## Keyboard, classes and typed formatters
+
+Tab to a built-in sort button and press Enter or Space. Only the primary sorted
+header exposes `aria-sort`; other priorities are available through `sortIndex`
+(legacy `index` remains unchanged). Interactive controls inside custom header
+slots keep their own actions and must not also sort the table.
+
+Use canonical `cellClass`; `dataClass` remains a compatibility alias. Strings,
+boolean maps, nested readonly arrays and `false` / `null` / `undefined` values
+are supported. An explicit `cellClass` wins over `dataClass`.
+`VuetableField<Row, Value>` and `VuetableFormatter<Row, Value>` type the raw value,
+not the displayed formatter output.
+
+[Accessible controls and localized ariaLabels](../../../docs/accessibility.md) ·
+[Typed formatters](../../../docs/typescript.md#type-formatters)
+
 ## API guide
 
 [Sorting and application-owned data](../../../docs/table-basics.md#sorting) · [Automatic local sorting](../../../docs/table-basics.md#automatic-local-sorting) · [Runtime setup](../../../docs/getting-started.md)

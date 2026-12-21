@@ -1,7 +1,7 @@
 import { defineComponent } from "vue-demi";
 import type { DefineComponent, PropType } from "vue-demi";
 import type { VuetableFixedSide } from "./useVuetableFixedColumns";
-import type { VuetableHeaderAttrs } from "./VuetablePublicTypes";
+import type { VuetableCellClass, VuetableClassValue, VuetableHeaderAttrs } from "./VuetablePublicTypes";
 
 export interface VuetableColumnProps {
   headerAttrs?: VuetableHeaderAttrs | null;
@@ -14,9 +14,9 @@ export interface VuetableColumnProps {
   width?: string;
   visible?: boolean;
   headerClass?: string;
-  cellClass?: string;
+  cellClass?: VuetableCellClass;
   group?: string | number | null;
-  class?: string | string[] | Record<string, boolean>;
+  class?: VuetableClassValue;
 }
 
 export type VuetableCheckboxProps = Omit<VuetableColumnProps, "field" | "sortable" | "sortField">;
@@ -31,6 +31,7 @@ export interface VuetableColumnDefinition {
   visible: boolean;
   width: string | null;
   titleClass: any;
+  cellClass?: VuetableCellClass;
   dataClass: any;
   [key: string]: any;
 }
@@ -55,7 +56,7 @@ const markerProps = {
   visible: { type: Boolean, default: true },
   headerClass: String,
   headerAttrs: { type: Object as PropType<VuetableHeaderAttrs | null>, default: null },
-  cellClass: String,
+  cellClass: { type: [String, Array, Object, Function, Boolean] as PropType<VuetableCellClass>, default: undefined },
   group: { type: [String, Number], default: null }
 };
 

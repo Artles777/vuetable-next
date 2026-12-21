@@ -80,19 +80,23 @@ annotation does not configure how an envelope is read.
 
 ## Type formatters
 
-Use the optional second field parameter for the value passed to a formatter.
-The formatter's second argument is the **table instance**, not the current row.
+Formatters keep the legacy `(value, table)` arguments and can optionally receive
+the current row and normalized field as their third and fourth arguments.
 
 ```ts
-import type { VuetableField } from "vuetable-next";
+import type { VuetableField, VuetableCellClass, VuetableFormatter } from "vuetable-next";
+
+const clickClasses: VuetableCellClass<Campaign, number> = (value, row) => [
+  "clicks", value === 0 && "empty", [row.id === 1 ? "featured" : null]
+];
+const formatClicks: VuetableFormatter<Campaign, number> = (value, table, row, field) =>
+  `${value.toLocaleString()} (${row.name}, ${field.name})`;
 
 const clicks: VuetableField<Campaign, number> = {
   name: "clicks",
   title: "Clicks",
-  formatter(value, table) {
-    const first: Campaign | undefined = table.tableData?.[0];
-    return `${value.toLocaleString()} (${first?.name ?? ""})`;
-  }
+  cellClass: clickClasses,
+  formatter: formatClicks
 };
 ```
 
@@ -101,6 +105,13 @@ formatter signature. Field names remain strings, including special/dynamic
 fields; a field name alone does not determine its value type.
 Use `VuetableColumnCellScope<Campaign>` to describe a declarative cell slot's
 row explicitly when your editor cannot infer it.
+
+The second generic parameter is the raw cell value, not the formatter return
+type. It applies to `cellClass`, `dataClass`, the formatter and the callback's
+`field` argument. For example, `value.toUpperCase()` is an error for a numeric
+field. `VuetableCellClass<Campaign>` remains valid for existing integrations.
+Class arrays may be nested and readonly and may contain `false`, `null` or
+`undefined`; no casts or filtering are needed for conditional classes.
 
 ## Infer composable rows
 

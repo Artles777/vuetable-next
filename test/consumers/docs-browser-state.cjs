@@ -28,7 +28,8 @@ async function verify () {
     example === "sorting" || example === "pagination" ? ["Name", "Amount"] : ["Name", "Email"]);
   assert.equal(state().rows.length, example === "pagination" ? 3 : example === "sorting" ? 6 : 4);
   if (example === "sorting") {
-    assert.equal(document.querySelector("button").textContent.trim(), "Reset sorting");
+    const reset = document.querySelector(".actions > button");
+    assert.equal(reset.textContent.trim(), "Reset sorting");
     const header = [...document.querySelectorAll("th")].find(cell => cell.textContent.trim() === "Amount");
     assert.equal(document.querySelectorAll("th svg.sort-icon").length, 2);
     assert.equal(header.querySelector("svg").getAttribute("data-direction"), "none");
@@ -49,7 +50,7 @@ async function verify () {
     await settle();
     assert.equal(header.querySelector("svg").getAttribute("data-direction"), sortReset ? "asc" : "desc");
     assert.deepEqual(state().rows.map(row => row.amount), sortReset ? [65, 80, 125, 190, 240, 310] : [310, 240, 190, 125, 80, 65]);
-    document.querySelector("button").click();
+    reset.click();
     await settle();
     assert.equal(header.querySelector("svg").getAttribute("data-direction"), "none");
     assert.deepEqual(state().rows.map(row => row.id), [1, 2, 3, 4, 5, 6]);

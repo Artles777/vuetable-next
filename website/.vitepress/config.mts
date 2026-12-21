@@ -49,6 +49,7 @@ const configuration = defineConfig({
       ] },
       { text: 'Build your table', items: [
         { text: 'Table basics', link: '/guide/table-basics' },
+        { text: 'Accessibility', link: '/guide/accessibility' },
         { text: 'Declarative columns', link: '/guide/declarative-columns' },
         { text: 'Layout & grouped headers', link: '/guide/table-layout' },
         { text: 'Fixed columns', link: '/guide/fixed-columns' },
@@ -94,6 +95,7 @@ const configuration = defineConfig({
 const labels: Record<string, string> = {
   Documentation: 'Документация', Examples: 'Примеры',
   'Example catalog': 'Каталог примеров',
+  Accessibility: 'Доступность',
   '01 · Your first table': '01 · Первая таблица', '02 · Sorting': '02 · Сортировка',
   '03 · Row selection': '03 · Выбор строк', '04 · Pagination': '04 · Пагинация',
   '05 · Declarative columns': '05 · Декларативные колонки', '06 · Grouped headers': '06 · Группы заголовков',

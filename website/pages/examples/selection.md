@@ -46,6 +46,11 @@ function onSelection (checked, fieldName, rowData) {
 
 ## API guide
 
+Native selection inputs have accessible names and preserve their checked and
+indeterminate states. Override `ariaLabels.selectAllRows` and
+`ariaLabels.selectRow` to localize them. Custom checkbox components own their
+input labels and keyboard behavior. See [Accessibility](../../../docs/accessibility.md).
+
 [Selection, stable keys and event payloads](../../../docs/table-basics.md#selection-and-record-identity) · [Runtime setup](../../../docs/getting-started.md)
 
 ## Next step

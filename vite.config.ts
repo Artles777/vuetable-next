@@ -112,6 +112,9 @@ function vue2 (): Plugin {
 }
 
 export default defineConfig({
+  resolve: {
+    alias: { "@": resolve(root, "src") }
+  },
   plugins: [
     sharedPurePlugin(root) as Plugin,
     {

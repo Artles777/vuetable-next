@@ -1,5 +1,5 @@
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
-import { reactive, readonly } from "vue";
+import { defineComponent, h, reactive, readonly } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Vuetable from "../src/components/Vuetable.vue";
 
@@ -13,6 +13,72 @@ function setup (props: Record<string, any> = {}) {
 }
 
 describe("optional tri-state header sorting", () => {
+  it("keeps the built-in icon for custom header components", () => {
+    const Header = defineComponent({
+      props: { title: String },
+      setup: props => () => h("th", { innerHTML: props.title })
+    });
+    const wrapper = mount(Vuetable, {
+      props: { fields: [{ name: Header, sortField: "name" }], apiMode: false, loadOnStart: false, data: [{ name: "Ada" }] },
+      slots: { "sort-icon": () => h("span", { class: "custom-sort-icon" }, "custom") }
+    });
+
+    expect(wrapper.find(".sort-icon").exists()).toBe(true);
+    expect(wrapper.find(".custom-sort-icon").exists()).toBe(false);
+  });
+
+  it("renders scoped sort-icon slots with the current field state", async () => {
+    const wrapper = mount(Vuetable, {
+      props: { fields, apiMode: false, loadOnStart: false, data: [{ name: "Ada", rank: 1 }] },
+      slots: {
+        "sort-icon": ({ field, direction, sorted }) => h("span", { class: "custom-sort-icon" }, `${field.name}:${direction ?? "none"}:${sorted}`)
+      }
+    });
+
+    expect(wrapper.find(".custom-sort-icon").text()).toBe("name:none:false");
+    await wrapper.find("th").trigger("click");
+    expect(wrapper.find(".custom-sort-icon").text()).toBe("name:asc:true");
+    await wrapper.findAll("th")[1].trigger("click");
+    expect(wrapper.findAll(".custom-sort-icon")[1].text()).toBe("rank:asc:true");
+  });
+
+  it("prefers field-specific slots and renders them with named cell slots", () => {
+    const wrapper = mount(Vuetable, {
+      props: {
+        fields: [{ name: "name", sortField: "name" }, { name: "status" }],
+        apiMode: false,
+        loadOnStart: false,
+        data: [{ name: "Ada", status: "ready" }]
+      },
+      slots: {
+        name: ({ rowData }) => h("span", rowData.name),
+        "sort-icon": () => h("span", { class: "shared-sort-icon" }, "shared"),
+        "sort-icon-name": ({ field }) => h("span", { class: "field-sort-icon" }, field.name)
+      }
+    });
+
+    expect(wrapper.find(".field-sort-icon").text()).toBe("name");
+    expect(wrapper.find(".shared-sort-icon").exists()).toBe(false);
+    expect(wrapper.findAll(".field-sort-icon")).toHaveLength(1);
+  });
+
+  it("does not render sort-icon slots for unsortable fields", () => {
+    const wrapper = mount(Vuetable, {
+      props: {
+        fields: [{ name: "name", sortField: "name" }, { name: "status" }],
+        apiMode: false,
+        loadOnStart: false,
+        data: [{ name: "Ada", status: "ready" }]
+      },
+      slots: {
+        "sort-icon": () => h("span", { class: "custom-sort-icon" }, "icon")
+      }
+    });
+
+    expect(wrapper.findAll(".custom-sort-icon")).toHaveLength(1);
+    expect(wrapper.findAll("th")[1].find(".custom-sort-icon").exists()).toBe(false);
+  });
+
   it.each([undefined, false])("preserves the two-state cycle when sortReset=%s", async sortReset => {
     const wrapper = setup(sortReset === undefined ? {} : { sortReset });
     expect(wrapper.props("sortReset")).toBe(false);

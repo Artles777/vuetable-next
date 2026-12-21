@@ -3,9 +3,11 @@
     v-if="isHeader"
     v-bind="$attrs"
     :title="headerTitle"
+    scope="col"
     class="vuetable-th-component-checkbox">
     <input
       ref="checkbox"
+      :aria-label="ariaLabels.selectAllRows"
       :indeterminate.prop="isIndeterminate"
       :checked="isAllItemsInCurrentPageSelected()"
       type="checkbox"
@@ -17,6 +19,7 @@
     class="vuetable-td-component-checkbox">
     <input
       ref="checkbox"
+      :aria-label="rowLabel"
       :checked="isSelected(rowData)"
       type="checkbox"
       @change="toggleCheckbox(rowData, $event)"/>
@@ -28,6 +31,7 @@ import { defineComponent } from "vue-demi";
 import { computed, inject, ref } from "vue-demi";
 import type { VuetableContext } from "./VuetableContext";
 import { sanitizeHeaderAttrs } from "./headerAttrs";
+import { resolveVuetableAriaLabels } from "./resolveVuetableAriaLabels";
 
 type CustomEvent = Event & { target: { checked: boolean } };
 
@@ -45,6 +49,8 @@ export default defineComponent({
   setup (props) {
 
     const vuetable = inject<VuetableContext>("vuetable")!;
+    const ariaLabels = computed(() => resolveVuetableAriaLabels(vuetable.ariaLabels));
+    const rowLabel = computed(() => ariaLabels.value.selectRow((vuetable.tablePagination?.from ?? 1) + (props.rowIndex || 0)));
 
     const checkbox = ref<HTMLInputElement | null>(null);
     const headerTitle = computed(() => sanitizeHeaderAttrs(props.rowField?.headerAttrs).title);
@@ -69,7 +75,7 @@ export default defineComponent({
       return selectedCount.value > 0;
     }
 
-    return { vuetable, checkbox, headerTitle, isIndeterminate, toggleCheckbox, toggleAllCheckbox, isSelected, isAllItemsInCurrentPageSelected };
+    return { vuetable, ariaLabels, rowLabel, checkbox, headerTitle, isIndeterminate, toggleCheckbox, toggleAllCheckbox, isSelected, isAllItemsInCurrentPageSelected };
   }
 });
 </script>
