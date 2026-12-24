@@ -3,6 +3,55 @@
 Notable changes to Vuetable Next. Published releases use semantic versions and
 dates in `YYYY-MM-DD` format.
 
+## [1.5.2] - 2026-12-24
+
+### Fixed
+
+- Open detail rows keep their DOM elements and component state when records are
+  reordered on Vue 2.6 and Vue 2.7. Vue 2 drops the `key` of its built-in
+  transition, so sorting recreated open details and could briefly show the same
+  detail twice. Transition names and classes, the `$parent` chain of detail
+  components and Vue 3 behavior remain unchanged.
+- On Vue 2, a detail that is already open when its record arrives now appears
+  without the enter animation, as on Vue 3. Opening and closing still animate.
+- Changing `api-url` or `per-page` together with `http-options` now sends the new
+  options with that request instead of the previous ones.
+- A `URLSearchParams` returned from a `query-params` callback is copied for each
+  request and keeps its repeated keys. `append-params` are added to the copy as
+  entries and replace existing entries with the same key. The original object is
+  not changed. Vue 3 component types accept this return value.
+- Rows at `data-path` may be a plain object with numeric index keys. It is shown
+  as a list of the same row objects, and an empty object is an empty page.
+  Malformed non-null row payloads show no rows and log a warning instead of
+  crashing the table.
+- Next/last pagination controls, slot page targets, `changePage`, `gotoPage` and
+  `gotoNextPage` compare page numbers sent as strings numerically, for example
+  page `"2"` of `"10"`. Next after page `"10"` loads page 11 instead of `"101"`.
+- `VuetablePagination`, `VuetablePaginationDropdown`, `useVuetablePagination` and
+  the legacy `VuetablePaginationMixin` recognize the current, first and last page
+  when page numbers are sent as strings: the current page is highlighted and
+  boundary controls get their disabled class. The dropdown selects the current
+  page instead of the first one. `isCurrentPage` from `useVuetablePaginationInfo`
+  follows the same rule, and the mixin's `isCurrentPage` returns `false` instead
+  of throwing before data arrives. `lastPage` and event payloads keep the
+  received values.
+- `VuetablePaginationInfoMixin` shows the no-data text when `total` is a numeric
+  string zero such as `"0"`, like a numeric `0`.
+- Pagination navigation controls use their disabled CSS classes whenever their
+  ARIA state and activation guards are disabled, including out-of-range pages
+  and dropdown controls before data arrives or after a reset.
+- The Tailwind preset keeps active page numbers white on the darker blue
+  background in both light and dark mode for readable contrast.
+- Refreshing right after an in-place `sortOrder` push without `sortField` sends
+  the `field` name instead of `undefined`.
+
+### Changed
+
+- Updated the root development toolchain to Vite 8.4.6, Vitest 5.1.2,
+  `@vitejs/plugin-vue` 6.1.2 and esbuild 0.28.2. Development on Node.js 22
+  requires 22.12 or newer. The library's ES2015 target, Vue 2.6 / 2.7 / 3
+  compatibility and the separate documentation website toolchain are unchanged.
+
 ## [1.5.1] - 2026-12-21
 
 ### Fixed

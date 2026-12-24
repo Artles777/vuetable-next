@@ -1,9 +1,12 @@
+import { mount } from "@vue/test-utils";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
-import { nextTick, reactive, ref } from "vue-demi";
+import { defineComponent, h, nextTick, reactive, ref, toRaw } from "vue-demi";
 import type { MaybeRefOrGetter } from "../src/helpers/toValue";
 import CssSemanticUI from "../src/components/VuetableCssSemanticUI";
 import PaginationMixin from "../src/components/VuetablePaginationMixin.vue";
 import PaginationInfoMixin from "../src/components/VuetablePaginationInfoMixin.vue";
+import VuetablePagination from "../src/components/VuetablePagination.vue";
+import VuetablePaginationDropdown from "../src/components/VuetablePaginationDropdown.vue";
 import { useVuetablePagination } from "../src/components/useVuetablePagination";
 import { useVuetablePaginationInfo } from "../src/components/useVuetablePaginationInfo";
 
@@ -21,6 +24,7 @@ const legacyPagination = PaginationMixin as unknown as {
     firstPage: { default: number };
   };
   computed: Record<string, (this: PaginationState) => number | boolean>;
+  methods: { isCurrentPage: (this: PaginationState, page: number) => boolean };
 };
 const paginationComputed = legacyPagination.computed;
 const legacyInfo = PaginationInfoMixin as unknown as {
@@ -37,6 +41,9 @@ const legacyInfo = PaginationInfoMixin as unknown as {
   };
 };
 const infoComputed = legacyInfo.computed;
+
+const numericStringForms = (current: number, last: number) =>
+  [[current, last], [String(current), String(last)], [String(current), last], [current, String(last)]] as [number, number][];
 
 describe("useVuetablePagination public contract", () => {
   it("exposes the newly required methods", () => {
@@ -72,9 +79,9 @@ describe("useVuetablePagination public contract", () => {
     const onEachSide = side === undefined ? 2 : side;
     const firstPage = first === undefined ? 1 : first;
     const pagination = useVuetablePagination(side, first);
-    const payloads = [null, ...[1, 4, 7, 8, 9, 20].flatMap(last_page =>
-      [0, 1, 2, 3, 5, last_page - 2, last_page - 1, last_page].map(current_page =>
-        ({ current_page, last_page })))];
+    const payloads = [null, { current_page: null as unknown as number, last_page: 3 }, ...[1, 4, 7, 8, 9, 20].flatMap(last =>
+      [0, 1, 2, 3, 5, last - 2, last - 1, last].flatMap(current =>
+        numericStringForms(current, last).map(([current_page, last_page]) => ({ current_page, last_page }))))];
 
     for (const tablePagination of payloads) {
       pagination.setPaginationData(tablePagination);
@@ -86,6 +93,10 @@ describe("useVuetablePagination public contract", () => {
       for (const name of ["lastPage", "totalPage", "isOnFirstPage", "isOnLastPage", "notEnoughPages", "windowSize", "windowStart"] as const) {
         expect(pagination[name].value, `${ name }: ${ JSON.stringify(state) }`)
           .toBe(paginationComputed[name].call(state));
+      }
+      for (const page of [0, 1, firstPage, Number(tablePagination?.current_page), Number(tablePagination?.last_page)]) {
+        expect(pagination.isCurrentPage(page), `isCurrentPage(${ page }): ${ JSON.stringify(state) }`)
+          .toBe(legacyPagination.methods.isCurrentPage.call(state, page));
       }
     }
   });
@@ -162,6 +173,131 @@ describe("useVuetablePagination public contract", () => {
   });
 });
 
+describe("useVuetablePagination numeric string metadata", () => {
+  it.each([
+    { firstPage: 1, current: 1, last: 3 },
+    { firstPage: 1, current: 2, last: 3 },
+    { firstPage: 1, current: 3, last: 3 },
+    { firstPage: 1, current: 1, last: 12 },
+    { firstPage: 1, current: 6, last: 12 },
+    { firstPage: 1, current: 10, last: 12 },
+    { firstPage: 1, current: 12, last: 12 },
+    { firstPage: 0, current: 0, last: 2 },
+    { firstPage: 0, current: 2, last: 2 },
+    { firstPage: 0, current: 0, last: 12 },
+    { firstPage: 0, current: 6, last: 12 },
+    { firstPage: 0, current: 12, last: 12 }
+  ])("resolves page $current of $last from firstPage $firstPage like numbers", ({ firstPage, current, last }) => {
+    const numeric = useVuetablePagination(2, firstPage);
+    numeric.setPaginationData({ current_page: current, last_page: last });
+    const pages = Array.from({ length: last - firstPage + 1 }, (_, index) => index + firstPage);
+
+    for (const [currentPage, lastPage] of numericStringForms(current, last)) {
+      const label = JSON.stringify([currentPage, lastPage]);
+      const data = { current_page: currentPage, last_page: lastPage };
+      const pagination = useVuetablePagination(2, firstPage);
+      pagination.setPaginationData(data as any);
+      expect(pagination.isOnFirstPage.value, label).toBe(current === firstPage);
+      expect(pagination.isOnLastPage.value, label).toBe(current === last);
+      expect(pages.filter(page => pagination.isCurrentPage(page)), label).toEqual([current]);
+      for (const name of ["totalPage", "notEnoughPages", "windowSize", "windowStart"] as const) {
+        expect(pagination[name].value, `${ name }: ${ label }`).toBe(numeric[name].value);
+      }
+      expect(pagination.lastPage.value, label).toBe(lastPage);
+      expect(toRaw(pagination.tablePagination.value), label).toBe(data);
+      expect(data, label).toEqual({ current_page: currentPage, last_page: lastPage });
+    }
+  });
+
+  it("matches a page argument taken from the raw lastPage value", () => {
+    const pagination = useVuetablePagination();
+    pagination.setPaginationData({ current_page: 10, last_page: "10" } as any);
+    expect(pagination.isCurrentPage(pagination.lastPage.value)).toBe(true);
+    expect(pagination.isCurrentPage(1)).toBe(false);
+  });
+
+  it.each([0, 1])("does not treat missing or reset pages as firstPage %i", firstPage => {
+    const pagination = useVuetablePagination(2, firstPage);
+    const expectNoCurrentPage = () => {
+      expect(pagination.isOnFirstPage.value).toBe(false);
+      expect(pagination.isOnLastPage.value).toBe(false);
+      expect([0, 1, 2].some(page => pagination.isCurrentPage(page))).toBe(false);
+    };
+    expectNoCurrentPage();
+    pagination.setPaginationData({ current_page: null, last_page: "2" } as any);
+    expectNoCurrentPage();
+    pagination.setPaginationData({ last_page: "2" } as any);
+    expectNoCurrentPage();
+    pagination.setPaginationData({ current_page: String(firstPage), last_page: "2" } as any);
+    expect(pagination.isOnFirstPage.value).toBe(true);
+    pagination.setPaginationData(null);
+    expectNoCurrentPage();
+    pagination.setPaginationData({ current_page: "2", last_page: "2" } as any);
+    expect(pagination.isOnLastPage.value).toBe(true);
+    pagination.resetData();
+    expectNoCurrentPage();
+  });
+
+  it("drives native disabled buttons and the current page in a standalone pager", async () => {
+    let pagination!: ReturnType<typeof useVuetablePagination>;
+    const wrapper = mount(defineComponent({
+      setup () {
+        pagination = useVuetablePagination();
+        return () => h("nav", [
+          h("button", { disabled: pagination.isOnFirstPage.value }, "Previous"),
+          ...[1, 2, 3].map(page => h("a", { "aria-current": pagination.isCurrentPage(page) ? "page" : undefined }, page)),
+          h("button", { disabled: pagination.isOnLastPage.value }, "Next")
+        ]);
+      }
+    }));
+    const state = () => ({
+      disabled: wrapper.findAll("button").map(button => (button.element as HTMLButtonElement).disabled),
+      current: wrapper.findAll('[aria-current="page"]').map(link => link.text())
+    });
+    for (const [current, last, disabled] of [["1", "3", [true, false]], ["2", 3, [false, false]], [3, "3", [false, true]]] as const) {
+      pagination.setPaginationData({ current_page: current, last_page: last } as any);
+      await nextTick();
+      expect(state()).toEqual({ disabled, current: [String(current)] });
+    }
+    wrapper.unmount();
+  });
+
+  it.each([
+    { firstPage: 1, current: 1, last: 12 },
+    { firstPage: 1, current: 6, last: 12 },
+    { firstPage: 1, current: 12, last: 12 },
+    { firstPage: 0, current: 0, last: 12 },
+    { firstPage: 0, current: 6, last: 12 },
+    { firstPage: 0, current: 12, last: 12 }
+  ])("agrees across the legacy mixin, composable and pagers for page $current of $last from firstPage $firstPage", async ({ firstPage, current, last }) => {
+    const legacy = mount(defineComponent({ mixins: [PaginationMixin as any], render: () => h("nav") }) as any, { props: { firstPage } });
+    const pagers = [VuetablePagination, VuetablePaginationDropdown].map(component => mount(component as any, { props: { firstPage } }));
+    const composable = reactive(useVuetablePagination(2, firstPage));
+    const consumers = [legacy.vm, ...pagers.map(pager => pager.vm), composable] as any[];
+    const pages = Array.from({ length: last - firstPage + 1 }, (_, index) => index + firstPage);
+    const states = () => consumers.map(consumer =>
+      [consumer.isOnFirstPage, consumer.isOnLastPage, pages.filter(page => consumer.isCurrentPage(page))]);
+    const inert = consumers.map(() => [false, false, []]);
+    expect(states()).toEqual(inert);
+    for (const [currentPage, lastPage] of numericStringForms(current, last)) {
+      const data = { current_page: currentPage, last_page: lastPage };
+      consumers.forEach(consumer => consumer.setPaginationData(data));
+      await nextTick();
+      expect(states(), JSON.stringify(data)).toEqual(consumers.map(() => [current === firstPage, current === last, [current]]));
+      expect(consumers.map(consumer => consumer.lastPage)).toEqual(consumers.map(() => lastPage));
+      expect(consumers.every(consumer => toRaw(consumer.tablePagination) === data)).toBe(true);
+      expect(data).toEqual({ current_page: currentPage, last_page: lastPage });
+      (legacy.vm as any).loadPage(lastPage);
+      expect(legacy.emitted("vuetable-pagination:change-page")!.at(-1)).toEqual([lastPage]);
+    }
+    consumers.forEach(consumer => consumer.setPaginationData({ current_page: null, last_page: String(last) }));
+    expect(states()).toEqual(inert);
+    consumers.forEach(consumer => consumer.resetData());
+    expect(states()).toEqual(inert);
+    [legacy, ...pagers].forEach(wrapper => wrapper.unmount());
+  });
+});
+
 describe("useVuetablePaginationInfo public contract", () => {
   it("exposes the newly required merge method", () => {
     expect(useVuetablePaginationInfo("none", "{total}").mergeCss).toBeTypeOf("function");
@@ -198,6 +334,44 @@ describe("useVuetablePaginationInfo public contract", () => {
     if (tablePagination?.total) {
       expect(info.paginationInfo.value).toBe("1/{from} → 10/{to} of 30/{total}");
     }
+  });
+
+  it.each([
+    [{ from: 0, to: 0, total: 0 }, "empty"],
+    [{ from: 0, to: 0, total: "0" }, "empty"],
+    [{ from: 0, to: 0, total: "00" }, "empty"],
+    [{ from: 0, to: 0, total: "0.0" }, "empty"],
+    [{ from: null, to: null, total: "0" }, "empty"],
+    [{ from: 1, to: 10, total: 30 }, "1-10/30"],
+    [{ from: "1", to: "10", total: "30" }, "1-10/30"],
+    [{ from: null, to: null, total: null }, "0-0/0"],
+    [{}, "0-0/0"],
+    [null, "empty"]
+  ])("shows the same info text in the mixin and composable for %j", (payload, expected) => {
+    const noDataTemplate = "empty";
+    const infoTemplate = "{from}-{to}/{total}";
+    const tablePagination = payload as any;
+    const received = payload && { ...payload };
+    const info = useVuetablePaginationInfo({ noDataTemplate, infoTemplate });
+    info.setPaginationData(tablePagination);
+    expect(info.paginationInfo.value).toBe(expected);
+    expect(infoComputed.paginationInfo.call({ noDataTemplate, infoTemplate, tablePagination })).toBe(expected);
+    expect(toRaw(info.tablePagination.value)).toBe(payload);
+    expect(payload).toEqual(received);
+  });
+
+  it.each([
+    [{ from: 0, to: 0, total: "" }, "0-0/0"],
+    [{ from: 0, to: 0, total: "  " }, "0-0/  "],
+    [{ from: 0, to: 0, total: false }, "0-0/0"]
+  ])("keeps the legacy mixin text for the invalid total in %j, unlike the composable's loose zero check", (payload, expected) => {
+    const noDataTemplate = "empty";
+    const infoTemplate = "{from}-{to}/{total}";
+    const tablePagination = payload as any;
+    const info = useVuetablePaginationInfo({ noDataTemplate, infoTemplate });
+    info.setPaginationData(tablePagination);
+    expect(infoComputed.paginationInfo.call({ noDataTemplate, infoTemplate, tablePagination })).toBe(expected);
+    expect(info.paginationInfo.value).toBe("empty");
   });
 
   it("preserves empty positional strings and updates positional refs and getters", () => {
@@ -256,6 +430,26 @@ describe("useVuetablePaginationInfo public contract", () => {
     expect(positional.paginationInfo.value).toBe("No relevant data");
     positional.setPaginationData({ from: 1, to: 1, total: 1 });
     expect(positional.paginationInfo.value).toBe("");
+  });
+
+  it.each([[0, 2], [2, 2], [1, 3], [10, 12]])("matches page %i of %i for numeric string metadata without changing it", (current, last) => {
+    const info = useVuetablePaginationInfo();
+    const matches = () => Array.from({ length: last + 1 }, (_, page) => page).filter(page => info.isCurrentPage(page));
+    for (const [current_page, last_page] of numericStringForms(current, last)) {
+      const data = { current_page, last_page, from: 1, to: 10, total: 30 };
+      info.setPaginationData(data);
+      expect(matches(), JSON.stringify(data)).toEqual([current]);
+      expect(toRaw(info.tablePagination.value)).toBe(data);
+      expect(data).toEqual({ current_page, last_page, from: 1, to: 10, total: 30 });
+    }
+    info.setPaginationData({ current_page: null as unknown as number, from: 1, to: 10, total: 30 });
+    expect(matches()).toEqual([]);
+    info.setPaginationData({ from: 1, to: 10, total: 30 });
+    expect(matches()).toEqual([]);
+    info.setPaginationData(null);
+    expect(matches()).toEqual([]);
+    info.resetData();
+    expect(matches()).toEqual([]);
   });
 });
 

@@ -1,7 +1,7 @@
 <template>
   <div v-show="tablePagination && lastPage > firstPage" :class="[tableCss.wrapperClass, { 'vuetable-unstyled': resolvedUnstyled, 'vuetable-styled': !resolvedUnstyled }]" :aria-label="resolvedAriaLabels.pagination" role="navigation">
     <SlotOutlet :content="getSlot('first')" :scope="getSlotScope('first', firstPage)">
-      <a :class="['btn-nav', tableCss.linkClass, isOnFirstPage ? tableCss.disabledClass : '']"
+      <a :class="['btn-nav', tableCss.linkClass, isSlotDisabled('first') ? tableCss.disabledClass : '']"
          v-bind="buttonAttrs('first')"
          @keydown="onKeydown($event, 'first')"
          @click="getSlotScope('first', firstPage).onClick()">
@@ -13,7 +13,7 @@
       </a>
     </SlotOutlet>
     <SlotOutlet :content="getSlot('prev')" :scope="getSlotScope('prev')">
-      <a :class="['btn-nav', tableCss.linkClass, isOnFirstPage ? tableCss.disabledClass : '']"
+      <a :class="['btn-nav', tableCss.linkClass, isSlotDisabled('prev') ? tableCss.disabledClass : '']"
          v-bind="buttonAttrs('prev')"
          @keydown="onKeydown($event, 'prev')"
          @click="getSlotScope('prev').onClick()">
@@ -45,7 +45,7 @@
       </SlotOutlet>
     </template>
     <SlotOutlet :content="getSlot('next')" :scope="getSlotScope('next')">
-      <a :class="['btn-nav', tableCss.linkClass, isOnLastPage ? tableCss.disabledClass : '']"
+      <a :class="['btn-nav', tableCss.linkClass, isSlotDisabled('next') ? tableCss.disabledClass : '']"
          v-bind="buttonAttrs('next')"
          @keydown="onKeydown($event, 'next')"
          @click="getSlotScope('next').onClick()">
@@ -57,7 +57,7 @@
       </a>
     </SlotOutlet>
     <SlotOutlet :content="getSlot('last')" :scope="getSlotScope('last', lastPage)">
-      <a :class="['btn-nav', tableCss.linkClass, isOnLastPage ? tableCss.disabledClass : '']"
+      <a :class="['btn-nav', tableCss.linkClass, isSlotDisabled('last') ? tableCss.disabledClass : '']"
          v-bind="buttonAttrs('last')"
          @keydown="onKeydown($event, 'last')"
          @click="getSlotScope('last', lastPage).onClick()">
@@ -127,9 +127,9 @@ export default defineComponent({
 
     function isSlotDisabled (name: PaginationSlot) {
       if (!tablePagination.value) return true;
-      const current = tablePagination.value.current_page;
+      const current = Number(tablePagination.value.current_page);
       if (name === "first" || name === "prev") return current <= props.firstPage;
-      if (name === "next" || name === "last") return current >= lastPage.value;
+      if (name === "next" || name === "last") return current >= Number(lastPage.value);
       return false;
     }
 
@@ -152,7 +152,7 @@ export default defineComponent({
     }
 
     function getSlotScope (name: PaginationSlot, target?: number): VuetablePaginationSlotScope & Record<string, unknown> {
-      const current = tablePagination.value?.current_page ?? props.firstPage;
+      const current = Number(tablePagination.value?.current_page ?? props.firstPage);
       const page = !tablePagination.value ? props.firstPage
         : target ?? Math.max(props.firstPage, Math.min(lastPage.value, current + (name === "prev" ? -1 : 1)));
       return {
@@ -171,7 +171,7 @@ export default defineComponent({
       };
     }
 
-    return { resolvedAriaLabels, buttonAttrs, onKeydown, resolvedUnstyled, tableCss, tablePagination, totalPage, lastPage, isOnFirstPage, isOnLastPage, notEnoughPages, windowSize, windowStart, isCurrentPage, setPaginationData, resetData, loadPage, getSlot, getSlotScope };
+    return { resolvedAriaLabels, buttonAttrs, onKeydown, resolvedUnstyled, tableCss, tablePagination, totalPage, lastPage, isOnFirstPage, isOnLastPage, notEnoughPages, windowSize, windowStart, isCurrentPage, setPaginationData, resetData, loadPage, getSlot, getSlotScope, isSlotDisabled };
   }
 });
 </script>

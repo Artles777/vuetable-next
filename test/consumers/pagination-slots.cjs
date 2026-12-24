@@ -39,6 +39,7 @@ async function verify () {
     } };
   }
   const event = "vuetable-pagination:change-page";
+  const { tailwind } = explicitEsmOnly ? await import("vuetable-next/themes/tailwind") : require("vuetable-next/themes/tailwind");
   for (const entry of entries) {
     const events = [];
     const baseline = mount({
@@ -70,6 +71,91 @@ async function verify () {
     for (const anchor of pager.querySelectorAll("a")) anchor.click();
     assert.deepEqual(events, [1, 2, 3, "next", 3]);
     baseline.dispose();
+
+    for (const [firstPage, current, last] of [[1, 1, 12], [1, "1", "12"], [1, "6", 12], [1, 12, "12"], [0, "0", "12"], [0, "6", "12"], [0, "12", 12]]) {
+      const label = JSON.stringify([firstPage, current, last]);
+      const metadata = mount({
+        ...compile('<div><Pager ref="pager" :first-page="firstPage" /><Dropdown ref="dropdown" :first-page="firstPage" /></div>'),
+        components: { Pager: entry.VuetablePagination, Dropdown: entry.VuetablePaginationDropdown },
+        data: () => ({ firstPage })
+      });
+      const payload = { current_page: current, last_page: last };
+      const standalone = entry.useVuetablePagination(2, firstPage);
+      for (const target of [standalone, metadata.owner.$refs.pager, metadata.owner.$refs.dropdown]) target.setPaginationData(payload);
+      await Vue.nextTick();
+      const page = Number(current);
+      const boundaries = [page === firstPage, page === Number(last)];
+      const [links, dropdown] = metadata.root.querySelectorAll('[role="navigation"]');
+      const numbered = Array.from(links.querySelectorAll("a:not(.btn-nav)"));
+      const labels = anchors => anchors.map(anchor => anchor.getAttribute("aria-label"));
+      assert.deepEqual(labels(numbered.filter(anchor => anchor.classList.contains("active"))), [`Page ${page - firstPage + 1}`], label);
+      assert.deepEqual(labels(numbered.filter(anchor => anchor.getAttribute("aria-current") === "page")), [`Page ${page - firstPage + 1}`], label);
+      assert.deepEqual(Array.from(links.querySelectorAll("a.btn-nav")).map(anchor => anchor.classList.contains("disabled")), [boundaries[0], boundaries[0], boundaries[1], boundaries[1]], label);
+      assert.deepEqual(Array.from(dropdown.querySelectorAll("a")).map(anchor => anchor.classList.contains("disabled")), boundaries, label);
+      assert.equal(dropdown.querySelector("select").value, String(page), label);
+      assert.deepEqual([standalone.isOnFirstPage.value, standalone.isOnLastPage.value], boundaries, label);
+      assert.equal(standalone.isCurrentPage(page), true, label);
+      assert.equal(standalone.lastPage.value, last, label);
+      assert.deepEqual([payload.current_page, payload.last_page], [current, last], label);
+      metadata.dispose();
+    }
+
+    for (const [theme, unstyled, css, disabledClasses] of [
+      ["default", false, {}, ["disabled"]],
+      ["tailwind", true, tailwind.pagination, ["pointer-events-none", "opacity-50"]],
+      ["custom", false, { disabledClass: "is-off is-muted" }, ["is-off", "is-muted"]],
+      ["unstyled", true, {}, []]
+    ]) {
+      for (const [firstPage, payload, boundaries] of [
+        [1, null, [true, true]],
+        [1, { current_page: 5, last_page: 3 }, [false, true]],
+        [1, { current_page: "10", last_page: "9" }, [false, true]],
+        [1, { current_page: 0, last_page: 3 }, [true, false]],
+        [1, { current_page: "0", last_page: "3" }, [true, false]],
+        [0, { current_page: "4", last_page: 2 }, [false, true]],
+        [0, { current_page: -1, last_page: "2" }, [true, false]],
+        [1, { current_page: 2, last_page: 3 }, [false, false]]
+      ]) {
+        const label = JSON.stringify([theme, firstPage, payload]);
+        const emitted = { pager: [], dropdown: [] };
+        const guarded = mount({
+          ...compile(`<div>
+            <Pager ref="pager" :first-page="firstPage" :unstyled="unstyled" :css="css" @${event}="page => record('pager', page)" />
+            <Dropdown ref="dropdown" :first-page="firstPage" :unstyled="unstyled" :css="css" @${event}="page => record('dropdown', page)" />
+          </div>`),
+          components: { Pager: entry.VuetablePagination, Dropdown: entry.VuetablePaginationDropdown },
+          data: () => ({ firstPage, unstyled, css }),
+          methods: { record (name, page) { emitted[name].push(page); } }
+        });
+        const verifyControls = expected => {
+          const [links, dropdown] = guarded.root.querySelectorAll('[role="navigation"]');
+          for (const [name, controls, disabled, payloads] of [
+            ["pager", links.querySelectorAll("a.btn-nav"), [expected[0], expected[0], expected[1], expected[1]], [firstPage, "prev", "next", payload && payload.last_page]],
+            ["dropdown", dropdown.querySelectorAll("a"), expected, ["prev", "next"]]
+          ]) {
+            emitted[name].length = 0;
+            assert.equal(controls.length, disabled.length, label);
+            controls.forEach((control, index) => {
+              assert.equal(control.getAttribute("aria-disabled"), String(disabled[index]), label);
+              assert.equal(control.getAttribute("tabindex"), disabled[index] ? "-1" : "0", label);
+              assert.deepEqual(disabledClasses.map(value => control.classList.contains(value)), disabledClasses.map(() => disabled[index]), label);
+              if (theme === "unstyled") assert.equal(control.className.trim(), name === "pager" ? "btn-nav" : "", label);
+              control.click();
+              for (const key of ["Enter", " "]) control.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+            });
+            assert.deepEqual(emitted[name], payloads.flatMap((value, index) => disabled[index] ? [] : [value, value, value]), label);
+          }
+        };
+        const pagers = [guarded.owner.$refs.pager, guarded.owner.$refs.dropdown];
+        if (payload) for (const target of pagers) target.setPaginationData(payload);
+        await Vue.nextTick();
+        verifyControls(boundaries);
+        for (const target of pagers) target.resetData();
+        await Vue.nextTick();
+        verifyControls([true, true]);
+        guarded.dispose();
+      }
+    }
 
     const scopes = {};
     events.length = 0;
@@ -138,6 +224,17 @@ async function verify () {
     root.querySelector('[data-slot="page"][data-active="true"]').click();
     assert.deepEqual(events, [2]);
     events.length = 0;
+    owner.firstPage = 1;
+    await setData("2", "10");
+    assert.deepEqual(["prev", "next"].map(name => latest(name).page), [1, 3]);
+    assert.deepEqual(["next", "last"].map(name => latest(name).disabled), [false, false]);
+    root.querySelector('[data-slot="next"]').click();
+    assert.deepEqual(events, ["next"]);
+    await setData("10", "10");
+    assert.equal(latest("prev").page, 9);
+    assert.deepEqual(["next", "last"].map(name => latest(name).disabled), [true, true]);
+    events.length = 0;
+    owner.firstPage = 0;
     await setData(5, 12);
     assert.deepEqual(pages(), [2, 3, 4, 5, 6]);
     owner.firstPage = 1;

@@ -192,7 +192,7 @@
 import "../styles/index.css";
 import { defineComponent } from "vue-demi";
 import type { AxiosPromise, AxiosResponse } from "axios";
-import { fetchAxios } from "./fetchAxios";
+import { fetchAxios, snapshotSearchParams } from "./fetchAxios";
 import VuetableRowHeader from "./VuetableRowHeader.vue";
 import VuetableColGroup from "./VuetableColGroup.vue";
 import VuetableColGutter from "./VuetableColGutter.vue";
@@ -200,7 +200,7 @@ import VuetableDetailHost from "./VuetableDetailHost.vue";
 import VuetableFieldCheckbox from "./VuetableFieldCheckbox.vue";
 import VuetableFieldHandle from "./VuetableFieldHandle.vue";
 import VuetableFieldSequence from "./VuetableFieldSequence.vue";
-import { RenderBoundary, SlotOutlet } from "./VuetableRenderBoundary";
+import { legacyTransition, RenderBoundary, SlotOutlet } from "./VuetableRenderBoundary";
 import { useVuetableColumns } from "./useVuetableColumns";
 import { useVuetableColumnGroups } from "./useVuetableColumnGroups";
 import { useVuetableConfig } from "./useVuetableConfig";
@@ -255,7 +255,7 @@ interface Props {
   localSort?: boolean
   dataPath?: string
   paginationPath?: string
-  queryParams?: { [key: string]: string | number } | ((sortOrder: SortOrder[] | string, currentPage: number, perPage: number) => { [key: string]: string | number } | string | number)
+  queryParams?: { [key: string]: string | number } | ((sortOrder: SortOrder[] | string, currentPage: number, perPage: number) => { [key: string]: string | number } | string | number | URLSearchParams)
   appendParams?: { [key: string]: string | number }
   httpOptions?: Record<string, unknown>
   httpFetch?: ((apiUrl: string, httpOptions: Record<string, unknown>) => AxiosResponse) | null
@@ -320,11 +320,27 @@ interface Pagination {
   first_page: number
 }
 
+function isPlainRecord (value: unknown): value is Record<string, unknown> {
+  if (value === null || typeof value !== "object") return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === null || Object.getPrototypeOf(prototype) === null;
+}
+
+function normalizeResponseRows (source: unknown): any[] | null {
+  if (Array.isArray(source)) return source;
+  if (!isPlainRecord(source)) return null;
+  const keys = Object.keys(source);
+  if (!keys.every(key => /^(0|[1-9]\d*)$/.test(key))) return null;
+  const rows = keys.map(key => source[key]);
+  return rows.every(isPlainRecord) ? rows : null;
+}
+
 export default defineComponent({
 
   name: "Vuetable",
   inheritAttrs: isVue2,
   components: {
+    ...legacyTransition,
     RenderBoundary,
     SlotOutlet,
     VuetableRowHeader,
@@ -821,11 +837,17 @@ export default defineComponent({
     }
 
     function applyResponseData (body: any, generation: number, warnMissingPagination = false) {
-      const rows = getObjectValue(body, props.dataPath, null);
+      const source = getObjectValue(body, props.dataPath, null);
+      const rows = normalizeResponseRows(source);
       if (!isCurrentRequest(generation)) return;
+      if (rows === null && source !== null && source !== undefined) {
+        warn(`vuetable: data-path ${ props.dataPath } must contain an array of rows
+            or an object with only numeric keys and row objects. No rows are shown.`);
+        if (!isCurrentRequest(generation)) return;
+      }
       localSortSource.value = null;
       tableData.value = rows;
-      reconcileVisibleDetailRows(Array.isArray(rows) ? rows : []);
+      reconcileVisibleDetailRows(rows || []);
       if (!isCurrentRequest(generation)) return;
       const pagination = getObjectValue(body, props.paginationPath, null);
       if (!isCurrentRequest(generation)) return;
@@ -917,12 +939,13 @@ export default defineComponent({
       if (!isCurrentRequest(generation)) return Promise.resolve();
 
       const httpOptions = { ...optionsHttp.value };
+      const apiUrl = props.apiUrl;
       const queryParams = getAllQueryParams();
       if (!isCurrentRequest(generation)) return Promise.resolve();
-      httpOptions.params = getAppendParams({ ...queryParams });
+      httpOptions.params = getAppendParams((snapshotSearchParams(queryParams) || { ...queryParams }) as typeof queryParams);
       if (!isCurrentRequest(generation)) return Promise.resolve();
 
-      const transportPromise = fetch(props.apiUrl, httpOptions);
+      const transportPromise = fetch(apiUrl, httpOptions);
       if (isCurrentRequest(generation)) instanceFetch.value = transportPromise;
 
       return transportPromise.then(
@@ -1007,7 +1030,7 @@ export default defineComponent({
       let params: Record<string, string | number> | string | number = {};
 
       if (typeof props.queryParams === "function") {
-        params = props.queryParams(order.value, currentPage.value, props.perPage);
+        params = props.queryParams(order.value, currentPage.value, props.perPage) as typeof params;
         return typeof params === "object" ? params : {};
       }
 
@@ -1031,15 +1054,19 @@ export default defineComponent({
     }
 
     function getDefaultSortParam () {
-      return order.value.map(item => `${item.sortField}|${item.direction}`).join(",");
+      return order.value.map(item => `${item.sortField || item.field}|${item.direction}`).join(",");
     }
 
     function getAppendParams (params: Record<string, string | number>) {
+      const searchParams = snapshotSearchParams(params);
       for (let x in props.appendParams) {
-        params[x] = props.appendParams[x];
+        const value = props.appendParams[x];
+        if (!searchParams) params[x] = value;
+        else if (value === null || value === undefined) searchParams.delete(x);
+        else searchParams.set(x, String(value));
       }
 
-      return params;
+      return (searchParams || params) as typeof params;
     }
 
     function isSortable (field: Field) {
@@ -1216,14 +1243,15 @@ export default defineComponent({
     }
 
     function gotoNextPage () {
-      if (currentPage.value < tablePagination.value!.last_page) {
-        currentPage.value += 1;
+      const page = Number(currentPage.value);
+      if (page < Number(tablePagination.value!.last_page)) {
+        currentPage.value = page + 1;
         loadData();
       }
     }
 
     function gotoPage (page: number) {
-      if (page != currentPage.value && (page >= props.firstPage && page <= tablePagination.value!.last_page)) {
+      if (page != currentPage.value && (page >= props.firstPage && Number(page) <= Number(tablePagination.value!.last_page))) {
         currentPage.value = page;
         loadData();
       }
@@ -1574,7 +1602,7 @@ export default defineComponent({
     watch(() => props.sortOrder.slice(), restoreSortOrder);
     watch(() => props.httpOptions, value => {
       optionsHttp.value = value;
-    }, { immediate: true });
+    }, { immediate: true, flush: "sync" });
 
     const exposed = { ...(!isVue2 ? { sortOrder: publicSortOrder } : {}), bodyRevision, bodySpanRevision, bodySpansActive, isBodyCellCovered, getBodySpanAttrs, getBodyCellStyle, getSlot, getRootAttrs, tableContext, fireEvent, bodyWrapper, vuetable, tableFields, setColumnOrder, tableData, rowKeys, tablePagination, currentPage, selectedTo, visibleDetailRows, lastScrollPosition, scrollBarWidth, scrollVisible, order, optionsHttp, instanceFetch, tableCss, dataIsAvailable, useDetailRow, hasRowIdentifier, countVisibleFields, countTableData, displayEmptyDataRow, emptyDataTable, lessThanMinRows, blankRows, isApiMode, isDataMode, isFixedHeader, getScrollBarWidth, handleScroll, warn, bodyClass, normalizeFields, newField, normalizeFieldName, setData, checkIfRowIdentifierExists, makeTitle, getFieldTitle, renderNormalField, isFieldComponent, isFieldSlot, titleCase, camelCase, loadData, fetch, loadSuccess, updateHeader, checkScrollbarVisibility, loadFailed, getAllQueryParams, getSortParam, getDefaultSortParam, getAppendParams, isSortable, currentSortOrderPosition, fieldIsInSortOrderPosition, orderBy, addSortColumn, removeSortColumn, setSortColumnDirection, multiColumnSort, singleColumnSort, clearSortOrder, hasFormatter, callFormatter, getObjectValue, selectId, unselectId, isSelectedRow, clearSelectedValues, gotoPreviousPage, gotoNextPage, gotoPage, isVisibleDetailRow, showDetailRow, hideDetailRow, toggleDetailRow, showField, hideField, toggleField, makePagination, normalizeSortOrder, handleDataMode, callDataManager, isObject, isPromiseObject, onRowClass, onDetailRowClass, onRowClicked, onRowDoubleClicked, onDetailRowClick, onCellClicked, onCellDoubleClicked, onCellRightClicked, onMouseOver, onFieldEvent, onHeaderEvent, onCheckboxToggled, onCheckboxToggledAll, changePage, reload, refresh, resetData, VuetableColGroup };
     return exposed as Omit<typeof exposed, "bodySpansActive"> & { readonly bodySpansActive: typeof bodySpansActive };

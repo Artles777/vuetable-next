@@ -197,6 +197,39 @@ describe("deferred Axios transport", () => {
     expect(options).toEqual({ params: { search: "changed" }, timeout: 200 });
   });
 
+  it.each(["get", "post"].flatMap(method => ["transport", "component"].flatMap(caller =>
+    [false, true].map(cached => ({ method, caller, cached }))
+  )))("snapshots URLSearchParams for $method through the $caller (cached: $cached)", async ({ method, caller, cached }) => {
+    const send = vi.fn().mockResolvedValue({ data: [] });
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    vi.doMock("axios", async () => { await gate; return { default: { [method]: send } }; });
+    const { fetchAxios } = await import("../src/components/fetchAxios");
+    const { default: Vuetable } = await import("../src/components/Vuetable.vue");
+    const table = mount(Vuetable, { props: { fields: ["id"], loadOnStart: false, httpMethod: method } as any });
+    const run = (options: Record<string, unknown>) => caller === "component"
+      ? (table.vm as any).fetch("/records", options)
+      : fetchAxios("/records", options, method);
+    if (cached) {
+      release();
+      await run({});
+      send.mockClear();
+    }
+    const params = new URLSearchParams([["status", "open"], ["status", "paused"]]);
+    const options = { params, timeout: 100 };
+    const pending = run(options);
+    params.set("status", "changed");
+    release();
+    await pending;
+    const sent = method === "post" ? send.mock.calls[0][1] : send.mock.calls[0][1].params;
+    expect(sent === params).toBe(false);
+    expect(Object.prototype.toString.call(sent)).toBe("[object URLSearchParams]");
+    expect(sent.getAll("status")).toEqual(["open", "paused"]);
+    expect(params.toString()).toBe("status=changed");
+    expect(options.params === params).toBe(true);
+    table.unmount();
+  });
+
   it("retries loading after an import failure", async () => {
     const get = vi.fn().mockResolvedValue({ data: [] });
     const loaded = vi.fn().mockRejectedValueOnce(new Error("import failed"))

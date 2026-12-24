@@ -10,6 +10,7 @@ export default defineConfig({
   test: {
     exclude: [...configDefaults.exclude, "website/**", "test/feature-surface.test.mjs"],
     globals: true,
+    clearMocks: false,
     environment: "jsdom",
   },
   plugins: [

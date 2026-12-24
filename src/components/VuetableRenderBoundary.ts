@@ -35,3 +35,14 @@ export const SlotOutlet = Vue.isVue2 ? {
   render: (_createElement: any, context: any) =>
     context.props.content?.(context.props.scope) ?? context.scopedSlots.default?.()
 } : slotOutlet;
+
+export const legacyTransition: object = Vue.isVue2 ? {
+  transition: {
+    functional: true,
+    render: (createElement: any, context: any) => {
+      const transition = createElement("Transition", context.data, context.children);
+      transition.key = context.data.key;
+      return transition;
+    }
+  }
+} : {};

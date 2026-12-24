@@ -1,6 +1,7 @@
 import type { ComputedRef, Ref } from "vue-demi";
 import { computed, isRef, ref } from "vue-demi";
 import type { MaybeRefOrGetter } from "../helpers/toValue.ts";
+import { isSamePage } from "../helpers/isSamePage.ts";
 import { toValue } from "../helpers/toValue.ts";
 import { resolveVuetableCss } from "./resolveVuetableCss";
 
@@ -65,7 +66,7 @@ export function useVuetablePaginationInfo (
   }
 
   function isCurrentPage (page: number) {
-    return page === tablePagination.value?.current_page;
+    return isSamePage(page, tablePagination.value?.current_page);
   }
 
   mergeCss();

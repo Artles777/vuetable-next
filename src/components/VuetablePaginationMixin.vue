@@ -1,4 +1,5 @@
 <script lang="ts">
+import { isSamePage } from "../helpers/isSamePage.ts";
 import { resolveVuetableCss } from "./resolveVuetableCss";
 import { resolveVuetableUnstyled } from "./useVuetableConfig";
 import { defineComponent } from "vue-demi";
@@ -67,12 +68,12 @@ export default defineComponent({
     isOnFirstPage () {
       return this.tablePagination === null
         ? false
-        : this.tablePagination.current_page === this.firstPage;
+        : isSamePage(this.tablePagination.current_page, this.firstPage);
     },
     isOnLastPage () {
       return this.tablePagination === null
         ? false
-        : this.tablePagination.current_page === this.lastPage;
+        : isSamePage(this.tablePagination.current_page, this.lastPage);
     },
     notEnoughPages () {
       return this.totalPage < (this.onEachSide * 2) + 4;
@@ -104,7 +105,7 @@ export default defineComponent({
       this.$emit("vuetable-pagination:change-page", page);
     },
     isCurrentPage (page: number) {
-      return page === this.tablePagination!.current_page;
+      return isSamePage(page, this.tablePagination?.current_page);
     },
     setPaginationData (tablePagination: TablePagination) {
       this.tablePagination = tablePagination;

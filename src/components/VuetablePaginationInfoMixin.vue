@@ -41,7 +41,8 @@ export default defineComponent({
       return resolveVuetableUnstyled(this.unstyled, this, (this as any).$?.appContext?.provides);
     },
     paginationInfo () {
-      if (this.tablePagination == null || this.tablePagination.total === 0) {
+      const total: unknown = this.tablePagination?.total;
+      if (this.tablePagination == null || total === 0 || (typeof total === "string" && total.trim() !== "" && Number(total) === 0)) {
         return this.noDataTemplate;
       }
 

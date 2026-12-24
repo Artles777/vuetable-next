@@ -181,6 +181,7 @@ export default defineConfig({
       output: ["es", "cjs"].map(format => ({
         format: format as "es" | "cjs",
         exports: "named",
+        strict: true,
         inlineDynamicImports: false,
         dynamicImportInCjs: false,
         paths: id => id === axiosLoader ? `private/axios-loader.${format === "cjs" ? "cjs" : "js"}`

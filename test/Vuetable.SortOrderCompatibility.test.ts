@@ -526,3 +526,39 @@ describe("T4-VUETABLE-005 mutable non-deep-reactive sorting", () => {
     }
   });
 });
+
+describe("sort parameter before normalization", () => {
+  function setup (props: Record<string, any> = {}) {
+    const owner = reactive({ sortOrder: [] as any[] });
+    const requests: any[] = [];
+    const wrapper = mount(defineComponent({
+      render: () => h(Vuetable as any, {
+        fields: ["name"], apiUrl: "/records", loadOnStart: false, paginationPath: "", sortOrder: owner.sortOrder,
+        httpFetch: (_url: string, options: any) => { requests.push(options.params.sort); return Promise.resolve({ data: { data: [] } }); },
+        ...props
+      })
+    }));
+    return { owner, requests, wrapper, table: wrapper.findComponent(Vuetable).vm as any };
+  }
+
+  it("falls back to the field name when an in-place push is refreshed immediately", () => {
+    const { owner, requests, wrapper, table } = setup();
+    owner.sortOrder.push({ field: "name", direction: "asc" }, { field: "rank", sortField: "score", direction: "desc" });
+    table.refresh();
+    expect(requests).toEqual(["name|asc,score|desc"]);
+    expect(owner.sortOrder[0]).toEqual({ field: "name", direction: "asc" });
+    wrapper.unmount();
+  });
+
+  it("passes the untouched owner order to a custom sortParams callback", () => {
+    const sortParams = vi.fn<(order: any[]) => string>(order => order.map(item => Object.keys(item).join("+")).join(","));
+    const { owner, requests, wrapper, table } = setup({ sortParams });
+    owner.sortOrder.push({ field: "name", direction: "asc" });
+    const [entry] = owner.sortOrder;
+    table.refresh();
+    expect(requests).toEqual(["field+direction"]);
+    expect(sortParams.mock.calls[0][0]).toBe(owner.sortOrder);
+    expect(sortParams.mock.calls[0][0][0]).toBe(entry);
+    wrapper.unmount();
+  });
+});

@@ -1,5 +1,6 @@
 import { computed, type ComputedRef, isRef, type Ref, ref } from "vue-demi";
 import type { MaybeRefOrGetter } from "../helpers/toValue.ts";
+import { isSamePage } from "../helpers/isSamePage.ts";
 import { toValue } from "../helpers/toValue.ts";
 import { resolveVuetableCss } from "./resolveVuetableCss";
 
@@ -63,8 +64,8 @@ export function useVuetablePagination (
   const eventPrefix = ref("vuetable-pagination:");
 
   const lastPage = computed(() => tablePagination.value?.last_page ?? 0);
-  const isOnFirstPage = computed(() => tablePagination.value?.current_page === toValue(firstPage));
-  const isOnLastPage = computed(() => tablePagination.value?.current_page === lastPage.value);
+  const isOnFirstPage = computed(() => isSamePage(tablePagination.value?.current_page, toValue(firstPage)));
+  const isOnLastPage = computed(() => isSamePage(tablePagination.value?.current_page, lastPage.value));
   const windowSize = computed(() => (toValue(onEachSide) * 2) + 1);
   const totalPage = computed(() =>
     tablePagination.value ? (tablePagination.value.last_page - toValue(firstPage) + 1) : 0);
@@ -96,7 +97,7 @@ export function useVuetablePagination (
   }
 
   function isCurrentPage (page: number) {
-    return page === tablePagination.value?.current_page;
+    return isSamePage(page, tablePagination.value?.current_page);
   }
 
   mergeCss();

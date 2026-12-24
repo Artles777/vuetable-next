@@ -7,6 +7,7 @@ import VuetableColumn from "../src/components/VuetableColumn";
 import Pagination from "../src/components/VuetablePagination.vue";
 import Dropdown from "../src/components/VuetablePaginationDropdown.vue";
 import Info from "../src/components/VuetablePaginationInfo.vue";
+import { tailwind } from "../src/themes/tailwind";
 
 enableAutoUnmount(afterEach);
 
@@ -267,6 +268,59 @@ describe("rendering and accessibility contracts", () => {
     await nextTick();
     await wrapper.find("select").trigger("change");
     expect(wrapper.emitted(pageEvent)).toEqual([[2]]);
+  });
+
+  describe.each([
+    { theme: "default", props: {}, disabledClasses: ["disabled"] },
+    { theme: "Tailwind", props: { unstyled: true, css: tailwind.pagination }, disabledClasses: ["pointer-events-none", "opacity-50"] },
+    { theme: "custom", props: { css: { disabledClass: "is-off is-muted" } }, disabledClasses: ["is-off", "is-muted"] },
+    { theme: "unstyled", props: { unstyled: true }, disabledClasses: [] }
+  ].flatMap(item => [
+    { ...item, pagerName: "pagination", Component: Pagination },
+    { ...item, pagerName: "dropdown", Component: Dropdown }
+  ]))("disabled $pagerName controls with $theme classes", ({ theme, props, disabledClasses, Component }) => {
+    it.each([
+      { state: "in range", firstPage: 1, current: 2, last: 3, onFirst: false, onLast: false },
+      { state: "on the first page", firstPage: 1, current: 1, last: 3, onFirst: true, onLast: false },
+      { state: "on the last page", firstPage: 1, current: 3, last: 3, onFirst: false, onLast: true },
+      { state: "above the last page", firstPage: 1, current: 5, last: 3, onFirst: false, onLast: true },
+      { state: "above the last page as strings", firstPage: 1, current: "10", last: "9", onFirst: false, onLast: true },
+      { state: "below the first page", firstPage: 1, current: 0, last: 3, onFirst: true, onLast: false },
+      { state: "below the first page as strings", firstPage: 1, current: "0", last: "3", onFirst: true, onLast: false },
+      { state: "above the zero-based last page", firstPage: 0, current: "4", last: 2, onFirst: false, onLast: true },
+      { state: "below the zero-based first page", firstPage: 0, current: -1, last: "2", onFirst: true, onLast: false },
+      { state: "before data", firstPage: 1, current: undefined, last: undefined, onFirst: true, onLast: true },
+      { state: "after reset", firstPage: 1, current: null, last: null, onFirst: true, onLast: true }
+    ])("matches ARIA and activation $state", async ({ firstPage, current, last, onFirst, onLast }) => {
+      const wrapper = mount(Component as typeof Pagination, { props: { ...props, firstPage } });
+      const pager = wrapper.vm as any;
+      if (current !== undefined) pager.setPaginationData({ current_page: current ?? 2, last_page: last ?? 3 });
+      await nextTick();
+      if (current === null) pager.resetData();
+      await nextTick();
+      const hasData = current != null;
+      expect([pager.isOnFirstPage, pager.isOnLastPage]).toEqual([hasData && Number(current) === firstPage, hasData && Number(current) === Number(last)]);
+
+      const controls = [
+        { label: "First page", disabled: onFirst, payload: firstPage },
+        { label: "Previous page", disabled: onFirst, payload: "prev" },
+        { label: "Next page", disabled: onLast, payload: "next" },
+        { label: "Last page", disabled: onLast, payload: last }
+      ].filter(({ label }) => Component === Pagination || !/First|Last/.test(label));
+      const expected: unknown[][] = [];
+      for (const { label, disabled, payload } of controls) {
+        const control = wrapper.get(`[aria-label="${label}"]`);
+        expect(control.attributes("aria-disabled"), label).toBe(String(disabled));
+        expect(control.attributes("tabindex"), label).toBe(disabled ? "-1" : "0");
+        expect(disabledClasses.map(name => control.classes(name)), label).toEqual(disabledClasses.map(() => disabled));
+        if (theme === "unstyled") expect(control.classes(), label).toEqual(Component === Pagination ? ["btn-nav"] : []);
+        await control.trigger("click");
+        await control.trigger("keydown", { key: "Enter" });
+        await control.trigger("keydown", { key: " " });
+        if (!disabled) expected.push([payload], [payload], [payload]);
+      }
+      expect(wrapper.emitted(pageEvent) ?? []).toEqual(expected);
+    });
   });
 
   it("keeps a stable, atomic pagination status", async () => {

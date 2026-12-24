@@ -1,6 +1,6 @@
 <template>
   <div :class="[tableCss.wrapperClass, { 'vuetable-unstyled': resolvedUnstyled, 'vuetable-styled': !resolvedUnstyled }]" :aria-label="resolvedAriaLabels.pagination" role="navigation">
-    <a :class="[tableCss.linkClass, {[tableCss.disabledClass] : isOnFirstPage}]"
+    <a :class="[tableCss.linkClass, {[tableCss.disabledClass] : isDisabled('prev')}]"
        v-bind="buttonAttrs('prev')"
        @keydown="onKeydown($event, 'prev')"
        @click="activatePage('prev')">
@@ -15,7 +15,7 @@
         {{pageText}} {{n}}
       </option>
     </select>
-    <a :class="[tableCss.linkClass, {[tableCss.disabledClass] : isOnLastPage}]"
+    <a :class="[tableCss.linkClass, {[tableCss.disabledClass] : isDisabled('next')}]"
        v-bind="buttonAttrs('next')"
        @keydown="onKeydown($event, 'next')"
        @click="activatePage('next')">
@@ -85,7 +85,9 @@ export default defineComponent({
     }
 
     function isDisabled (direction: "prev" | "next") {
-      return !tablePagination.value || (direction === "prev" ? tablePagination.value.current_page <= props.firstPage : tablePagination.value.current_page >= lastPage.value);
+      if (!tablePagination.value) return true;
+      const current = Number(tablePagination.value.current_page);
+      return direction === "prev" ? current <= props.firstPage : current >= Number(lastPage.value);
     }
 
     function activatePage (direction: "prev" | "next") {
@@ -106,7 +108,7 @@ export default defineComponent({
       setPaginationData(tablePagination as any);
     });
 
-    return { resolvedAriaLabels, buttonAttrs, onKeydown, activatePage, resolvedUnstyled, emitter, tableCss, tablePagination, totalPage, lastPage, isOnFirstPage, isOnLastPage, notEnoughPages, windowSize, windowStart, isCurrentPage, setPaginationData, resetData, loadPage, onPageSelected };
+    return { resolvedAriaLabels, buttonAttrs, onKeydown, activatePage, isDisabled, resolvedUnstyled, emitter, tableCss, tablePagination, totalPage, lastPage, isOnFirstPage, isOnLastPage, notEnoughPages, windowSize, windowStart, isCurrentPage, setPaginationData, resetData, loadPage, onPageSelected };
   }
 });
 </script>

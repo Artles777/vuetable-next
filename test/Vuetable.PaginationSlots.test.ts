@@ -1,8 +1,10 @@
-import { enableAutoUnmount, mount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, nextTick, ref } from "vue";
 import type { VNode } from "vue";
 import { afterEach, describe, expect, it } from "vitest";
+import Vuetable from "../src/components/Vuetable.vue";
 import VuetablePagination from "../src/components/VuetablePagination.vue";
+import VuetablePaginationDropdown from "../src/components/VuetablePaginationDropdown.vue";
 
 enableAutoUnmount(afterEach);
 
@@ -223,5 +225,181 @@ describe("whole-button pagination slots", () => {
     (wrapper.vm as any).resetData();
     await nextTick();
     expect(wrapper.findAll("strong")).toHaveLength(0);
+  });
+});
+
+describe("numeric string pagination values", () => {
+  it.each([
+    ["2", "10", false, 1, 3],
+    ["9", "10", false, 8, 10],
+    ["10", "10", true, 9, 10],
+    [9, 10, false, 8, 10],
+    [10, 10, true, 9, 10]
+  ])("guards next and last for page %j of %j", async (current, last, disabled, previous, next) => {
+    const scopes: Partial<Record<Name, Scope[]>> = {};
+    const wrapper = mount(VuetablePagination, { slots: customSlots(scopes) });
+    const data = { current_page: current, last_page: last };
+    (wrapper.vm as any).setPaginationData(data);
+    await nextTick();
+    expect(names.filter(name => name !== "page").map(name => scopes[name]!.at(-1)!.disabled)).toEqual([false, false, disabled, disabled]);
+    expect([scopes.prev!.at(-1)!.page, scopes.next!.at(-1)!.page]).toEqual([previous, next]);
+    for (const name of ["prev", "next", "last"]) await wrapper.find(`[data-slot="${name}"]`).trigger("click");
+    expect(wrapper.emitted(event)).toEqual(disabled ? [["prev"]] : [["prev"], ["next"], [last]]);
+    expect(data).toEqual({ current_page: current, last_page: last });
+    expect((wrapper.vm as any).lastPage).toBe(last);
+  });
+
+  it.each([
+    ["2", "10", false],
+    ["9", "10", false],
+    ["10", "10", true],
+    [10, 10, true]
+  ])("guards the dropdown next control for page %j of %j", async (current, last, disabled) => {
+    const wrapper = mount(VuetablePaginationDropdown);
+    (wrapper.vm as any).setPaginationData({ current_page: current, last_page: last });
+    await nextTick();
+    const [previous, next] = wrapper.findAll("a");
+    expect([previous, next].map(control => control.attributes("aria-disabled"))).toEqual(["false", String(disabled)]);
+    await previous.trigger("click");
+    await next.trigger("click");
+    expect(wrapper.emitted(event)).toEqual(disabled ? [["prev"]] : [["prev"], ["next"]]);
+  });
+
+  it.each([[0, 1, true, false], [1, 2, false, false], [2, 2, false, true]])("keeps zero-based guards for page %i", async (current, next, onFirst, onLast) => {
+    const scopes: Partial<Record<Name, Scope[]>> = {};
+    const wrapper = mount(VuetablePagination, { props: { firstPage: 0 }, slots: customSlots(scopes) });
+    await setData(wrapper, current, 2);
+    expect([scopes.prev!.at(-1)!.disabled, scopes.next!.at(-1)!.disabled]).toEqual([onFirst, onLast]);
+    expect(scopes.next!.at(-1)!.page).toBe(next);
+    const dropdown = mount(VuetablePaginationDropdown, { props: { firstPage: 0 } });
+    await setData(dropdown, current, 2);
+    expect(dropdown.findAll("a").map(control => control.attributes("aria-disabled"))).toEqual([String(onFirst), String(onLast)]);
+  });
+});
+
+describe("current page and boundary styling for numeric string metadata", () => {
+  const cases = [
+    { firstPage: 1, current: 1, last: 3, pages: [1, 2, 3] },
+    { firstPage: 1, current: 2, last: 3, pages: [1, 2, 3] },
+    { firstPage: 1, current: 1, last: 12, pages: [1, 2, 3, 4, 5] },
+    { firstPage: 1, current: 6, last: 12, pages: [4, 5, 6, 7, 8] },
+    { firstPage: 1, current: 12, last: 12, pages: [8, 9, 10, 11, 12] },
+    { firstPage: 0, current: 0, last: 12, pages: [0, 1, 2, 3, 4] },
+    { firstPage: 0, current: 6, last: 12, pages: [3, 4, 5, 6, 7] },
+    { firstPage: 0, current: 12, last: 12, pages: [8, 9, 10, 11, 12] }
+  ].flatMap(item => [
+    { ...item, data: { current_page: item.current, last_page: item.last } },
+    { ...item, data: { current_page: String(item.current), last_page: String(item.last) } },
+    { ...item, data: { current_page: String(item.current), last_page: item.last } },
+    { ...item, data: { current_page: item.current, last_page: String(item.last) } }
+  ]);
+
+  it.each(cases)("styles pagination links for $data from firstPage $firstPage", async ({ firstPage, current, last, pages, data }) => {
+    const wrapper = mount(VuetablePagination, { props: { firstPage } });
+    (wrapper.vm as any).setPaginationData(data);
+    await nextTick();
+    const links = wrapper.findAll("a:not(.btn-nav)");
+    const label = `Page ${current - firstPage + 1}`;
+    expect(links.map(link => link.attributes("aria-label"))).toEqual(pages.map(page => `Page ${page - firstPage + 1}`));
+    expect(links.filter(link => link.classes("active")).map(link => link.attributes("aria-label"))).toEqual([label]);
+    expect(links.filter(link => link.attributes("aria-current") === "page").map(link => link.attributes("aria-label"))).toEqual([label]);
+    const boundaries = [current === firstPage, current === firstPage, current === last, current === last];
+    const controls = wrapper.findAll("a.btn-nav");
+    expect(controls.map(control => control.classes("disabled"))).toEqual(boundaries);
+    expect(controls.map(control => control.attributes("aria-disabled"))).toEqual(boundaries.map(String));
+    await links[pages.indexOf(current)].trigger("click");
+    await controls[3].trigger("click");
+    expect(wrapper.emitted(event)).toEqual(current === last ? [[current]] : [[current], [data.last_page]]);
+    expect((wrapper.vm as any).lastPage).toBe(data.last_page);
+  });
+
+  it.each(cases)("selects the dropdown page for $data from firstPage $firstPage", async ({ firstPage, current, last, data }) => {
+    const wrapper = mount(VuetablePaginationDropdown, { props: { firstPage } });
+    const select = wrapper.get("select").element as HTMLSelectElement;
+    expect(select.disabled).toBe(true);
+    (wrapper.vm as any).setPaginationData(data);
+    await nextTick();
+    expect(select.disabled).toBe(false);
+    expect(select.options).toHaveLength(last - firstPage + 1);
+    expect(select.value).toBe(String(current));
+    const boundaries = [current === firstPage, current === last];
+    const controls = wrapper.findAll("a");
+    expect(controls.map(control => control.classes("disabled"))).toEqual(boundaries);
+    expect(controls.map(control => control.attributes("aria-disabled"))).toEqual(boundaries.map(String));
+    select.selectedIndex = 1;
+    await wrapper.get("select").trigger("change");
+    expect(wrapper.emitted(event)).toEqual([[firstPage + 1]]);
+    (wrapper.vm as any).resetData();
+    await nextTick();
+    expect(select.disabled).toBe(true);
+    expect(controls.map(control => control.classes("disabled"))).toEqual([true, true]);
+  });
+});
+
+describe("table navigation with numeric string pages", () => {
+  async function setup (lastPage: string | number) {
+    const server = { last: lastPage };
+    const pages: any[] = [];
+    const stringPages = typeof lastPage === "string";
+    let table: any;
+    let pager: any;
+    const wrapper = mount(defineComponent({
+      render: () => h("div", [
+        h(Vuetable as any, {
+          fields: ["name"], apiUrl: "/records", paginationPath: "pagination",
+          httpFetch: (_url: string, options: any) => {
+            const page = options.params.page;
+            pages.push(page);
+            return Promise.resolve({ data: { data: [{ id: 1, name: "Ada" }], pagination: { current_page: stringPages ? String(page) : page, last_page: server.last } } });
+          },
+          ref: (instance: any) => { table = instance; },
+          "onVuetable:pagination-data": (data: any) => pager.setPaginationData(data)
+        }),
+        h(VuetablePagination, {
+          ref: (instance: any) => { pager = instance; },
+          "onVuetable-pagination:change-page": (page: any) => table.changePage(page)
+        })
+      ])
+    }));
+    await flushPromises();
+    const press = async (label: string) => { await wrapper.get(`[aria-label="${label}"]`).trigger("click"); await flushPromises(); };
+    const go = async (page: string | number) => { table.changePage(page); await flushPromises(); };
+    return { server, pages, press, go, pager: wrapper.findComponent(VuetablePagination), table: () => table };
+  }
+
+  it("continues from the last page after the server adds another one", async () => {
+    const { server, pages, press, pager, table } = await setup("10");
+    server.last = "11";
+    await press("Last page");
+    expect(table().currentPage).toBe("10");
+    await press("Next page");
+    await press("Next page");
+    expect(pages).toEqual([1, "10", 11]);
+    await press("Previous page");
+    expect(pages).toEqual([1, "10", 11, 10]);
+    expect(pager.emitted(event)).toEqual([["10"], ["next"], ["prev"]]);
+  });
+
+  it.each(["10", 10])("loads a string page and moves on from it when last_page is %j", async last => {
+    const { pages, go } = await setup(last);
+    await go("3");
+    await go("next");
+    await go("9");
+    await go("next");
+    await go("next");
+    await go("11");
+    await go("0");
+    expect(pages).toEqual([1, "3", 4, "9", 10]);
+  });
+
+  it("keeps numeric navigation and its bounds unchanged", async () => {
+    const { pages, go } = await setup(3);
+    await go(2);
+    await go("next");
+    await go("next");
+    await go(4);
+    await go(3);
+    await go("prev");
+    expect(pages).toEqual([1, 2, 3, 2]);
   });
 });

@@ -14,7 +14,7 @@ export const tailwind = {
   },
   pagination: {
     wrapperClass: "flex flex-wrap items-center justify-end gap-1",
-    activeClass: "bg-blue-600 text-white dark:bg-blue-500",
+    activeClass: "bg-blue-600 text-white dark:text-white",
     disabledClass: "pointer-events-none opacity-50",
     pageClass: "cursor-pointer rounded border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:text-slate-200",
     linkClass: "cursor-pointer rounded border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800",

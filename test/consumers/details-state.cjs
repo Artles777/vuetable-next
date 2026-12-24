@@ -12,12 +12,24 @@ for (const name of ["requestAnimationFrame", "cancelAnimationFrame", "getCompute
   Object.defineProperty(global, name, { configurable: true, value: dom.window[name].bind(dom.window) });
 }
 const fixture = require("./details-browser.cjs");
-const settle = () => new Promise(resolve => setTimeout(resolve, 40));
+const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+const settle = async () => { for (let count = 0; count < 3; count += 1) await frame(); };
 const state = () => JSON.parse(document.getElementById("details-result").textContent);
 const bodyRows = () => [...document.querySelectorAll("#details-table tbody tr[item-index]")];
 const details = () => [...document.querySelectorAll("#details-table [data-detail]")].map(element => Number(element.getAttribute("data-detail")));
+const detailRow = id => document.querySelector(`#details-table [data-detail="${id}"]`).closest("tr");
 const click = async id => { document.getElementById(id).click(); await settle(); };
 const header = title => [...document.querySelectorAll("#details-table th")].find(cell => cell.textContent.trim() === title);
+async function sortKeepingDetails (title) {
+  const open = details().map(id => [id, detailRow(id)]);
+  const expected = open.map(([id]) => id).sort();
+  header(title).click();
+  await frame();
+  assert.deepEqual(details().sort(), expected, `sorting by ${title} never duplicates an open detail`);
+  await settle();
+  assert.deepEqual(details().sort(), expected, `sorting by ${title} keeps every open detail`);
+  for (const [id, element] of open) assert.ok(detailRow(id) === element, `sorting by ${title} keeps the detail row element of record ${id}`);
+}
 async function verify () {
   await settle();
   const original = fixture.source.map(row => ({ ...row }));
@@ -38,16 +50,15 @@ async function verify () {
   assert.equal(state().mode, "multiple");
   await click("details-open");
   assert.equal(details().length, 6);
+  for (let count = 0; count < 3; count += 1) await sortKeepingDetails("Name");
+  assert.deepEqual(state().order, []);
   await click("details-mode");
   assert.deepEqual(state().open, [3], "switching to accordion keeps the last opened detail");
-  header("Name").click();
-  await settle();
+  await sortKeepingDetails("Name");
   assert.deepEqual(state().rows, [1, 5, 3, 6, 2, 4]);
   assert.deepEqual(details(), [3], "the open detail follows its record after sorting");
-  header("Name").click();
-  await settle();
-  header("Name").click();
-  await settle();
+  await sortKeepingDetails("Name");
+  await sortKeepingDetails("Name");
   assert.deepEqual(state().order, []);
   assert.deepEqual(state().rows, [1, 2, 3, 4, 5, 6], "sort-reset restores the input order");
   header("Team").click();

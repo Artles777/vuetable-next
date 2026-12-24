@@ -22,8 +22,17 @@ function snapshotPlainData (value: unknown, snapshots = new WeakMap<object, unkn
   return result;
 }
 
+export function snapshotSearchParams (value: unknown): URLSearchParams | null {
+  if (Object.prototype.toString.call(value) !== "[object URLSearchParams]") return null;
+  let prototype = Object.getPrototypeOf(value);
+  while (prototype && !Object.prototype.hasOwnProperty.call(prototype, Symbol.toStringTag)) prototype = Object.getPrototypeOf(prototype);
+  return prototype && new prototype.constructor(prototype.toString.call(value));
+}
+
 export async function fetchAxios (apiUrl: string, httpOptions: Record<string, unknown>, method: string): Promise<AxiosResponse> {
   const options = snapshotPlainData({ ...httpOptions }) as Record<string, unknown>;
+  const searchParams = snapshotSearchParams(options.params);
+  if (searchParams) options.params = searchParams;
   const headers = options.headers;
   if (Object.prototype.toString.call(headers) === "[object AxiosHeaders]") {
     options.headers = snapshotPlainData({ ...headers as Record<string, unknown> });

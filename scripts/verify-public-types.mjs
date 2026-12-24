@@ -269,6 +269,10 @@ const invalidLocalSortProps: VuetableProps = { localSort: "true" };
 // @ts-expect-error Detail row mode accepts only multiple or accordion.
 const invalidDetailRowModeProps: VuetableProps = { detailRowMode: "single" };
 void [localFeatureProps, defaultFeatureProps, leanFeatureProps, invalidLocalSortProps, invalidDetailRowModeProps];
+const searchParams = () => new URLSearchParams([["status", "open"], ["status", "paused"]]);
+const searchParamsProps: VuetableProps = { queryParams: searchParams };
+const leanSearchParamsProps: import("vuetable-next/vue2/table").VuetableProps = searchParamsProps;
+void leanSearchParamsProps;
 const span: VuetableCellSpan = { rowspan: 2, colspan: 2 };
 const spanCallback: VuetableCellSpanCallback<Campaign> = (context: VuetableCellSpanContext<Campaign>) => context.row.id === 1 ? span : null;
 const spanProps: VuetableProps = { cellSpan: spanCallback };
@@ -522,6 +526,12 @@ const invalidNativeComponentLocalSort: InstanceType<typeof RichVue3>["$props"] =
 // @ts-expect-error Factory component props reject unknown detail modes.
 const invalidNativeFactoryDetailRowMode: InstanceType<typeof NativeFactory>["$props"] = { fields: ["name"], detailRowMode: "single" };
 void [nativeFeatureProps, nativeLeanFeatureProps, nativeComponentFeatureProps, nativeFactoryFeatureProps, invalidNativeDetailRowMode, invalidNativeComponentLocalSort, invalidNativeFactoryDetailRowMode];
+const nativeSearchParamsProps: InstanceType<typeof RichVue3>["$props"] = { fields: ["name"], queryParams: searchParams };
+const nativeLeanSearchParamsProps: InstanceType<typeof LeanVue3>["$props"] = { fields: ["name"], queryParams: searchParams };
+const nativeFactorySearchParamsProps: InstanceType<typeof NativeFactory>["$props"] = { fields: ["name"], queryParams: searchParams };
+// @ts-expect-error Query callbacks still reject boolean results.
+const invalidNativeSearchParamsProps: InstanceType<typeof RichVue3>["$props"] = { fields: ["name"], queryParams: () => true };
+void [nativeSearchParamsProps, nativeLeanSearchParamsProps, nativeFactorySearchParamsProps, invalidNativeSearchParamsProps];
 void [nativeSortResetProps, nativeSortResetDisabledProps, nativeComponentSortResetProps, nativeFactorySortResetProps, invalidNativeSortResetProps, invalidNativeComponentSortResetProps, invalidNativeFactorySortResetProps];
 nativeTable.fireEvent("custom", 42);
 import { useVuetablePagination as useNativePagination, useVuetablePaginationInfo as useNativeInfo } from "vuetable-next/vue3";

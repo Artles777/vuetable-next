@@ -177,12 +177,29 @@ async function verify () {
   assert.equal(legacyPagination.instance.windowSize, 5);
   assert.equal(legacyPagination.instance.totalPage, 8);
   assert.equal(legacyPagination.instance.customCss.wrapperClass, "legacy");
+  for (const [current, last] of [["1", "8"], ["8", 8], [8, "8"], ["4", "8"]]) {
+    legacyPagination.instance.setPaginationData({ current_page: current, last_page: last });
+    pagination.setPaginationData({ current_page: current, last_page: last });
+    info.setPaginationData({ current_page: current, last_page: last, from: 1, to: 10, total: 80 });
+    const expected = [Number(current) === 1, Number(current) === Number(last), true];
+    const label = JSON.stringify([current, last]);
+    assert.deepEqual([legacyPagination.instance.isOnFirstPage, legacyPagination.instance.isOnLastPage, legacyPagination.instance.isCurrentPage(Number(current))], expected, label);
+    assert.deepEqual([pagination.isOnFirstPage.value, pagination.isOnLastPage.value, pagination.isCurrentPage(Number(current))], expected, label);
+    assert.equal(info.isCurrentPage(Number(current)), true, label);
+    assert.equal(legacyPagination.instance.lastPage, last, label);
+  }
   legacyPagination.instance.resetData();
+  assert.equal(legacyPagination.instance.isCurrentPage(1), false);
   assert.equal(legacyPagination.instance.resetCalled, true, "Options API overrides must stay intact");
   legacyPagination.unmount();
   const legacyInfo = await mountLegacyConsumer(library.VuetablePaginationInfoMixin, { infoTemplate: "{total}" });
   legacyInfo.instance.setPaginationData({ from: 1, to: 10, total: 50 });
   assert.equal(legacyInfo.instance.paginationInfo, "50");
+  for (const [total, expected] of [["0", "No relevant data"], ["0.0", "No relevant data"], [0, "No relevant data"], ["50", "50"], ["", "0"], [null, "0"]]) {
+    legacyInfo.instance.setPaginationData({ from: 0, to: 0, total });
+    assert.equal(legacyInfo.instance.paginationInfo, expected);
+    assert.equal(legacyInfo.instance.tablePagination.total, total);
+  }
   legacyInfo.unmount();
   assert.deepEqual(failures, [], "Public composables must mount and update without runtime errors");
   console.log(`PASS public composables and module entries on Vue ${Vue.version}`);

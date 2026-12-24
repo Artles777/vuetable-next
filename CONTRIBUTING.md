@@ -58,7 +58,10 @@ branch and open a pull request to `main`, rather than pushing directly to `main`
 For the separate documentation website, tested live demos and manual Pages
 deployment, follow the [website contribution guide](docs/github-pages.md).
 
-Use **Node.js 22**; the validated local version is **22.19.0** (npm 10.9.3).
+Use **Node.js 22.12 or newer within the 22.x line** for the root Vite 8 / Vitest 5
+development toolchain; the validated local version is **22.19.0** (npm 10.9.3).
+This is a development prerequisite, not a Node.js requirement for library consumers.
+The separate website keeps its own VitePress / Vite toolchain.
 From the repository root:
 
 ```sh

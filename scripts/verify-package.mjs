@@ -66,6 +66,16 @@ const selector = await readFile(new URL("../dist/selector.cjs", import.meta.url)
 assert.match(selector, /require\(["']vue-demi["']\)\.isVue2/);
 assert.match(selector, /require\(["']\.\/vue2\.cjs["']\)/);
 assert.match(selector, /require\(["']\.\/vue3\.cjs["']\)/);
+const viteCommonjs = [
+  "vue2.cjs", "vue2-table.cjs", "vue3.cjs", "vue3-table.cjs",
+  ...(await readdir(new URL("../dist/chunks/", import.meta.url), { recursive: true }))
+    .filter(filename => filename.endsWith(".cjs")).map(filename => `chunks/${filename}`)
+];
+for (const filename of viteCommonjs) {
+  const source = await readFile(new URL(`../dist/${filename}`, import.meta.url), "utf8");
+  assert.match(source, /^\s*(["'])use strict\1;/, `${filename} must preserve CommonJS strict mode`);
+}
+console.log(`Vite CommonJS strict mode passed (${viteCommonjs.length} entries and chunks).`);
 async function graph (filename, seen = new Set()) {
   if (seen.has(filename)) return "";
   seen.add(filename);

@@ -69,7 +69,7 @@ test("a public shim or selector without its concrete controller fails", async co
 
 for (const [name, filename, contents] of [
   ["opposite controller", "dist/private/dnd-column.vue2.js", 'export const retained = "column"; export function useColumnDrag () {}'],
-  ["row controller in a column consumer", "dist/private/dnd-row.vue2.js", 'export const retained = "row"; export function useRowDrag () {}'],
+  ["row controller in a column consumer", "dist/private/dnd-row.vue2.js", 'export const retained = globalThis.__dndGraphRow; export function useRowDrag () {}'],
   ["wrapper", "dist/private/dnd-wrapper.vue2.js", 'export const retained = "wrapper";'],
   ["wrapper shim", "dist/private/dnd-wrapper.js", 'export const retained = "wrapper"; export const wrapper = retained;'],
   ["column preview", "dist/private/shared/columnPreview.js", 'export const retained = "preview";'],
