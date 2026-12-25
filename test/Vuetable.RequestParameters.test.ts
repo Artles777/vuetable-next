@@ -373,3 +373,116 @@ describe("custom queryParams results", () => {
     expect(await request(() => source, { appendParams: { team: "search" } })).toEqual({ team: "search" });
   });
 });
+
+describe("built-in column filter requests", () => {
+  const fields = [{ name: "status", filter: { options: [
+    { value: "new", label: "New" }, { value: "confirmed", label: "Confirmed" }
+  ] } }];
+
+  function table (props: Record<string, any> = {}) {
+    const httpFetch = vi.fn<(url: string, options: any) => Promise<any>>(() => Promise.resolve({ data: { data: [] } }));
+    const wrapper = mount(Vuetable, { props: { fields, apiUrl: "/records", loadOnStart: false, paginationPath: "", silent: true, httpFetch, ...props } as any });
+    return { wrapper, httpFetch, instance: wrapper.vm as any };
+  }
+
+  it.each(["get", "post"] as const)("keeps multivalue %s params with the existing serializer", async httpMethod => {
+    const adapter = new MockAdapter(axios);
+    try {
+      adapter.onAny("/records").reply(200, { data: [] });
+      const wrapper = mount(Vuetable, { props: {
+        fields, apiUrl: "/records", httpMethod, loadOnStart: false, initialPage: 4,
+        paginationPath: "", httpOptions: { paramsSerializer: { indexes: null } }
+      } });
+      expect((wrapper.vm as any).setColumnFilter("status", ["new", "confirmed"])).toBe(true);
+      await flushPromises();
+      const requests = adapter.history[httpMethod];
+      expect(requests).toHaveLength(1);
+      if (httpMethod === "get") {
+        const url = new URL(axios.getUri(requests[0]), "http://localhost");
+        expect(url.searchParams.getAll("status")).toEqual(["new", "confirmed"]);
+        expect(url.searchParams.get("page")).toBe("1");
+      } else {
+        expect(JSON.parse(requests[0].data)).toMatchObject({ status: ["new", "confirmed"], page: 1 });
+        expect(requests[0].paramsSerializer).toEqual({ indexes: null });
+      }
+      expect((wrapper.vm as any).currentPage).toBe(1);
+    } finally {
+      adapter.restore();
+    }
+  });
+
+  it.each(["get", "post"] as const)("adds one URLSearchParams entry per selected value to a %s request", async httpMethod => {
+    const adapter = new MockAdapter(axios);
+    const source = new URLSearchParams("page=2&tag=a&tag=b&team=old");
+    try {
+      adapter.onAny("/records").reply(200, { data: [] });
+      const wrapper = mount(Vuetable, { props: {
+        fields, apiUrl: "/records", httpMethod, loadOnStart: false, paginationPath: "",
+        queryParams: () => source, appendParams: { team: "R&D" }
+      } as any });
+      (wrapper.vm as any).setColumnFilter("status", ["new", "confirmed"]);
+      await flushPromises();
+      expect(adapter.history[httpMethod]).toHaveLength(1);
+      const configuration = adapter.history[httpMethod][0];
+      const sent = httpMethod === "post" ? configuration.data : axios.getUri(configuration).split("?")[1];
+      expect(sent).toBe("page=2&tag=a&tag=b&team=R%26D&status=new&status=confirmed");
+      expect(source.toString()).toBe("page=2&tag=a&tag=b&team=old");
+    } finally {
+      adapter.restore();
+    }
+  });
+
+  it("sends finished URLSearchParams unchanged while no filter is active", async () => {
+    const filterParams = vi.fn();
+    const { httpFetch, instance } = table({ queryParams: () => new URLSearchParams("page=2&tag=a&tag=b"), appendParams: { tenant: 7 }, filterParams });
+    await instance.reload();
+    expect(httpFetch.mock.calls[0][1].params.toString()).toBe("page=2&tag=a&tag=b&tenant=7");
+    expect(filterParams).not.toHaveBeenCalled();
+  });
+
+  it("checks collisions against the finished URLSearchParams entries", async () => {
+    const queryParams = () => new URLSearchParams("status=legacy&page=1");
+    const blocked = table({ queryParams });
+    blocked.instance.setColumnFilter("status", ["new"]);
+    await flushPromises();
+    expect(blocked.httpFetch).not.toHaveBeenCalled();
+    expect(blocked.wrapper.emitted("vuetable:filter-error")?.at(-1)?.[0]).toMatchObject({ code: "filter-param-collision", keys: ["status"] });
+    const removed = table({ queryParams, appendParams: { status: null } });
+    removed.instance.setColumnFilter("status", ["new"]);
+    await flushPromises();
+    expect(removed.httpFetch.mock.calls[0][1].params.toString()).toBe("page=1&status=new");
+  });
+
+  it.each([false, true])("requests the URL captured before request callbacks change it (filtered=%s)", async filtered => {
+    const change = () => { context.instance.$.props.apiUrl = "/second"; };
+    const context = table({
+      apiUrl: "/first", reactiveApiUrl: false,
+      queryParams: () => { change(); return { page: 1 }; },
+      filterParams: (filters: any) => { change(); return filters; },
+      ...(filtered ? { initialColumnFilters: { status: ["new"] } } : {})
+    });
+    await context.instance.reload();
+    expect(context.instance.$props.apiUrl).toBe("/second");
+    expect(context.httpFetch.mock.calls.map(([url]) => url)).toEqual(["/first"]);
+    expect(context.httpFetch.mock.calls[0][1].params).toEqual(filtered ? { page: 1, status: ["new"] } : { page: 1 });
+  });
+
+  it("maps the whole state without overwriting append parameters", async () => {
+    const appendParams = Object.freeze({ account: 42 });
+    const { httpFetch, instance } = table({ appendParams, filterParams: (filters: any) => ({ criteria: JSON.stringify(filters) }) });
+    instance.setColumnFilter("status", ["confirmed"]);
+    await flushPromises();
+    expect(httpFetch).toHaveBeenCalledTimes(1);
+    expect(httpFetch.mock.calls[0][1].params).toMatchObject({ account: 42, criteria: '{"status":["confirmed"]}' });
+    expect(appendParams).toEqual({ account: 42 });
+  });
+
+  it("blocks colliding filter params rather than silently dropping a criterion", async () => {
+    const { wrapper, httpFetch, instance } = table({ appendParams: { status: "legacy" } });
+    instance.setColumnFilter("status", ["new"]);
+    await flushPromises();
+    expect(httpFetch).not.toHaveBeenCalled();
+    expect(wrapper.emitted("vuetable:filter-error")?.at(-1)?.[0]).toMatchObject({ code: "filter-param-collision" });
+    expect(wrapper.emitted("vuetable:load-error")).toBeUndefined();
+  });
+});

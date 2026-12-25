@@ -140,7 +140,7 @@ export default defineComponent({
 
   name: "vuetable-row-header",
   components: {
-    SlotOutlet,
+    "slot-outlet": SlotOutlet,
     "vuetable-field-checkbox": VuetableFieldCheckbox,
     "vuetable-field-handle": VuetableFieldHandle,
     "vuetable-field-sequence": VuetableFieldSequence,

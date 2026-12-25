@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, transform } from "esbuild";
+import { inlineDesignSystem } from "./design-system.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const archive = process.argv[2];
@@ -22,7 +23,7 @@ const cases = [
 ];
 
 function renderDemoPage (template, consumer, section) {
-  return template
+  return inlineDesignSystem(template)
     .replaceAll("{{VUE_VERSION}}", consumer.version)
     .replaceAll("{{RUNTIME_PATH}}", ".")
     .replaceAll("{{CURRENT_RUNTIME}}", consumer.name)
@@ -207,6 +208,22 @@ for (const consumer of cases) {
   writeFileSync(join(directory, "accessibility-browser.cjs"), readFileSync(join(root, "test/consumers/accessibility-browser.cjs")));
   writeFileSync(join(directory, "details-state.cjs"), readFileSync(join(root, "test/consumers/details-state.cjs")));
   execFileSync(process.execPath, ["details-state.cjs", root], { cwd: directory, stdio: "inherit", timeout: 30000 });
+  for (const filename of ["filters-browser.cjs", "filters-state.cjs"]) {
+    writeFileSync(join(directory, filename), readFileSync(join(root, "test/consumers", filename)));
+  }
+  execFileSync(process.execPath, ["filters-state.cjs", root], { cwd: directory, stdio: "inherit", timeout: 30000 });
+  execFileSync(process.execPath, [join(root, "test/consumers/filter-helpers.cjs"), root, directory], {
+    cwd: directory, stdio: "inherit", timeout: 30000, env: { ...process.env, NODE_ENV: "development" }
+  });
+  if (runtime === "vue2") {
+    for (const scenario of ["all", "sequence", "component", "ambiguous", "invalid-param", "invalid-options", "introduced-predicate", "same-tick-predicate", "composition-slots"]) {
+      const argumentsList = [join(root, "test/consumers/filters-vue2-inline.cjs"), root, directory];
+      if (scenario !== "all") argumentsList.push(scenario);
+      execFileSync(process.execPath, argumentsList, {
+        cwd: directory, stdio: "inherit", timeout: 6000, env: { ...process.env, NODE_ENV: scenario === "composition-slots" ? "development" : "production" }
+      });
+    }
+  }
   execFileSync(process.execPath, [join(root, "test/consumers/accessibility-state.cjs"), root, directory], {
     cwd: directory, stdio: "inherit", timeout: 30000
   });
@@ -300,9 +317,13 @@ for (const consumer of cases) {
   execFileSync(process.execPath, [join(root, "test/consumers/dnd-loading.cjs"), root, directory], {
     cwd: directory, stdio: "inherit", timeout: 30000
   });
+  execFileSync(process.execPath, [join(root, "test/consumers/filters-dnd-state.cjs"), root, directory], {
+    cwd: directory, stdio: "inherit", timeout: 60000
+  });
   }
+  writeFileSync(join(directory, "overview-browser.cjs"), 'require("./browser.cjs");\nrequire("./filters-browser.cjs");\n');
   await build({
-    entryPoints: [join(directory, "browser.cjs")],
+    entryPoints: [join(directory, "overview-browser.cjs")],
     absWorkingDir: directory,
     outfile: join(directory, "browser.js"),
     bundle: true,

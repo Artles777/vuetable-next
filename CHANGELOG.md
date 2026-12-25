@@ -3,6 +3,105 @@
 Notable changes to Vuetable Next. Published releases use semantic versions and
 dates in `YYYY-MM-DD` format.
 
+## [1.6.0] - 2026-12-25
+
+Optional column filters for every supported Vue version. The table keeps the
+criteria and applies them to your data or passes them on. The controls are yours.
+
+[Interactive filtering demo](https://artles777.github.io/vuetable-next/demos/filtering) ·
+[Example code and playground](https://github.com/Artles777/vuetable-next/blob/main/website/pages/examples/filtering.md).
+Open an editable StackBlitz snapshot for
+[Vue 2.6](https://artles777.github.io/vuetable-next/sandboxes/vue-2.6/filtering/),
+[Vue 2.7](https://artles777.github.io/vuetable-next/sandboxes/vue-2.7/filtering/) or
+[Vue 3](https://artles777.github.io/vuetable-next/sandboxes/vue-3/filtering/).
+
+### Added
+
+- Column filters for Vue 2.6, Vue 2.7 and Vue 3. Set `filter` with a list of
+  `options` on a field or `<VuetableColumn>`. This does not render a select,
+  button or message: place your own controls in the filter slots or outside the
+  table. [Guide](https://github.com/Artles777/vuetable-next/blob/main/docs/filtering.md#local-arrays).
+- Bind the filter state with `v-model:column-filters` on Vue 3 or
+  `:column-filters.sync` on Vue 2, or set a starting value with
+  `initial-column-filters`. `setColumnFilter` and `clearColumnFilters` change it
+  from code. The `filter-change` event describes a proposed change, and
+  `filter-error` reports invalid state or configuration.
+  [Controlled-state example](https://github.com/Artles777/vuetable-next/blob/main/docs/filtering.md#controlled-and-initial-state).
+- Values selected in one column are combined with OR, and different columns with
+  AND. A local array is filtered in full before `local-sort`. API mode adds the
+  criteria to the request, and a `data-manager` receives them in a third
+  argument. The table does not filter API or manager results again.
+  [API example](https://github.com/Artles777/vuetable-next/blob/main/docs/filtering.md#api-parameters) ·
+  [Data-manager example](https://github.com/Artles777/vuetable-next/blob/main/docs/filtering.md#data-managers-and-prepared-pages).
+- `filterParams` replaces the default request parameters for filters. When a
+  `query-params` callback returns `URLSearchParams`, each selected value is added
+  as its own entry. A filter parameter that conflicts with an existing one is
+  reported through `filter-error`, and that request is not sent.
+  [Request-mapping examples](https://github.com/Artles777/vuetable-next/blob/main/docs/filtering.md#custom-mapping-and-collisions).
+- `filter-{field}` and `filter` slots add a row of controls below the column
+  headers, and `filterSummary` adds content above the table. `filterCellClass`
+  styles the cells of that row. `filterLabels` has one key, `unavailable`: the
+  reason your controls receive when the current data mode cannot be filtered.
+  [Slot examples](https://github.com/Artles777/vuetable-next/blob/main/docs/filtering.md#slots-layout-and-labels).
+- Optional `VuetableFilterMixin` and `useVuetableFilter` connect your own filter
+  component to a column by `fieldName`, without passing the slot scope. They use
+  the nearest table or an explicit `filtering` scope and render no controls.
+  [Mixin and composable examples](https://github.com/Artles777/vuetable-next/blob/main/docs/mixins-and-composables.md#5-column-filter-mixin--composable) ·
+  [With and without helpers](https://github.com/Artles777/vuetable-next/blob/main/docs/filtering.md#reusable-controls-with-and-without-helpers).
+
+### Changed
+
+- In a table with a filterable column, `filter`, `filter-{field}` and
+  `filterSummary` are filtering slots. Avoid these names for its columns. Other
+  tables can still use `filter` and `filter-{field}` as cell slots.
+- Dragging columns in a table that shows the filter row requires `vuetable-dnd`
+  1.0.2 or newer. Rows cannot be dragged while a filter hides some of them.
+  [Guide](https://github.com/Artles777/vuetable-next/blob/main/docs/filtering.md#drag-and-drop).
+- The npm package now includes this changelog. The README opens with help
+  choosing a package, version highlights and supported Vue versions.
+
+### Compatibility
+
+- The 1.5.2 API is retained. When no filter is active, requests keep the same
+  parameters as in 1.5.2, including repeated `URLSearchParams` keys. Without a
+  filterable column, `data-manager` still receives two arguments.
+- Fields may already store other data in a property named `filter`. The table
+  ignores it unless it has an `options` array of `{ value, label }` entries.
+  An eligible, uniquely named data field with that shape becomes filterable.
+- Component fields and duplicate field names do not block unfiltered API or
+  manager loading. Active filters targeting an ineligible or ambiguous named
+  field fail closed before configuration cleanup. Duplicate filter option values
+  on eligible fields remain errors.
+
+### Fixed
+
+- Vue 2.6 and 2.7 explicit default column slots support inline filter predicates
+  without a render loop, while retaining reactive option and predicate updates.
+- Vue 2 declaration reconciliation stabilizes regenerated predicates until their
+  tracked inputs change, including ignored service/component or ambiguous fields
+  and invalid filter configurations. Invalid parameters and duplicate options
+  still report errors without render loops. Slots retain reevaluation on child
+  `$forceUpdate()`, including nonreactive captions and stable field/callback identities.
+- Explicit Vue 2 declaration reevaluation refreshes dependency tracking, so a
+  predicate introduced by child `$forceUpdate()` responds to newly captured
+  reactive inputs without restarting render loops.
+- Vue 2 declaration-input changes invalidate predicate stabilization synchronously,
+  preserving updates when captured reactive inputs change immediately before a
+  child `$forceUpdate()` in the same tick.
+- Vue 2 dependency invalidation schedules declaration recollection during render
+  instead of executing slots immediately. Composition API `h` slots retain their
+  render context without `createElement()` warnings.
+- Switching active local filters to API mode no longer republishes the prior
+  unfiltered source during pending or failed requests. Explicit `setData` remains
+  available.
+- Local tables with null or missing rows accept early filter selections and
+  apply them when data arrives, without enabling genuinely unsupported modes.
+- Filtering demos, including the StackBlitz snapshots, use the same colors,
+  controls and hover effects as the documentation site.
+- Keyboard focus in the filtering demos draws one ring around a filter choice
+  instead of two, and the ring around "Advanced settings" is no longer cut off.
+  On narrow screens, only the table scrolls sideways.
+
 ## [1.5.2] - 2026-12-24
 
 ### Fixed

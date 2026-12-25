@@ -70,11 +70,13 @@ await mkdir(new URL("../dist/portable/helpers/", import.meta.url), { recursive: 
 await copyFile(new URL("../types/reactivity.d.ts", import.meta.url), new URL("../dist/portable/reactivity.d.ts", import.meta.url));
 for (const declaration of [
   "components/useVuetableField.d.ts", "components/useVuetableFieldCheckbox.d.ts",
+  "components/useVuetableFilter.d.ts",
   "components/useVuetablePagination.d.ts", "components/useVuetablePaginationInfo.d.ts",
   "helpers/toValue.d.ts"
 ]) {
   const source = await readFile(new URL(`../dist/types/${declaration}`, import.meta.url), "utf8");
   const portable = source.replace(/from (["'])vue-demi\1/g, 'from "../reactivity.js"')
+    .replace(/from (["'])\.\/VuetablePublicTypes(?:\.[jt]s)?\1/g, 'from "../../types/components/VuetablePublicTypes.js"')
     .replace(/from (["'])(\.{1,2}\/[^"']+)\1/g, (_match, quote, specifier) => {
       const target = specifier.endsWith(".js") ? specifier : `${specifier.replace(/\.ts$/, "")}.js`;
       return `from ${quote}${target}${quote}`;
@@ -85,10 +87,10 @@ await writeFile(new URL("../dist/selector.cjs", import.meta.url),
   'module.exports = Object.assign({}, require("vue-demi").isVue2 ? require("./vue2.cjs") : require("./vue3.cjs"));\n');
 const exports = [
   "Vuetable", "VuetableColumn", "VuetableCheckbox", "VuetableFieldMixin", "VuetableFieldCheckboxMixin",
-  "VuetablePaginationInfoMixin", "VuetablePaginationMixin", "VuetableColGutter",
+  "VuetableFilterMixin", "VuetablePaginationInfoMixin", "VuetablePaginationMixin", "VuetableColGutter",
   "VuetableFieldCheckbox", "VuetableFieldHandle", "VuetableFieldSequence",
   "VuetablePagination", "VuetablePaginationDropdown", "VuetablePaginationInfo",
-  "VuetableRowHeader", "install", "useVuetableField", "useVuetableFieldCheckbox",
+  "VuetableRowHeader", "install", "useVuetableField", "useVuetableFieldCheckbox", "useVuetableFilter",
   "useVuetablePagination", "useVuetablePaginationInfo", "createVuetable"
 ];
 await writeFile(new URL("../dist/index.js", import.meta.url), [

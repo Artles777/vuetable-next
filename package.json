@@ -1,11 +1,12 @@
 {
   "name": "vuetable-next",
   "description": "Data table for Vue 2.6, Vue 2.7 and Vue 3, with a vuetable-2-compatible API.",
-  "version": "1.5.2",
+  "version": "1.6.0",
   "homepage": "https://artles777.github.io/vuetable-next/",
   "author": "Artem Alesenko",
   "type": "module",
   "files": [
+    "CHANGELOG.md",
     "dist/**/*.js", "dist/**/*.cjs", "dist/**/*.d.ts", "dist/**/*.css", "style.css", "vue2.js", "vue3.js", "vue2/table.js", "vue3/table.js",
     "!dist/types/components/axiosLoader.d.ts",
     "!dist/types/components/fetchAxios.d.ts",

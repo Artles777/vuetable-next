@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
 import { transformSync } from "esbuild";
 import { loadManifest } from "./serve-demo.mjs";
+import { installDesignSystem } from "./design-system.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const runtimes = ["vue-2.6", "vue-2.7", "vue-3"];
@@ -119,9 +120,6 @@ html[data-hero-theme] .top { gap: 8px; align-items: center; }
 html[data-hero-theme] #orders-title { margin: 0; font-size: 17px; color: var(--hero-fg); }
 html[data-hero-theme] .muted { font-size: 11px; color: var(--hero-fg); opacity: .7; }
 html[data-hero-theme] .tag { display: none; }
-html[data-hero-theme] .actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
-html[data-hero-theme] .actions button { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 5px 9px; border: 1px solid var(--hero-line); border-radius: 7px; background: var(--hero-surface); color: var(--hero-fg); font: inherit; font-size: 11px; line-height: 1.3; text-align: center; cursor: pointer; }
-html[data-hero-theme] .actions button:hover { border-color: #8b7ee8; }
 html[data-hero-theme] :is(button, input):focus-visible { outline: 2px solid #a798ff; outline-offset: 2px; }
 html[data-hero-theme] .table-scroll { margin: 0; border: 1px solid var(--hero-line); border-radius: 9px; }
 html[data-hero-theme] table { width: 100%; margin: 0; background: transparent; color: var(--hero-fg); }
@@ -137,6 +135,7 @@ function initializeDocumentationEmbed () {
     basic: "#docs-example", sorting: "#docs-example", selection: "#docs-example", pagination: "#docs-example",
     columns: "#columns-section", groups: 'section[aria-labelledby="layout-title"]',
     "fixed-columns": 'section[aria-labelledby="pinned-title"]', "merged-cells": "#cell-spans", details: "#details-section",
+    filtering: "#filters-section",
     themes: ":scope > .demo-actions, :scope > section.demo-card",
     "drag-and-drop": ":scope > section.card, :scope > details#dnd-advanced",
     factory: ":scope > section.card, :scope > .columns"
@@ -151,6 +150,10 @@ function initializeDocumentationEmbed () {
     for (const target of targets) {
       target.hidden = false;
       target.setAttribute("data-docs-active", "");
+      if (example === "themes") continue;
+      for (const control of target.querySelectorAll("button, select")) {
+        if (!control.closest("table") && !control.matches(".ds-button, .ds-tab, .ds-field")) control.classList.add(...control.matches("select") ? ["ds-field"] : ["ds-button", "ds-compact"]);
+      }
     }
     let failed = false;
     let scheduled = false;
@@ -159,6 +162,7 @@ function initializeDocumentationEmbed () {
       let fixtureErrors = false;
       const reporter = {
         columns: "columns-result", groups: "result", "fixed-columns": "result", "merged-cells": "spans-status", details: "details-result",
+        filtering: "filters-result",
         themes: "themes-result", "drag-and-drop": "dnd-result", factory: "runtime-status"
       }[example] || "docs-example-state";
       const state = document.getElementById(reporter)?.textContent;
@@ -196,39 +200,20 @@ export function addDocumentationEmbed (document) {
   bootstrap.setAttribute("data-docs-embed", "");
   bootstrap.textContent = `(${initializeDocumentationEmbed.toString()})();`;
   document.head.prepend(bootstrap);
+  installDesignSystem(document);
   const style = document.createElement("style");
   style.textContent = `
-html[data-docs-example] { --docs-bg: #fafbff; --docs-fg: #20243c; --docs-soft: #f0f2fa; --docs-line: #dce1ef; --docs-accent: #6951bc; color-scheme: light; }
-html[data-docs-theme="dark"] { --docs-bg: #0c1020; --docs-fg: #edf0ff; --docs-soft: #141a2e; --docs-line: #303951; --docs-accent: #b7a5ff; color-scheme: dark; }
+html[data-docs-example] { --docs-bg: var(--ds-bg); --docs-fg: var(--ds-text); --docs-soft: var(--ds-surface-soft); --docs-line: var(--ds-surface-line); --docs-accent: var(--ds-accent); }
 html[data-docs-example], html[data-docs-example] body { height: auto; min-height: 0; }
-html[data-docs-example] body { margin: 0; padding: 2px; background: var(--docs-bg); color: var(--docs-fg); font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+html[data-docs-example] body { margin: 0; padding: 2px; background: var(--docs-bg); color: var(--docs-fg); font: 14px/1.6 var(--ds-font); }
 html[data-docs-example] body > :is(header, nav, footer), html[data-docs-example] main > :not([data-docs-active]) { display: none !important; }
 html[data-docs-example] main { display: block; width: 100%; max-width: none; margin: 0; padding: 0; }
 html[data-docs-example] [data-docs-active] { margin: 0 0 12px; padding: 12px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 html[data-docs-example] [data-docs-active] > .top, html[data-docs-example]:not([data-docs-example="themes"]) [data-docs-active] > h2, html[data-docs-example] #dnd-code, html[data-docs-example] #dnd-debug, html[data-docs-example] #themes-result { display: none; }
 html[data-docs-example] .actions, html[data-docs-example] .demo-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
-html[data-docs-example] :is(button, select) { border: 1px solid var(--docs-line); border-radius: 8px; background: var(--docs-soft); color: var(--docs-fg); padding: 8px 12px; font: inherit; font-size: 12px; cursor: pointer; }
-html[data-docs-example] button[aria-pressed="true"] { background: var(--docs-accent); border-color: var(--docs-accent); color: var(--docs-bg); }
-html[data-docs-example]:not([data-docs-example="themes"]) :is(.actions, .demo-actions) > button { position: relative; overflow: hidden; background-image: linear-gradient(180deg, rgb(255 255 255 / .07), rgb(255 255 255 / .02) 46%, rgb(0 0 0 / .04)), linear-gradient(var(--docs-action-tint, transparent), var(--docs-action-tint, transparent)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .24); }
-html[data-docs-example]:not([data-docs-example="themes"]) :is(.actions, .demo-actions) > button[aria-pressed="true"] { --docs-action-tint: rgb(140 112 210 / .16); background-color: var(--docs-soft); color: var(--docs-fg); border-color: rgb(140 112 210 / .4); }
-html[data-docs-example]:not([data-docs-example="themes"]) :is(.actions, .demo-actions) > button::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 20%, rgb(255 255 255 / .025) 50%, transparent 80%); opacity: 0; transform: translateX(-120%); }
-html[data-docs-example]:not([data-docs-example="themes"]) :is(.actions, .demo-actions) > button:not(:disabled):not([aria-disabled="true"]):focus-visible::after { animation: docs-button-shine 650ms ease-out; }
-@media (hover: hover) and (pointer: fine) {
-  html[data-docs-example]:not([data-docs-example="themes"]) :is(.actions, .demo-actions) > button:not(:disabled):not([aria-disabled="true"]):hover::after { animation: docs-button-shine 650ms ease-out; }
-}
-@keyframes docs-button-shine {
-  0% { opacity: 0; transform: translateX(-120%); }
-  25% { opacity: 1; }
-  100% { opacity: 0; transform: translateX(120%); }
-}
-@media (prefers-reduced-motion: reduce) {
-  html[data-docs-example]:not([data-docs-example="themes"]) :is(.actions, .demo-actions) > button,
-  html[data-docs-example]:not([data-docs-example="themes"]) :is(.actions, .demo-actions) > button::after,
-  html[data-docs-example]:not([data-docs-example="themes"]) :is(.actions, .demo-actions) > button:not(:disabled):not([aria-disabled="true"]):hover::after,
-  html[data-docs-example]:not([data-docs-example="themes"]) :is(.actions, .demo-actions) > button:not(:disabled):not([aria-disabled="true"]):focus-visible::after { animation: none; transition: none; transform: none; }
-  html[data-docs-example]:not([data-docs-example="themes"]) :is(.actions, .demo-actions) > button::after { opacity: 0; }
-}
-html[data-docs-example] :is(a, button, input, select):focus-visible { outline: 2px solid var(--docs-accent); outline-offset: 3px; }
+html[data-docs-example="themes"] :is(button, select), html[data-docs-example="factory"] td button { border: 1px solid var(--docs-line); border-radius: 8px; background: var(--docs-soft); color: var(--docs-fg); padding: 8px 12px; font: inherit; font-size: 12px; cursor: pointer; }
+html[data-docs-example="themes"] button[aria-pressed="true"] { background: var(--docs-accent); border-color: var(--docs-accent); color: var(--docs-bg); }
+html[data-docs-example] :is(a, button, input, select):not(.ds-button):not(.ds-tab):not(.ds-field):focus-visible { outline: 2px solid var(--docs-accent); outline-offset: 3px; }
 html[data-docs-example] .note, html[data-docs-example] .muted, html[data-docs-example] .demo-note { color: var(--docs-fg); opacity: .8; font-size: 12px; }
 html[data-docs-example]:not([data-docs-example="themes"]) table { width: 100%; border-collapse: collapse; color: var(--docs-fg); --vuetable-fixed-header-background: var(--docs-soft); --vuetable-fixed-column-background: var(--docs-bg); }
 html[data-docs-example]:not([data-docs-example="themes"]) :is(th, td) { padding: 12px !important; text-align: left !important; border-bottom: 1px solid var(--docs-line); }
@@ -240,12 +225,8 @@ html[data-docs-example="themes"] #themes-default thead { background: var(--docs-
 html[data-docs-example="themes"] #themes-default th.sortable:hover { color: var(--docs-accent); }
 html[data-docs-example] .docs-table-example > .vuetable-unstyled { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
 html[data-docs-example] .docs-table-example > .vuetable-unstyled a { padding: 6px 10px; border: 1px solid var(--docs-line); border-radius: 6px; cursor: pointer; }
-html[data-docs-example="pagination"] :is(.pagination-button, .pagination-toggle) { color: var(--docs-accent); background: var(--docs-bg); border: 1px solid var(--docs-line); border-radius: 6px; cursor: pointer; font: inherit; padding: 6px 10px; }
 html[data-docs-example="pagination"] .pagination-toggle { margin-top: 16px; }
-html[data-docs-example="pagination"] .pagination-button { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; margin: 0; }
-html[data-docs-example="pagination"] :is(.pagination-button[aria-current="page"], .pagination-toggle[aria-pressed="true"]) { color: var(--docs-accent); background: var(--docs-soft); border-color: var(--docs-accent); }
-html[data-docs-example="pagination"] .pagination-button:disabled { opacity: .4; cursor: not-allowed; }
-html[data-docs-example="pagination"] :is(.pagination-button, .pagination-toggle):focus-visible { outline: 2px solid var(--docs-accent); outline-offset: 2px; }
+html[data-docs-example="pagination"] .pagination-button { min-width: 36px; }
 html[data-docs-example] [data-docs-active] > pre, html[data-docs-example] #docs-example-state { display: none; }
 html[data-docs-example="factory"] :is(.card, .comparison) { background: var(--docs-bg); color: var(--docs-fg); border-color: var(--docs-line); box-shadow: none; }
 html[data-docs-example="factory"] :is(pre, .badge, .tag, .vuetable-detail-row td) { background: var(--docs-soft); color: var(--docs-fg); }

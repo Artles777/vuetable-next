@@ -3,7 +3,8 @@ import ts from "typescript";
 const declarationLocations = new Map([
   ["@/components/VuetablePublicTypes.js", "./types/components/VuetablePublicTypes.js"],
   ...[
-    "useVuetableField", "useVuetableFieldCheckbox", "useVuetablePagination", "useVuetablePaginationInfo"
+    "useVuetableField", "useVuetableFieldCheckbox", "useVuetableFilter",
+    "useVuetablePagination", "useVuetablePaginationInfo"
   ].map(name => [`@/components/${name}.js`, `./portable/components/${name}.js`])
 ]);
 

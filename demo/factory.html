@@ -31,8 +31,8 @@
     .tag, .badge { display: inline-block; background: #e6f5ed; color: #20724d; border-radius: 20px; padding: 6px 11px; font-size: 12px; white-space: nowrap; }
     .actions { margin: 20px 0 12px; }
     button, select { color: #365c49; border: 1px solid #d9e6de; border-radius: 8px; background: white; padding: 9px 12px; font: inherit; font-size: 12px; cursor: pointer; }
-    button.primary { background: #288a60; border-color: #288a60; color: white; font-weight: 600; }
-    button:hover:not(:disabled) { filter: brightness(.95); }
+    button.primary:not(.ds-button) { background: #288a60; border-color: #288a60; color: white; font-weight: 600; }
+    button:not(.ds-button):hover:not(:disabled) { filter: brightness(.95); }
     button:disabled { opacity: .45; cursor: default; }
     button:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid #66b998; outline-offset: 3px; }
     .table-scroll { overflow-x: auto; }

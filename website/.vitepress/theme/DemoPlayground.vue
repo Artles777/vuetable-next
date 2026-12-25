@@ -22,18 +22,19 @@ function selectRuntime (nextRuntime: string) {
 
 <template>
   <section :aria-label="russian ? 'Интерактивные примеры таблицы' : 'Interactive table demos'" class="demo-playground">
-    <div class="demo-controls">
-      <div :aria-label="russian ? 'Версия Vue' : 'Vue runtime'" class="demo-options" role="group">
+    <div class="demo-controls ds-panel">
+      <div :aria-label="russian ? 'Версия Vue' : 'Vue runtime'" class="demo-options ds-tabs" role="group">
         <button :key="item.id" v-for="item in runtimes" :aria-pressed="runtime === item.id"
-                type="button" @click="selectRuntime(item.id)">
+                type="button" class="ds-tab" @click="selectRuntime(item.id)">
           {{ item.label }}
         </button>
       </div>
-      <div :aria-label="russian ? 'Возможности демо' : 'Demo feature'" class="demo-options" role="group">
+      <div :aria-label="russian ? 'Возможности демо' : 'Demo feature'" class="demo-options ds-tabs" role="group">
         <button :key="item.id" v-for="item in features" :aria-pressed="selectedFeature.id === item.id"
                 :disabled="item.vue3Only && runtime !== 'vue-3'"
                 :aria-label="item.vue3Only ? (russian ? 'Фабрика (только Vue 3)' : 'Factory (Vue 3 only)') : featureLabel(item)"
                 type="button"
+                class="ds-tab"
                 @click="feature = item.id">
           {{ featureLabel(item) }}<span v-if="item.vue3Only" class="demo-runtime-hint">
             {{ russian ? "Только Vue 3" : "Vue 3 only" }}

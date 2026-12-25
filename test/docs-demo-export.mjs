@@ -10,6 +10,7 @@ import { runInNewContext } from "node:vm";
 import { JSDOM } from "jsdom";
 import { transformSync } from "esbuild";
 import { exportDemos } from "../scripts/export-docs-demos.mjs";
+import { designSystemCss, inlineDesignSystem } from "../scripts/design-system.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const packageVersion = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version;
@@ -55,6 +56,67 @@ function themesFixture (context) {
   exportDemos(options);
   return options;
 }
+
+function realPagesFixture (context) {
+  const options = fixture(context);
+  for (const consumer of options.metadata.consumers) {
+    for (const [template, filename] of [["showcase", "index"], ["themes", "themes"], ["dnd", "dnd"], ...(consumer.name === "vue-3" ? [["factory", "factory-showcase"]] : [])]) {
+      const html = readFileSync(join(root, `demo/${template}.html`), "utf8");
+      writeFileSync(join(consumer.directory, `${filename}.html`), inlineDesignSystem(html).replaceAll("{{RUNTIME_PATH}}", ".").replaceAll("{{CURRENT_RUNTIME}}", consumer.name).replaceAll("{{VUE_VERSION}}", consumer.version));
+    }
+  }
+  return options;
+}
+
+async function openEmbed (options, page, example, prepare = () => {}) {
+  const dom = new JSDOM(readFileSync(join(options.outDir, page), "utf8"), { url: `https://docs.example/vuetable-next/examples/${page}?embed=docs&example=${example}&theme=dark`, runScripts: "outside-only" });
+  dom.window.requestAnimationFrame = callback => dom.window.setTimeout(callback, 0);
+  prepare(dom.window.document);
+  const before = [...dom.window.document.querySelectorAll("button, select, a")].map(control => control.className);
+  dom.window.eval(dom.window.document.querySelector("script[data-docs-embed]").textContent);
+  await new Promise(resolve => dom.window.setTimeout(resolve, 10));
+  return { dom, document: dom.window.document, before };
+}
+
+function sharedToken (name, theme) {
+  const [, light, dark] = designSystemCss().match(new RegExp(`--ds-${name}: var\\(--ds-if-light, (.+?)\\) var\\(--ds-if-dark, (.+?)\\);`));
+  return theme === "dark" ? dark : light;
+}
+
+function splitSelectors (text) {
+  let depth = 0;
+  return Array.from(text).reduce((parts, character) => {
+    if ("([".includes(character)) depth += 1;
+    if (")]".includes(character)) depth -= 1;
+    if (character === "," && !depth) parts.push("");
+    else parts[parts.length - 1] += character;
+    return parts;
+  }, [""]).map(part => part.trim());
+}
+
+function specificity (selector) {
+  let weight = 0;
+  let rest = selector;
+  for (let match = /:(is|not|where)\(/.exec(rest); match; match = /:(is|not|where)\(/.exec(rest)) {
+    const start = match.index + match[0].length;
+    let end = start;
+    for (let depth = 1; depth; end += 1) depth += { "(": 1, ")": -1 }[rest[end]] || 0;
+    if (match[1] !== "where") weight += Math.max(...splitSelectors(rest.slice(start, end - 1)).map(specificity));
+    rest = rest.slice(0, match.index) + rest.slice(end);
+  }
+  rest = rest.replace(/\[[^\]]*\]/g, () => { weight += 100; return ""; });
+  const count = pattern => (rest.match(pattern) || []).length;
+  return weight + count(/#[\w-]+/g) * 10000 + count(/[.:][\w-]+/g) * 100 + count(/(?:^|[\s>+~])[a-z][\w-]*/gi);
+}
+
+function winningRule (element, property) {
+  return [...element.ownerDocument.styleSheets].flatMap(sheet => [...sheet.cssRules])
+    .filter(rule => rule.selectorText && Array.from(rule.style).some(name => property.test(name)))
+    .flatMap(rule => splitSelectors(rule.selectorText).filter(selector => !selector.includes("::") && element.matches(selector)).map(selector => ({ selector, style: rule.style, weight: specificity(selector) })))
+    .sort((first, second) => first.weight - second.weight).at(-1);
+}
+
+const lookProperties = [/^color$/, /^background(?:-color)?$/, /^background(?:-image)?$/, /^border(?:-color)?$/, /^border-radius$/, /^box-shadow$/, /^padding$/, /^transition$/];
 
 function snapshot (directory) {
   return filesIn(directory).map(filename => [filename, readFileSync(join(directory, filename)).toString("base64")]);
@@ -178,83 +240,171 @@ test("hero embeds keep the real runtime and only enable the explicit compact pre
   }
 });
 
-test("PAG-DEMO-001: active pagination controls explicitly retain the accent text color", context => {
+test("DESIGN-001 every exported page carries the shared stylesheet itself exactly once under any base", context => {
+  const options = realPagesFixture(context);
+  const stale = join(options.metadata.consumers[0].directory, "dnd.html");
+  writeFileSync(stale, readFileSync(stale, "utf8").replace(designSystemCss(), ".ds-button { color: red; }"));
+  const linked = join(options.metadata.consumers[1].directory, "dnd.html");
+  writeFileSync(linked, readFileSync(join(root, "demo/dnd.html"), "utf8").replaceAll("{{CURRENT_RUNTIME}}", "vue-2.7").replaceAll("{{VUE_VERSION}}", "2.7.16"));
+  for (const base of ["/", "/nested/project/"]) {
+    const { pages } = exportDemos({ ...options, base });
+    assert.equal(pages.length, 10);
+    for (const page of pages) {
+      const html = readFileSync(join(options.outDir, page), "utf8");
+      const dom = new JSDOM(html);
+      const shared = dom.window.document.querySelectorAll("[data-design-system]");
+      assert.equal(shared.length, 1, page);
+      assert.equal(shared[0].tagName, "STYLE", page);
+      assert.equal(shared[0].textContent.trim(), designSystemCss(), `${page} must use the current source, not an older consumer copy`);
+      assert.doesNotMatch(html, /design-system\.css/, `${page} must not depend on an extra file`);
+      for (const later of dom.window.document.querySelectorAll("style:not([data-design-system])")) assert.ok(shared[0].compareDocumentPosition(later) & 4, `${page}: layout must follow the shared styles`);
+      dom.window.close();
+    }
+  }
+});
+
+test("PAG-DEMO-001: active pagination controls use the shared accent state in the real fixture", context => {
   const options = fixture(context);
   exportDemos(options);
+  const source = readFileSync(join(root, "test/consumers/docs-browser.cjs"), "utf8");
+  for (const name of ["pagination-toggle", "pagination-button"]) {
+    assert.equal(source.split(`class: "${name} ds-button ds-compact"`).length, 3, `${name} adopts the shared button in Vue 2 and Vue 3`);
+  }
+  assert.doesNotMatch(source, /element\("button", legacy \? \{ (?!class: "[^"]*ds-button ds-compact")/, "Every rendered documentation button uses the shared class");
   const dom = new JSDOM(readFileSync(join(options.outDir, "vue-3/index.html"), "utf8"));
   try {
     const { document } = dom.window;
     document.documentElement.dataset.docsExample = "pagination";
     document.documentElement.dataset.docsTheme = "dark";
-    document.body.innerHTML = '<button class="pagination-toggle" aria-pressed="true">Custom buttons</button><button class="pagination-button" aria-current="page">1</button>';
-    const rules = Array.from(document.styleSheets).flatMap(sheet => Array.from(sheet.cssRules));
-    for (const control of document.querySelectorAll("button")) {
-      const activeRule = rules.find(rule => rule.selectorText?.includes("aria-current") && rule.selectorText.includes("aria-pressed") && control.matches(rule.selectorText));
-      assert.ok(activeRule, control.outerHTML);
-      assert.equal(activeRule.style.getPropertyValue("color"), "var(--docs-accent)", control.outerHTML);
+    document.body.innerHTML = '<button class="pagination-toggle ds-button" aria-pressed="true">Custom buttons</button><button class="pagination-button ds-button" aria-current="page">1</button><button class="pagination-button ds-button">2</button>';
+    const [toggle, current, other] = document.querySelectorAll("button");
+    for (const control of [toggle, current]) {
+      assert.equal(winningRule(control, /^color$/).style.getPropertyValue("color"), "var(--ds-accent)");
+      assert.equal(winningRule(control, /^border-color$/).style.getPropertyValue("border-color"), "var(--ds-accent)");
     }
+    assert.equal(winningRule(other, /^color$/).style.getPropertyValue("color"), "var(--ds-text)");
   } finally {
     dom.window.close();
   }
 });
 
-test("documentation glass actions stay still and shine excludes disabled and table controls", context => {
-  const options = fixture(context);
+test("documentation embeds adopt shared controls without touching table controls or hidden sections", async context => {
+  const options = realPagesFixture(context);
   exportDemos(options);
-  const dom = new JSDOM(readFileSync(join(options.outDir, "vue-3/index.html"), "utf8"));
+  const showcase = await openEmbed(options, "vue-3/index.html", "columns", document => {
+    document.querySelector("#columns-section").insertAdjacentHTML("beforeend", '<table><tbody><tr><td><button id="cell-control">Row action</button></td></tr></tbody></table>');
+  });
   try {
-    const css = [...dom.window.document.querySelectorAll("style")].map(style => style.textContent).join("\n");
-    const action = 'html[data-docs-example]:not([data-docs-example="themes"]) :is(.actions, .demo-actions) > button';
-    assert.ok(css.includes(`${action} { position: relative; overflow: hidden;`));
-    assert.ok(css.includes(`${action}::after { content: ""; position: absolute; inset: 0; pointer-events: none;`));
-    dom.window.document.documentElement.dataset.docsExample = "columns";
-    dom.window.document.body.innerHTML = '<div class="actions"><button id="reorder">Reorder columns</button><button id="disabled" disabled>Disabled</button><button id="aria-disabled" aria-disabled="true">Disabled</button><table><thead><tr><th><button id="header">Sort</button></th></tr></thead><tbody><tr><td><button id="handle">Drag</button></td></tr></tbody></table></div><div class="demo-actions"><button id="theme">Theme</button></div><button class="pagination-button" id="page">1</button>';
-    assert.deepEqual([...dom.window.document.querySelectorAll(action)].map(button => button.id), ["reorder", "disabled", "aria-disabled", "theme"]);
-    assert.deepEqual([...dom.window.document.querySelectorAll(`${action}:not(:disabled):not([aria-disabled="true"])`)].map(button => button.id), ["reorder", "theme"]);
-    assert.match(css, /linear-gradient\(110deg, transparent/);
-    assert.ok(css.includes(`${action} { position: relative; overflow: hidden; background-image: linear-gradient(`));
-    assert.match(css, /background-image: linear-gradient\([^;]+; box-shadow: inset/);
-    assert.ok(css.includes('button[aria-pressed="true"] { background: var(--docs-accent); border-color: var(--docs-accent); color: var(--docs-bg); }'));
-    const rules = [...dom.window.document.styleSheets].flatMap(sheet => [...sheet.cssRules]);
-    const selected = rules.find(rule => rule.selectorText === `${action}[aria-pressed="true"]`);
-    assert.ok(selected, "Selected action buttons need their own muted glass state");
-    assert.equal(selected.style.getPropertyValue("background-color"), "var(--docs-soft)");
-    assert.equal(selected.style.getPropertyValue("color"), "var(--docs-fg)");
-    assert.match(selected.style.getPropertyValue("--docs-action-tint"), /rgb\(.+\/ \.1[0-9]\)/);
-    assert.doesNotMatch(selected.style.cssText, /background(?:-color)?: var\(--docs-accent\)/);
-    assert.match(css, /linear-gradient\(var\(--docs-action-tint/);
-    assert.doesNotMatch(css, /inset 0 0 0 1px/);
-    assert.ok(css.includes(`${action}:not(:disabled):not([aria-disabled="true"]):focus-visible::after { animation: docs-button-shine`));
-    assert.doesNotMatch(css, /[^{}]*\[aria-pressed="true"\][^{}]*::after\s*\{[^}]*animation:/);
-    assert.match(css, /background-image: linear-gradient\(180deg, rgb\(255 255 255 \/ \.07\)/);
-    assert.doesNotMatch(css, /translateY\(|scale\(|transition: transform/);
-    const hover = css.match(/@media \(hover: hover\) and \(pointer: fine\)\s*\{([\s\S]*?)\n\}/)?.[1];
-    assert.ok(hover?.includes(`${action}:not(:disabled):not([aria-disabled="true"]):hover::after { animation: docs-button-shine`));
-    const reduced = css.match(/@media \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*?\n\}/)?.[0];
-    assert.ok(reduced);
-    for (const property of ['animation', 'transition', 'transform']) assert.ok(reduced.includes(`${property}: none;`));
-    assert.ok(reduced.includes(`${action}::after { opacity: 0; }`));
-    assert.doesNotMatch(reduced, /background(?:-image|-color)?:|box-shadow:/);
-    for (const rule of css.matchAll(/([^{}]+)\{([^{}]*(?:transform:|animation:|transition:)[^{}]*)\}/g)) {
-      if (rule[1].includes('html[data-docs-example]')) assert.ok(rule[1].includes(':is(.actions, .demo-actions) > button'), rule[1]);
+    const controls = [...showcase.document.querySelectorAll("#columns-section .actions > button")];
+    assert.equal(controls.length, 4);
+    for (const control of controls) {
+      assert.ok(control.matches(".ds-button.ds-compact"), control.id);
+      const active = control.getAttribute("aria-pressed") === "true";
+      for (const property of lookProperties) assert.match(winningRule(control, property).selector, /\.ds-(?:button|compact)/, `${control.id}: ${property} must come from the shared stylesheet`);
+      assert.equal(winningRule(control, /^color$/).style.getPropertyValue("color"), active ? "var(--ds-accent)" : "var(--ds-text)", control.id);
+      const edge = winningRule(control, /^border(?:-color)?$/).style;
+      assert.equal(edge.getPropertyValue("border-color") || edge.getPropertyValue("border"), active ? "var(--ds-accent)" : "1px solid var(--ds-line)", control.id);
     }
+    assert.equal(showcase.document.querySelector("#cell-control").className, "");
+    assert.equal(showcase.document.querySelector("#replace").className, "", "Hidden showcase sections keep their own theme");
   } finally {
-    dom.window.close();
+    showcase.dom.window.close();
+  }
+  const factory = await openEmbed(options, "vue-3/factory/index.html", "factory", document => {
+    document.querySelector("#orders").innerHTML = '<table><tbody><tr><td><button data-action="detail">Details</button></td></tr></tbody></table>';
+  });
+  try {
+    for (const [id, shared] of [["reload-orders", /\.ds-(?:button|compact)/], ["clear-selection", /\.ds-(?:button|compact)/], ["per-page", /\.ds-field/]]) {
+      const control = factory.document.getElementById(id);
+      for (const property of lookProperties.filter(property => id !== "per-page" || !/shadow|image/.test(property.source))) assert.match(winningRule(control, property).selector, shared, `${id}: ${property} must come from the shared stylesheet`);
+    }
+    assert.equal(factory.document.querySelector('[data-action="detail"]').className, "");
+  } finally {
+    factory.dom.window.close();
+  }
+  for (const runtime of runtimes) {
+    const dnd = await openEmbed(options, `${runtime}/dnd/index.html`, "drag-and-drop", document => {
+      document.querySelector("#dnd-wrapper").innerHTML = '<table><tbody><tr><td><button class="vuetable-drag-handle">↕</button></td></tr></tbody></table>';
+    });
+    try {
+      assert.deepEqual([...dnd.document.querySelectorAll("button, select, a")].map(control => control.className), dnd.before, "The drag page already uses the shared controls");
+      assert.equal(winningRule(dnd.document.querySelector(".vuetable-drag-handle"), /^padding$/).style.getPropertyValue("padding"), "0", "Embeds must not resize drag handles");
+      const link = dnd.document.querySelector("a[data-demo-runtime]");
+      link.setAttribute("aria-current", "page");
+      const active = [dnd.document.querySelector("#dnd-tab-wrapper"), dnd.document.querySelector("#dnd-icons"), link];
+      for (const property of [/^color$/, /^background(?:-image)?$/, /^border(?:-color)?$/]) {
+        const [tab, ...others] = active.map(control => winningRule(control, property));
+        for (const other of others) assert.equal(other.style, tab.style, "Tabs, toggles and current links share one active rule");
+      }
+      assert.equal(winningRule(active[0], /^color$/).style.getPropertyValue("color"), "var(--ds-accent)");
+      for (const control of dnd.document.querySelectorAll("button:not(.vuetable-drag-handle)")) {
+        for (const property of lookProperties) assert.match(winningRule(control, property).selector, /\.ds-(?:button|tab|compact)/, `${control.id}: ${property} must come from the shared stylesheet`);
+      }
+    } finally {
+      dnd.dom.window.close();
+    }
   }
 });
 
-test("MOTION-001 refined: real Themes embeds exclude new glass and shine in both Tailwind states", context => {
+test("DOCS-FILTER-01: filtering embeds use shared controls and readable documentation colors", async context => {
+  const options = realPagesFixture(context);
+  exportDemos(options);
+  for (const runtime of runtimes) {
+    const { dom, document } = await openEmbed(options, `${runtime}/index.html`, "filtering", page => {
+      page.querySelector("#filters-table").innerHTML = '<table class="vuetable vuetable-styled"><thead><tr class="vuetable-filter-row"><td class="vuetable-filter-cell vuetable-semantic-filter-cell"><fieldset class="example-filter-control"><label class="example-filter-choice" data-selected="true"><input type="checkbox" checked><span>New</span></label><label class="example-filter-choice" data-selected="false"><input type="checkbox"><span>Closed</span></label></fieldset></td></tr></thead></table>';
+      const semantic = page.createElement("style");
+      semantic.textContent = readFileSync(join(root, "src/styles/semantic.css"), "utf8");
+      page.head.append(semantic);
+    });
+    try {
+      const section = document.querySelector("#filters-section");
+      assert.deepEqual([...document.querySelectorAll("[data-docs-active]")], [section], `${runtime}: only the filtering section is active`);
+      for (const id of ["clear", "previous", "next", "sort", "controlled", "accept", "hide", "fixed"]) {
+        const control = document.getElementById(`filters-${id}`);
+        assert.ok(control.matches(".ds-button.ds-compact"), id);
+        for (const property of lookProperties) assert.match(winningRule(control, property).selector, /\.ds-(?:button|compact)/, `${id}: ${property} must come from the shared stylesheet`);
+      }
+      const mode = document.getElementById("filters-mode");
+      assert.ok(mode.matches(".ds-field"));
+      for (const property of lookProperties.filter(property => !/shadow|image/.test(property.source))) assert.match(winningRule(mode, property).selector, /\.ds-field/, `mode: ${property} must come from the shared stylesheet`);
+      const tokens = winningRule(section, /^--example-filter-bg$/).style;
+      for (const [name, token] of [["bg", "bg"], ["fg", "fg"], ["soft", "soft"], ["line", "line"], ["accent", "accent"]]) {
+        assert.match(tokens.getPropertyValue(`--example-filter-${name}`), new RegExp(`^var\\(--docs-${token}, #[\\da-f]{3,6}\\)$`), `${name} follows the documentation theme and keeps a standalone fallback`);
+      }
+      const [selected, available] = section.querySelectorAll(".example-filter-choice");
+      for (const [element, background] of [[section.querySelector(".vuetable-filter-cell"), "soft"], [selected, "soft"], [available, "bg"]]) {
+        assert.equal(winningRule(element, /^background$/).style.getPropertyValue("background"), `var(--example-filter-${background})`, `${runtime}: ${element.className} background`);
+        assert.equal(winningRule(element, /^color$/).style.getPropertyValue("color"), "var(--example-filter-fg)", `${runtime}: ${element.className} color`);
+      }
+      assert.equal(section.querySelector("input").className, "", "Embeds must not restyle controls inside the table");
+    } finally { dom.window.close(); }
+  }
+  const luminance = hex => {
+    const channels = hex.match(/[\da-f]{2}/gi).map(channel => {
+      const value = Number.parseInt(channel, 16) / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+  };
+  for (const theme of ["light", "dark"]) {
+    for (const surface of ["bg", "surface-soft"]) {
+      const values = [luminance(sharedToken("text", theme)), luminance(sharedToken(surface, theme))];
+      const contrast = (Math.max(...values) + 0.05) / (Math.min(...values) + 0.05);
+      assert.ok(contrast >= 4.5, `${theme}: filter text contrast ${contrast} on ${surface} must meet AA`);
+    }
+  }
+});
+
+test("MOTION-001 refined: real Themes embeds exclude shared glass and shine in both Tailwind states", async context => {
   const options = themesFixture(context);
   for (const runtime of runtimes) {
-    const dom = new JSDOM(readFileSync(join(options.outDir, runtime, "themes/index.html"), "utf8"));
+    const { dom, document, before } = await openEmbed(options, `${runtime}/themes/index.html`, "themes");
     try {
-      const { document } = dom.window;
-      document.documentElement.dataset.docsExample = "themes";
-      document.documentElement.dataset.docsTheme = "dark";
+      assert.deepEqual([...document.querySelectorAll("button, select, a")].map(control => control.className), before, "Themes embeds keep their own controls");
       const surface = document.querySelector("#themes-tailwind-surface");
       const button = document.querySelector("#themes-dark-toggle");
       const rulesIn = rules => [...rules].flatMap(rule => rule.cssRules ? rulesIn(rule.cssRules) : [rule]);
-      const effectRules = [...document.styleSheets].flatMap(sheet => rulesIn(sheet.cssRules)).filter(rule => rule.selectorText?.includes("data-docs-example") && /docs-button-shine|background-image|box-shadow/.test(rule.style.cssText));
+      const effectRules = [...document.styleSheets].flatMap(sheet => rulesIn(sheet.cssRules)).filter(rule => rule.selectorText?.includes(".ds-"));
       assert.ok(effectRules.length > 0);
       const darkRule = [...document.styleSheets].flatMap(sheet => [...sheet.cssRules]).find(rule => rule.selectorText === '#themes-tailwind-surface.dark .demo-actions button[aria-pressed="true"]');
       assert.equal(darkRule.style.getPropertyValue("background"), "#0f766e");
@@ -301,9 +451,14 @@ test("MOTION-002: real Themes embeds retain headings and skin only the default t
     for (const theme of ["light", "dark"]) {
       document.documentElement.dataset.docsTheme = theme;
       const computed = dom.window.getComputedStyle(document.documentElement);
-      assert.equal(computed.getPropertyValue("--docs-bg").trim(), theme === "dark" ? "#0c1020" : "#fafbff");
-      assert.equal(computed.getPropertyValue("--docs-fg").trim(), theme === "dark" ? "#edf0ff" : "#20243c");
-      assert.equal(computed.getPropertyValue("--docs-soft").trim(), theme === "dark" ? "#141a2e" : "#f0f2fa");
+      for (const [alias, token, color] of [
+        ["--docs-bg", "bg", theme === "dark" ? "#0c1020" : "#fafbff"],
+        ["--docs-fg", "text", theme === "dark" ? "#edf0ff" : "#20243c"],
+        ["--docs-soft", "surface-soft", theme === "dark" ? "#141a2e" : "#f0f2fa"]
+      ]) {
+        assert.equal(computed.getPropertyValue(alias).trim(), `var(--ds-${token})`);
+        assert.equal(sharedToken(token, theme), color);
+      }
     }
     for (const target of ["default", "raw", "tailwind"]) {
       document.querySelector(`#themes-${target}`).innerHTML = '<table><thead><tr><th class="vuetable-fixed-column">Campaign</th></tr></thead><tbody><tr><td class="vuetable-fixed-column">Autumn</td></tr></tbody></table>';
@@ -362,10 +517,8 @@ test("MOTION-003: default Themes sortable header hover overrides the legacy colo
       return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
     };
     for (const theme of ["light", "dark"]) {
-      document.documentElement.dataset.docsTheme = theme;
-      const computed = dom.window.getComputedStyle(document.documentElement);
-      const foreground = luminance(computed.getPropertyValue("--docs-accent").trim());
-      const background = luminance(computed.getPropertyValue("--docs-soft").trim());
+      const foreground = luminance(sharedToken("accent", theme));
+      const background = luminance(sharedToken("surface-soft", theme));
       const contrast = (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
       assert.ok(contrast >= 4.5, `${theme} hover contrast ${contrast} must meet AA`);
     }
@@ -438,7 +591,8 @@ test("DOCS-R02 selected fixture reporters block readiness even with a rendered t
     ["groups", "result", '{"errors":[]}', '{"errors":["Render failed"]}', 'aria-labelledby="layout-title"'],
     ["fixed-columns", "result", '{"errors":[]}', '{"errors":["Render failed"]}', 'aria-labelledby="pinned-title"'],
     ["merged-cells", "spans-status", "Merges enabled · normal header · Vue 3.5.46", "Runtime error: Render failed", 'id="cell-spans"'],
-    ["details", "details-result", '{"errors":[]}', '{"errors":["Render failed"]}', 'id="details-section"']
+    ["details", "details-result", '{"errors":[]}', '{"errors":["Render failed"]}', 'id="details-section"'],
+    ["filtering", "filters-result", '{"errors":[]}', '{"errors":["Render failed"]}', 'id="filters-section"']
   ]) {
     const directory = { themes: "themes/", "drag-and-drop": "dnd/", factory: "factory/" }[example] || "";
     const dom = new JSDOM(readFileSync(join(options.outDir, `vue-3/${directory}index.html`), "utf8"), {

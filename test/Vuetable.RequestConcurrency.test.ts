@@ -456,4 +456,50 @@ describe.each(["generic", "factory"])("latest-request-wins #618 (%s)", variant =
     await nextTick();
     expect(context.wrapper.emitted("vuetable:scrollbar-visible")).toBeUndefined();
   });
+
+  it("invalidates an older request even when filter parameter collisions block the new one", async () => {
+    const context = table({
+      fields: [{ name: "status", filter: { options: [{ value: "new", label: "New" }] } }],
+      appendParams: { status: "legacy" }, silent: true
+    });
+    const old = context.instance.loadData();
+    context.instance.setColumnFilter("status", ["new"]);
+    await flushPromises();
+    expect(context.httpFetch).toHaveBeenCalledTimes(1);
+    expect(context.wrapper.emitted("vuetable:filter-error")?.at(-1)?.[0]).toMatchObject({ code: "filter-param-collision" });
+    context.pending[0].resolve(response([{ id: 1, status: "legacy" }]));
+    await old;
+    expect(context.instance.tableData).toBeNull();
+    expect(context.wrapper.emitted("vuetable:load-success")).toBeUndefined();
+  });
+
+  it("joins a controlled prop acceptance and synchronous refresh into one current request", async () => {
+    const context = table({
+      fields: [{ name: "status", filter: { options: [{ value: "new", label: "New" }] } }], columnFilters: {}
+    }, { "onVuetable:filter-change": (next: any) => {
+      void context.wrapper.setProps({ columnFilters: next });
+      void context.instance.refresh();
+    } });
+    context.instance.setColumnFilter("status", ["new"]);
+    await flushPromises();
+    expect(context.httpFetch).toHaveBeenCalledTimes(1);
+    expect(context.options[0].params).toMatchObject({ page: 1, status: ["new"] });
+    context.pending[0].resolve(response([{ id: 1, status: "new" }]));
+    await flushPromises();
+    expect(context.instance.tableData).toEqual([{ id: 1, status: "new" }]);
+    expect(context.wrapper.emitted("vuetable:filter-change")).toHaveLength(1);
+  });
+
+  it("does not revive a cancelled filter load when a controlled prop arrives after resetData", async () => {
+    const context = table({
+      fields: [{ name: "status", filter: { options: [{ value: "new", label: "New" }] } }], columnFilters: {}
+    }, { "onVuetable:filter-change": (next: any) => {
+      void context.wrapper.setProps({ columnFilters: next });
+      context.instance.resetData();
+    } });
+    context.instance.setColumnFilter("status", ["new"]);
+    await flushPromises();
+    expect(context.httpFetch).not.toHaveBeenCalled();
+    expect(context.instance.columnFilters).toEqual({ status: ["new"] });
+  });
 });

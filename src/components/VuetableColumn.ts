@@ -1,9 +1,10 @@
 import { defineComponent } from "vue-demi";
 import type { DefineComponent, PropType } from "vue-demi";
 import type { VuetableFixedSide } from "./useVuetableFixedColumns";
-import type { VuetableCellClass, VuetableClassValue, VuetableHeaderAttrs } from "./VuetablePublicTypes";
+import type { VuetableCellClass, VuetableClassValue, VuetableColumnFilter, VuetableHeaderAttrs } from "./VuetablePublicTypes";
 
 export interface VuetableColumnProps {
+  filter?: VuetableColumnFilter<any, any> | false | null;
   headerAttrs?: VuetableHeaderAttrs | null;
   fixed?: VuetableFixedSide;
   fixedOrder?: number;
@@ -19,7 +20,7 @@ export interface VuetableColumnProps {
   class?: VuetableClassValue;
 }
 
-export type VuetableCheckboxProps = Omit<VuetableColumnProps, "field" | "sortable" | "sortField">;
+export type VuetableCheckboxProps = Omit<VuetableColumnProps, "field" | "sortable" | "sortField" | "filter">;
 
 export interface VuetableColumnDefinition {
   headerAttrs?: VuetableHeaderAttrs | null;
@@ -71,6 +72,7 @@ const VuetableColumn = Object.assign(defineComponent({
   props: {
     ...markerProps,
     field: { type: String, required: true },
+    filter: { type: [Object, Boolean] as PropType<VuetableColumnFilter<any, any> | false | null>, default: undefined },
     sortable: Boolean,
     sortField: String
   }

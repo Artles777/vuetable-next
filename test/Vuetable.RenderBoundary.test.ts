@@ -249,4 +249,86 @@ describe("Vuetable transparent row render boundary", () => {
     const wrapper = track(mount(Vuetable, { props, slots: { tableHeader: () => [] } }));
     expect(wrapper.find("thead").text()).toBe("Name");
   });
+
+  describe("filter slot refreshes", () => {
+    const filterFields = [{ name: "name", filter: { options: [{ value: "Alpha", label: "Alpha" }] } }];
+
+    function setupSlots (fields: any[], slots: (label: string) => Record<string, any>) {
+      const label = ref("first");
+      const rowClass = vi.fn(() => "row");
+      const tableProps = { ...props, fields, data: [{ id: 1, name: "Alpha", filter: "cell" }], rowClass };
+      const parent = track(mount(defineComponent({ setup: () => () => h(Vuetable as any, tableProps, slots(label.value)) })));
+      return { label, rowClass, parent, table: parent.findComponent(Vuetable).vm as any };
+    }
+
+    it.each(["filter", "filter-name", "filterSummary"])("updates the %s slot on parent renders without refreshing body rows", async name => {
+      const { label, rowClass, parent, table } = setupSlots(filterFields, text => ({ [name]: () => h("b", { class: "filter-content" }, text) }));
+      await nextTick();
+      const revision = table.bodyRevision;
+      rowClass.mockClear();
+      for (const text of ["second", "third"]) {
+        label.value = text;
+        await nextTick();
+        expect(parent.get(".filter-content").text()).toBe(text);
+      }
+      expect(table.bodyRevision).toBe(revision);
+      expect(rowClass).not.toHaveBeenCalled();
+      table.$forceUpdate();
+      await nextTick();
+      expect(table.bodyRevision).toBe(revision + 1);
+      expect(rowClass).toHaveBeenCalled();
+    });
+
+    it.each([
+      ["a cell slot accompanies filter slots", filterFields, ["name", "filter-name"]],
+      ["a column named filter owns the slot", [...filterFields, "filter"], ["filter"]],
+      ["no built-in filter is configured", ["name", "filter"], ["filter"]]
+    ])("keeps refreshing the body when %s", async (_name, fields, names) => {
+      const { label, parent, table } = setupSlots(fields as any[], text => Object.fromEntries((names as string[]).map(name => [name, () => h("b", text)])));
+      await nextTick();
+      const revision = table.bodyRevision;
+      label.value = "second";
+      await nextTick();
+      expect(table.bodyRevision).toBe(revision + 1);
+      expect(parent.get("tbody b").text()).toBe("second");
+    });
+  });
+
+  describe("Vue 2 revisions", () => {
+    afterEach(() => {
+      vi.doUnmock("vue-demi");
+      vi.resetModules();
+    });
+
+    it.each([
+      ["an unfiltered table with named slots", ["name"], false, [0, 0]],
+      ["an unfiltered table with default content", ["name"], true, [1, 0]],
+      ["a filtered table with named slots", [{ name: "name", filter: { options: [{ value: "Alpha", label: "Alpha" }] } }], false, [0, 1]],
+      ["a filtered table with default content", [{ name: "name", filter: { options: [{ value: "Alpha", label: "Alpha" }] } }], true, [1, 1]]
+    ])("bumps [body, filter slot] revisions for %s", async (_name, fields, hasDefault, expected) => {
+      const beforeUpdate: Array<() => void> = [];
+      const named = { name: () => [], filter: () => [] };
+      const proxy = { $scopedSlots: named, $slots: hasDefault ? { default: [] } : {}, $vnode: { data: { scopedSlots: named } } };
+      vi.resetModules();
+      vi.doMock("vue-demi", async () => ({
+        ...await vi.importActual<Record<string, unknown>>("vue-demi"), isVue2: true, getCurrentInstance: () => ({ proxy }),
+        onBeforeMount: () => {}, onBeforeUpdate: (callback: () => void) => beforeUpdate.push(callback),
+        onBeforeUnmount: () => {}, onMounted: () => {}, onUpdated: () => {}, provide: () => {}
+      }));
+      const { effectScope, reactive: reactiveProps } = await import("vue");
+      const scope = effectScope();
+      try {
+        const { default: LegacyTable } = await import("../src/components/Vuetable.vue") as any;
+        const defaults = Object.fromEntries(Object.entries(LegacyTable.props).map(([name, configuration]: [string, any]) =>
+          [name, typeof configuration.default === "function" && configuration.type !== Function ? configuration.default() : configuration.default]));
+        const bindings = scope.run(() => LegacyTable.setup(reactiveProps({ ...defaults, ...props, fields, data: [{ id: 1, name: "Alpha" }] }), { emit: vi.fn(), slots: {}, attrs: {} }));
+        const revisions = () => [bindings.bodyRevision.value, bindings.tableContext.filterSlotRevision];
+        const initial = revisions();
+        for (const callback of beforeUpdate) callback();
+        expect(revisions().map((value, index) => value - initial[index])).toEqual(expected);
+      } finally {
+        scope.stop();
+      }
+    });
+  });
 });

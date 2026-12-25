@@ -21,8 +21,8 @@
     .tag { background: #e6f5ed; color: #20724d; border-radius: 20px; padding: 8px 13px; font-size: 12px; font-weight: 600; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0; }
     button { border: 1px solid #d9e6de; border-radius: 8px; background: white; padding: 10px 14px; font: inherit; font-size: 12px; font-weight: 600; color: #365c49; cursor: pointer; }
-    button:first-child:not([aria-pressed]), button[aria-pressed="true"] { background: #288a60; color: white; border-color: #288a60; }
-    button:hover { filter: brightness(.97); }
+    button:not(.ds-button):first-child:not([aria-pressed]), button:not(.ds-button)[aria-pressed="true"] { background: #288a60; color: white; border-color: #288a60; }
+    button:not(.ds-button):hover { filter: brightness(.97); }
     button:focus-visible, a:focus-visible { outline: 3px solid #66b998; outline-offset: 3px; }
     .table-scroll { overflow-x: auto; }
     table { border-collapse: collapse; width: 100%; margin: 8px 0 0; font-size: 14px; }
@@ -61,6 +61,31 @@
     .pinned-example .vuetable { min-width: 1120px; }
     .pinned-example { --vuetable-fixed-header-background: #f3f7f4; }
     .pinned-example .vuetable-body-wrapper { overflow-x: auto; }
+    #filters-section { --example-filter-bg: var(--docs-bg, #fff); --example-filter-fg: var(--docs-fg, #17382d); --example-filter-soft: var(--docs-soft, #f3f7f4); --example-filter-line: var(--docs-line, #b9d1c2); --example-filter-accent: var(--docs-accent, #20724d); --vuetable-fixed-background: var(--example-filter-bg); --vuetable-fixed-header-background: var(--example-filter-soft); }
+    #filters-section .filters-toolbar label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; }
+    #filters-section select:not(.ds-field) { padding: 9px 12px; border: 1px solid #d9e6de; border-radius: 8px; background: white; color: #365c49; font: inherit; }
+    #filters-section .filters-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; font-size: 12px; }
+    #filters-section .filters-pagination button:not(.ds-button) { background: white; color: #365c49; border-color: #d9e6de; }
+    #filters-section button:not(.ds-button):disabled { opacity: .6; cursor: not-allowed; }
+    #filters-section .filters-settings { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--example-filter-line); }
+    #filters-section summary { font-size: 13px; font-weight: 600; cursor: pointer; }
+    #filters-section :is(summary, select:not(.ds-field)):focus-visible { outline: 3px solid var(--example-filter-accent); outline-offset: 3px; }
+    #filters-section th.sortable:hover { color: inherit; }
+    #filters-section .vuetable-filter-cell { background: var(--example-filter-soft); color: var(--example-filter-fg); }
+    #filters-section .example-filter-control { min-width: 0; margin: 0; padding: 0; border: 0; font-size: 13px; text-transform: none; letter-spacing: normal; }
+    #filters-section .example-filter-control legend { margin-bottom: 8px; padding: 0; font-weight: 600; }
+    #filters-section .example-filter-options { display: flex; flex-wrap: wrap; gap: 6px; }
+    #filters-section .example-filter-choice { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 10px; border: 1px solid var(--example-filter-line); border-radius: 20px; background: var(--example-filter-bg); color: var(--example-filter-fg); cursor: pointer; }
+    #filters-section .example-filter-choice[data-selected="true"] { border-color: var(--example-filter-accent); background: var(--example-filter-soft); }
+    #filters-section .example-filter-choice input { width: 16px; height: 16px; margin: 0; accent-color: var(--example-filter-accent); }
+    #filters-section .example-filter-choice:has(input:focus-visible) { outline: 2px solid var(--example-filter-accent); outline-offset: 2px; }
+    #filters-section .example-filter-choice:has(input:focus-visible) input { outline: none; }
+    html[data-docs-example] #filters-section { --example-filter-hover: var(--ds-surface-hover); }
+    @media (hover: hover) and (pointer: fine) {
+      #filters-section .example-filter-control:not(:disabled) .example-filter-choice:hover { border-color: var(--example-filter-accent); background: var(--example-filter-hover, var(--example-filter-soft)); }
+    }
+    #filters-section .example-filter-control:disabled .example-filter-choice { opacity: .6; cursor: not-allowed; }
+    #filters-section .example-filter-unavailable { max-width: 24rem; margin: 8px 0 0; font-size: 12px; }
   </style>
 </head>
 <body>
@@ -222,6 +247,40 @@ const fields = [
       <div class="table-scroll"><div id="details-table"></div></div>
       <p class="note" id="details-status" role="status">Preparing detail rows…</p>
       <pre id="details-result" aria-live="polite" hidden></pre>
+    </section>
+    <section class="card" id="filters-section" aria-labelledby="filters-title">
+      <h2 id="filters-title">Column filters · local, API and data manager</h2>
+      <p class="note">Filter by status and region, then sort any column. Values within a column use OR; different columns use AND. The checkboxes belong to this page: the table supplies filter state and data, not controls.</p>
+      <div class="actions filters-toolbar">
+        <label>Data mode <select id="filters-mode"><option value="local">Local array</option><option value="api">Mock API</option><option value="manager">Data manager</option></select></label>
+        <label>Control implementation <select id="filters-implementation"><option value="mixin">VuetableFilterMixin</option><option value="slot">Filter slot</option></select></label>
+        <button id="filters-clear" type="button">Clear filters</button>
+      </div>
+      <p class="note" id="filters-implementation-status" role="status">Active: VuetableFilterMixin. The FilterChoices component uses the public mixin: it reads filterValue and proposes changes with setFilterValue. Switching keeps the data mode, sorting, page and filters.</p>
+      <p class="note" id="filters-sort-status" role="status">Sort: source order</p>
+      <div class="table-scroll"><div id="filters-table"></div></div>
+      <nav class="filters-pagination" aria-label="Filtered results pagination">
+        <button id="filters-previous" type="button" disabled>Previous page</button>
+        <span id="filters-page-status" role="status">All matching rows</span>
+        <button id="filters-next" type="button" disabled>Next page</button>
+      </nav>
+      <details class="filters-settings">
+        <summary>Advanced settings</summary>
+        <p class="note" id="filters-mode-description">Local array: the table filters and sorts the entire four-row array.</p>
+        <div class="actions">
+          <button id="filters-sort" type="button" aria-pressed="true">Local sorting: on</button>
+          <button id="filters-controlled" type="button" aria-pressed="false">Controlled state: off</button>
+          <button id="filters-accept" type="button" aria-pressed="true" disabled>Accept proposals: on (controlled only)</button>
+          <button id="filters-hide" type="button" aria-pressed="false">Status column: visible</button>
+          <button id="filters-fixed" type="button" aria-pressed="false">Fixed header: off</button>
+        </div>
+        <p class="note">Replace the <code>filter</code> slot with a select from your UI kit and pass option values to <code>setValue</code>. Clear filters also clears criteria of hidden columns.</p>
+        <details class="filters-debug">
+          <summary>Debug state</summary>
+          <p class="note" id="filters-status" role="status">Preparing filters…</p>
+          <pre id="filters-result" hidden></pre>
+        </details>
+      </details>
     </section>
     <section class="card pinned-example" aria-labelledby="pinned-title">
       <h2 id="pinned-title">Pinned columns · left and right</h2>

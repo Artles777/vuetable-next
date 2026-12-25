@@ -145,6 +145,39 @@ export const features = [
       ...both("demo guide", "demo/README.md", "website/translations/ru/demo/README.md", ["ariaLabels", "sortIndex"]),
       ...both("changelog", "CHANGELOG.md", "website/translations/ru/CHANGELOG.md", ["ariaLabels", "sortIndex"]).map(check => ({ ...check, release: "1.5.0" }))
     ]
+  },
+  {
+    id: "filtering",
+    examples: ["filtering"],
+    checks: [
+      { layer: "runtime prop", file: "src/components/Vuetable.vue", patterns: ["columnFilters: {", "initialColumnFilters: {", "filterParams: {", "filterLabels: {", "setColumnFilter", "clearColumnFilters", '"filter-change"', '"filter-error"'] },
+      { layer: "runtime filter row", file: "src/components/VuetableFilterRow.vue", patterns: ["vuetable-filter-row", "vuetable.css.filterCellClass", "`filter-${name}`"] },
+      { layer: "public types", file: "src/components/VuetablePublicTypes.ts", patterns: ["VuetableColumnFilters", "VuetableFilterScope", "VuetableFilterParamsMapper", "filterLabels?: Partial<VuetableFilterLabels>;"] },
+      { layer: "type contract", file: "scripts/verify-public-types.mjs", patterns: ["VuetableColumnFilters", "invalidFilterValues"] },
+      { layer: "unit tests", file: "test/Vuetable.Filters.test.ts", patterns: ["setColumnFilter"] },
+      { layer: "packed consumer", file: "test/consumers/filters-state.cjs", patterns: ["OR within a column and AND across columns", "accepted filter dispatches one API request"] },
+      { layer: "packed addon consumer", file: "test/consumers/filters-dnd-state.cjs", patterns: ["FILTER-DND-01", "FILTER-DND-02", "FILTER-DND-03", 'consumer("vuetable-dnd")'] },
+      { layer: "packed consumer wiring", file: "scripts/verify-consumers.mjs", patterns: ['["filters-state.cjs", root]', '"test/consumers/filters-dnd-state.cjs"', 'require("./filters-browser.cjs")'] },
+      ...both("guide", "docs/filtering.md", "website/translations/ru/docs/filtering.md", ["columnFilters", "initialColumnFilters", "filterParams", "filter-change", "filter-error", "`unavailable`", "`filterCellClass`", "URLSearchParams", "`{ type: 'select' }`", "`filterSummary`", "`vuetable-dnd` 1.0.2"]),
+      ...both("data guide", "docs/data-and-requests.md", "website/translations/ru/docs/data-and-requests.md", ["(filtering.md#objects-and-urlsearchparams)"]),
+      ...both("declarative guide", "docs/declarative-columns.md", "website/translations/ru/docs/declarative-columns.md", ["`{ options, param, predicate }`", "(filtering.md)"]),
+      ...both("drag-and-drop guide", "docs/drag-and-drop.md", "website/translations/ru/docs/drag-and-drop.md", ["(filtering.md#drag-and-drop)", "`vuetable-dnd` 1.0.2"]),
+      ...both("documentation map", "docs/README.md", "website/translations/ru/docs/README.md", ["(filtering.md)"]),
+      ...both("website example", "website/pages/examples/filtering.md", "website/pages/ru/examples/filtering.md", ['<ExamplePlayground example="filtering" />', "docs/filtering.md#drag-and-drop"]),
+      ...both("example index", "website/pages/demos/index.md", "website/pages/ru/demos/index.md", ["/demos/filtering)"]),
+      { layer: "navigation", file: "website/.vitepress/config.mts", patterns: ["link: '/guide/filtering'", "link: '/demos/filtering'", "'Column filters': '"] },
+      ...stackblitz("filtering", ["#filter", ":filter-params=", "scope.setValue"]),
+      { layer: "StackBlitz Vue 2 model", file: "scripts/stackblitz/examples/vue2/filtering/App.vue", patterns: [':column-filters.sync="boundFilters"'] },
+      { layer: "StackBlitz Vue 3 model", file: "scripts/stackblitz/examples/vue3/filtering/App.vue", patterns: ['v-model:column-filters="boundFilters"'] },
+      { layer: "local demo", file: "demo/showcase.html", patterns: ['id="filters-section"', 'id="filters-mode"', 'id="filters-result"'] },
+      { layer: "local demo fixture", file: "test/consumers/filters-browser.cjs", patterns: ["filter-change", "columnFilters", "dataManager"] },
+      { layer: "docs embed", file: "scripts/export-docs-demos.mjs", patterns: ['filtering: "#filters-section"', 'filtering: "filters-result"'] },
+      ...both("demo guide", "demo/README.md", "website/translations/ru/demo/README.md", ["(#column-filters-playground)", "(../docs/filtering.md)"]),
+      ...both("changelog", "CHANGELOG.md", "website/translations/ru/CHANGELOG.md", ["filterParams", "filterLabels", "filter-change"]).map(check => ({ ...check, release: "1.6.0" }))
+    ],
+    forbidden: ["docs/filtering.md", "website/translations/ru/docs/filtering.md"].flatMap(file => [
+      "unavailableValue", "notApplied", "filterControlClass", "filterButtonClass", "filterSummaryClass", "filterErrorClass"
+    ].map(pattern => ({ file, pattern })))
   }
 ];
 

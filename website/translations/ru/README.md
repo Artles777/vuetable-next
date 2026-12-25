@@ -1,80 +1,99 @@
 # Vuetable Next
 
-![Vuetable Next — единый привычный API таблиц для Vue 2.6, Vue 2.7 и Vue 3](https://raw.githubusercontent.com/Artles777/vuetable-next/main/docs/images/hero.svg)
+![Vuetable Next: единый привычный API таблиц для Vue 2.6, Vue 2.7 и Vue 3](https://raw.githubusercontent.com/Artles777/vuetable-next/main/docs/images/hero.svg)
 
-**Привычный API таблиц. Более плавный переход с Vue 2 на Vue 3.**
+**API таблиц `vuetable-2` для Vue 2.6, Vue 2.7 и Vue 3, с регулярными исправлениями и новыми возможностями.**
 
-Таблицы данных, пользовательские поля, выбор строк, пагинация и раскрываемые строки — в разных поколениях Vue.
+Поля, сортировка, выбор строк, пагинация, строки деталей и собственные ячейки работают
+так, как привыкли пользователи `vuetable-2`. Один npm-пакет сам выбирает сборку для вашей версии Vue.
 
+[![Версия npm](https://img.shields.io/npm/v/vuetable-next?style=flat-square)](https://www.npmjs.com/package/vuetable-next)
 [![Vue 2.6, Vue 2.7 и Vue 3](https://img.shields.io/badge/Vue-2.6%20%7C%202.7%20%7C%203-41b883?style=flat-square)](#compatibility)
 [![Лицензия MIT](https://img.shields.io/badge/license-MIT-438b70?style=flat-square)](https://github.com/Artles777/vuetable-next/blob/main/LICENSE)
 
+**[npm](https://www.npmjs.com/package/vuetable-next)** ·
+**[GitHub](https://github.com/Artles777/vuetable-next)** ·
 **[Документация](https://artles777.github.io/vuetable-next/ru/guide/)** ·
-[Запасная документация на GitHub](https://github.com/Artles777/vuetable-next/blob/main/docs/README.md) ·
-[Руководство по установке](https://github.com/Artles777/vuetable-next/blob/main/docs/getting-started.md) ·
-[Основы работы с таблицей](https://github.com/Artles777/vuetable-next/blob/main/docs/table-basics.md) ·
-[История изменений](https://github.com/Artles777/vuetable-next/blob/main/CHANGELOG.md)
-
-Документация описывает текущее состояние исходного кода; доступность версий в npm отражена в [истории изменений](https://github.com/Artles777/vuetable-next/blob/main/CHANGELOG.md).
+**[Живые примеры](https://artles777.github.io/vuetable-next/ru/demos/)** ·
+**[История изменений](https://github.com/Artles777/vuetable-next/blob/main/CHANGELOG.md)** ·
+**[Переход с vuetable-2](https://github.com/Artles777/vuetable-next/blob/main/docs/migration.md)**
 
 ## Содержание
 
-- [Почему Vuetable Next?](#why-vuetable-next)
+- [Какой пакет мне нужен?](#which-package-do-i-need) · [Почему Vuetable Next?](#why-vuetable-next) · [Совместимость](#compatibility)
 - [Быстрый старт](#quick-start): [установка](#install) · [Vue 3](#vue-3) · [Vue 2.6](#vue-26) · [Vue 2.7](#vue-27)
-- [Оформление](#styling) · [Данные и HTTP](#data-and-http) · [Использование Axios](#axios-usage)
-- [Возможности таблицы](#table-features): [столбцы](#declarative-columns) · [группы и дополнительные строки](#grouped-headers-and-extra-rows) · [закреплённые столбцы](#fixed-columns) · [выбор строк и пагинация](#custom-fields-selection-and-pagination)
-- [Необязательное перетаскивание](#optional-drag-and-drop): строки и столбцы, обёртка или composable-функции
-- [TypeScript](#typescript) · [Демонстрации](#demos) · [Разработка](#development)
-- [Совместимость](#compatibility) · [Ограничения и безопасность](#limitations-and-security) · [Лицензия и благодарности](#license-and-credits)
+- [Миграция существующей таблицы](#migrating-an-existing-table)
+- [Возможности таблицы](#table-features): [декларативные столбцы](#declarative-columns) · [группы и дополнительные строки](#grouped-headers-and-extra-rows) · [закреплённые столбцы](#fixed-columns) · [выбор строк и пагинация](#custom-fields-selection-and-pagination)
+- [Данные и HTTP](#data-and-http) · [Оформление](#styling) · [Перетаскивание](#optional-drag-and-drop) · [TypeScript](#typescript)
+- [Демонстрации](#demos) · [Разработка](#development) · [Ограничения и безопасность](#limitations-and-security) · [Лицензия](#license-and-credits)
+
+## Какой пакет мне нужен?
+
+| | `vuetable-next` (этот пакет) | [`vuetable-dnd`](https://www.npmjs.com/package/vuetable-dnd) (необязательное дополнение) |
+| --- | --- | --- |
+| **Назначение** | Сама таблица: столбцы, данные, сортировка, выбор строк, пагинация, детали, оформление | Перетаскивание строк и столбцов в таблице `vuetable-next` |
+| **Когда устанавливать** | Нужна таблица | Нужно ещё и перетаскивание |
+| **Работает отдельно?** | Да | Нет, нужен `vuetable-next` |
+| **Дополнительная библиотека** | Для Vue 2.7 и Vue 3 ничего добавлять не нужно | SortableJS |
+
+В этом пакете нет кода перетаскивания, и SortableJS вместе с ним не устанавливается.
 
 ## Почему Vuetable Next?
 
-Форк `vuetable-2` на основе `vue-demi`: единый привычный API таблиц с отдельно
-скомпилированными сборками для Vue 2 и Vue 3, локальной и глобальной регистрацией, ESM и CommonJS.
-Сохраняйте привычные поля, выбор строк, события, строки с подробностями, пагинацию и методы;
-подключайте дополнительные возможности без переписывания существующих таблиц. Vue, `vue-demi` и
-Axios остаются внешними зависимостями: библиотека не включает их отдельные копии.
-Для деклараций TypeScript не нужен отдельный пакет `@types`.
+**Это не просто порт на Vue 3.** Работа и на Vue 2, и на Vue 3 — только отправная
+точка. Для всех поддерживаемых версий Vue выходят новые возможности и исправления:
 
-- **Локальные или удалённые строки:** определения полей, состояние сортировки, пагинация и API-запросы.
-- **Контроль отображения:** scoped-слоты иконок сортировки, условные классы ячеек и необязательный контекст строки/поля в formatter.
-- **Доступные контролы:** клавиатурная сортировка, именованные чекбоксы, состояния текущей страницы и недоступной навигации, настраиваемые `ariaLabels`. См. [доступность](docs/accessibility.md).
-- **Настраиваемое представление:** шаблоны ячеек и заголовков, раскрываемые подробности, группы, подзаголовки и итоги.
-- **Закреплённые столбцы:** левый и правый края, автоматический или явный порядок и динамическая видимость.
-- **Необязательное перетаскивание:** отдельный пакет [vuetable-dnd](https://www.npmjs.com/package/vuetable-dnd) меняет порядок строк и столбцов, с внутренним или внешним управлением. Если DnD не нужен, его код и SortableJS не устанавливаются.
-- **Ваше оформление:** существующие классы Semantic UI, подключаемый режим без оформления или пресет Tailwind.
-- **Ваша версия Vue:** Vue 2.6 с Composition API, Vue 2.7 или Vue 3; миксины и composable-функции остаются доступны.
-- **Ваша сборка:** совместимые корневые импорты или явные точки входа для конкретной версии Vue и только компонентов, с отложенной загрузкой стандартного Axios.
+| Версия | Дата | Главное |
+| --- | --- | --- |
+| 1.6.0 | 2026-12-25 | Необязательные фильтры столбцов для локальных данных, API и `data-manager` с вашими элементами управления |
+| 1.5.2 | 2026-12-24 | **Исправления:** открытые строки деталей сохраняют состояние при смене порядка записей на Vue 2, пагинация понимает номера страниц, переданные строками, `URLSearchParams` сохраняет повторяющиеся ключи |
+| 1.5.0 | 2026-12-21 | Сортировка с клавиатуры, ARIA-состояния и свои подписи, слоты иконок сортировки, условные классы ячеек |
+| 1.4.0 | 2026-12-17 | Автоматическая сортировка локальных массивов, строки деталей в режиме аккордеона |
+| 1.3.0 | 2026-12-11 | Объединение ячеек, свои кнопки пагинации, сортировка с тремя состояниями, атрибуты заголовков, отдельное дополнение для перетаскивания |
+| 1.2.0 | 2026-12-03 | Режим без оформления, пресет Tailwind, импорт только таблицы, загрузка Axios лишь при необходимости |
+| 1.1.1 | 2026-12-02 | **Исправления:** старые ответы API не заменяют новые строки, состояние собственных полей следует за записью |
+| 1.1.0 | 2026-12-02 | Закреплённые столбцы, объявление столбцов в шаблоне, групповые заголовки, дополнительные строки в шапке и подвале |
 
-Прочитайте [главную страницу документации](https://github.com/Artles777/vuetable-next/blob/main/docs/README.md),
-чтобы узнать о настройке, оформлении, данных и API таблицы. Все руководства находятся в этом репозитории;
-отдельный сайт документации не требуется. Начните с
-[основ работы с таблицей](https://github.com/Artles777/vuetable-next/blob/main/docs/table-basics.md)
-или [руководства по миграции с Vuetable-2](https://github.com/Artles777/vuetable-next/blob/main/docs/migration.md).
+Необязательные возможности таблицы включаются явно, поэтому менять существующие таблицы ради
+них не нужно. Сортировка с клавиатуры и поддержка доступности во встроенных элементах
+управления работают по умолчанию.
+Все записи есть в [полной истории изменений](https://github.com/Artles777/vuetable-next/blob/main/CHANGELOG.md).
+В разделе 1.1.1 даны ссылки на связанные обращения в `vuetable-2`, в том числе на те,
+для которых менять код не потребовалось.
+
+## Совместимость
+
+| Ваше приложение | Поддерживаемые версии | Проверено на | Плагин Composition API |
+| --- | --- | --- | --- |
+| Vue 2.6 | 2.6.14 и новее | 2.6.14 | Установите `@vue/composition-api` `^1.7.2` |
+| Vue 2.7 | Все выпуски 2.7 | 2.7.16 | Не нужен |
+| Vue 3 | 3.5.3 и новее в пределах 3.x | 3.5.46 | Не нужен |
+
+Более ранние выпуски Vue 3 (от 3.0 до 3.5.2) не входят в заявленный диапазон.
+
+Для проверки совместимости упакованный пакет устанавливается в отдельные приложения на
+Vue 2.6, Vue 2.7 и Vue 3, а для Vue 2.6 есть ещё проверка с webpack 4. Все сторонние
+расширения так проверить нельзя, поэтому протестируйте свои интеграции.
 
 ## Быстрый старт
 
 ### Установка
 
-Установите пакет из npm:
-
 ```sh
 npm install vuetable-next@latest
 ```
 
-`@latest` использует текущий тег npm `latest` пакета, поэтому эту команду
-не нужно менять при каждом выпуске. Lock-файл вашего приложения фиксирует установленную версию.
-
-Для Vue 2.6 также установите плагин Composition API:
+Только для Vue 2.6 установите также плагин Composition API:
 
 ```sh
 npm install @vue/composition-api
 ```
 
-### Vue 3
+В примерах ниже используются локальные строки, сервер не нужен. Классы по умолчанию
+рассчитаны на **Semantic UI**: подключите свою тему Semantic UI или посмотрите в разделе
+[«Оформление»](#styling), как использовать собственный CSS или Tailwind.
 
-Импортируйте таблицу и таблицу стилей, затем передайте поля и строки. В этом примере
-используются локальные данные, поэтому серверная часть не нужна.
+### Vue 3
 
 **`App.vue`**
 
@@ -110,13 +129,12 @@ import App from "./App.vue";
 createApp(App).mount("#app");
 ```
 
-Предпочитаете глобальную регистрацию? Импортируйте `Vuetable` в точке входа и вместо этого вызовите
-`createApp(App).use(Vuetable).mount("#app")`. Плагин зарегистрирует
-таблицу и сопутствующие компоненты.
+Чтобы зарегистрировать таблицу и сопутствующие компоненты глобально, импортируйте `Vuetable`
+в точке входа и вызовите `createApp(App).use(Vuetable).mount("#app")`.
 
 ### Vue 2.6
 
-Зарегистрируйте Composition API **до монтирования приложения**.
+Зарегистрируйте плагин Composition API **до** монтирования приложения.
 
 **`main.js`**
 
@@ -163,8 +181,8 @@ export default {
 
 ### Vue 2.7
 
-Используйте тот же `App.vue`, что и для Vue 2.6, но **не устанавливайте и не регистрируйте
-`@vue/composition-api`**: в Vue 2.7 этот API встроен.
+Используйте тот же `App.vue`, что и для Vue 2.6. **Не** устанавливайте и не регистрируйте
+`@vue/composition-api`: в Vue 2.7 этот API уже встроен.
 
 **`main.js`**
 
@@ -176,97 +194,51 @@ import "vuetable-next/style.css";
 new Vue({ render: createElement => createElement(App) }).$mount("#app");
 ```
 
-Для глобальной регистрации в любой из версий Vue 2 импортируйте `Vuetable` в
-точке входа и вызовите `Vue.use(Vuetable)` до создания корневого экземпляра.
+Для глобальной регистрации в Vue 2.6 или 2.7 вызовите `Vue.use(Vuetable)` до
+создания корневого экземпляра.
 
-## Оформление
+## Миграция существующей таблицы
 
-Выбирайте внешний вид независимо от способа определения столбцов и загрузки данных:
+Переход с `vuetable-2`:
 
-| Режим | Настройка | Кто управляет оформлением? |
-| --- | --- | --- |
-| Существующая тема / тема по умолчанию | CSS Semantic UI + `vuetable-next/style.css` | Ваша существующая тема с привычными классами по умолчанию |
-| Собственный CSS | `unstyled` + необязательный `structure.css` | Ваше приложение; без стандартного декоративного оформления библиотеки |
-| Tailwind | `unstyled`, `tailwind.table` и сгенерированный CSS утилитарных классов | Ваша конфигурация Tailwind и необязательный пресет |
+1. Замените зависимость `vuetable-2` на `vuetable-next`.
+2. Импортируйте таблицу из `vuetable-next` и один раз подключите `vuetable-next/style.css`.
+3. Замените приватные импорты `vuetable-2/src/...` именованными экспортами, например
+   `import { VuetablePagination, VuetableFieldMixin } from "vuetable-next"`.
+4. Добавьте настройку для своей версии Vue из раздела [«Быстрый старт»](#quick-start).
+5. Проверьте собственные поля, события и расширения приложения.
 
-Имена классов по умолчанию рассчитаны на Semantic UI. Подключите свою тему Semantic UI и
-один раз импортируйте `vuetable-next/style.css`, как в примерах быстрого старта. Существующие стандартные
-темы и импорты остаются поддерживаемыми. О взаимодействии с CSS фреймворков см.
-[тему по умолчанию и Vuetify](https://github.com/Artles777/vuetable-next/blob/main/docs/theming.md#default-theme-and-vuetify).
+**Что остаётся прежним:** обычные определения полей, тема по умолчанию, события,
+методы экземпляра, подключение пагинации и существующие миксины.
 
-Чтобы управлять CSS из приложения, включите `unstyled`; при необходимости добавьте пресет Tailwind:
+**Что может потребовать доработки:** если всё приложение переходит на Vue 3, ваши
+компоненты, слоты и render-функции нужно адаптировать по правилам миграции самого Vue.
+Работа сторонних расширений и импортов из приватных исходников без изменений не гарантируется.
 
-```vue
-<script setup>
-import Vuetable from "vuetable-next/vue3/table";
-import { tailwind } from "vuetable-next/themes/tailwind";
-import "vuetable-next/structure.css";
-const fields = ["name"];
-const rows = [{ id: 1, name: "Campaign" }];
-</script>
-
-<template>
-  <Vuetable unstyled :css="tailwind.table" :api-mode="false" :fields="fields" :data="rows" />
-</template>
-```
-
-Для Vue 2.6 / 2.7 используйте `/vue2/table`; при использовании собственного CSS не подключайте пресет.
-**Пресет Tailwind предоставляет имена классов, а не сгенерированный CSS.** Настройте
-сборку Tailwind на его сканирование и импортируйте сгенерированную таблицу стилей приложения;
-см. [настройку Tailwind](https://github.com/Artles777/vuetable-next/blob/main/docs/theming.md#tailwind-css).
-Тёмный режим следует варианту Tailwind и переключателю темы вашего приложения.
-Обычная таблица без оформления может обходиться без CSS библиотеки; `structure.css` нужен для
-прокрутки, фиксированных заголовков и закреплённых столбцов, которыми управляет библиотека.
-Глобальная установка принимает `{ unstyled: true }` с возможностью переопределения для отдельных таблиц.
-См. [оформление](https://github.com/Artles777/vuetable-next/blob/main/docs/theming.md) для утилитарных классов, пагинации и фона закреплённых областей,
-а также [размер сборки](https://github.com/Artles777/vuetable-next/blob/main/docs/bundle-size.md) для необязательных облегчённых импортов.
-
-## Данные и HTTP
-
-Для локальных данных используйте `:api-mode="false"` с `:data="rows"` (см. быстрый старт).
-Для удалённых строк включите режим API (он включён по умолчанию) и укажите свой адрес API:
-
-```vue
-<Vuetable api-url="/api/articles" :fields="fields" />
-<Vuetable api-url="/api/articles/search" http-method="post" :fields="fields" />
-```
-
-### Использование Axios
-
-Стандартный HTTP-транспорт автоматически лениво импортирует Axios при первом API-запросе:
-**импортировать Axios вручную не нужно**. npm устанавливает Axios обычным образом как
-зависимость. Режим локальных данных и собственный `http-fetch` не загружают стандартный Axios.
-При настроенном режиме API значение `load-on-start` по умолчанию равно `true`, поэтому первый
-запрос обычно начинается при монтировании; `:load-on-start="false"` откладывает его до
-`reload()` или другого действия, запускающего загрузку из API.
-Существующий корневой импорт также поддерживает отдельный чанк Axios в браузерных сборках,
-которые учитывают браузерное сопоставление пакета и сохраняют разделение кода; псевдонимы
-и новая конфигурация не требуются. Однофайловые сборки по-прежнему могут включать Axios
-в начальный бандл. См. [размер сборки](https://github.com/Artles777/vuetable-next/blob/main/docs/bundle-size.md#when-axios-loads).
-
-GET передаёт сгенерированные параметры через Axios `params`; POST отправляет их как
-тело запроса вместе с остальными HTTP-настройками. Ответы (включая собственные транспорты)
-имеют структуру Axios: `response.data` — тело, которое при необходимости преобразуется; по умолчанию строки
-находятся в `data`, а пагинация — в `links.pagination`.
-См. [данные и запросы](https://github.com/Artles777/vuetable-next/blob/main/docs/data-and-requests.md) для примеров ответов,
-собственных адаптеров, порядка запросов с приоритетом последнего запущенного, начальных страниц и страниц с нумерацией от нуля,
-данных событий флажков, идентификации записей и порядка строк.
+Публичные экспорты и особенности версий Vue описаны в
+[руководстве по миграции](https://github.com/Artles777/vuetable-next/blob/main/docs/migration.md).
 
 ## Возможности таблицы
 
-Существующие таблицы на основе `fields` остаются вариантом по умолчанию; дополнительные API подключаются явно.
-
-| Вы хотите… | Начните здесь |
-| --- | --- |
-| Объединить метаданные столбцов и пользовательские шаблоны | [Декларативные столбцы](#declarative-columns) |
-| Добавить групповые заголовки, подзаголовки, итоги и разделители | [Групповые заголовки и дополнительные строки](#grouped-headers-and-extra-rows) |
-| Закрепить столбцы с любой стороны и выбрать их порядок | [Закреплённые столбцы](#fixed-columns) |
-| Расширить ячейки, выбор строк, подробности или пагинацию | [Пользовательские поля, выбор строк и пагинация](#custom-fields-selection-and-pagination) |
-| Выполнять рендеринг из обычного файла TypeScript | [Примеры render-функций](https://github.com/Artles777/vuetable-next/blob/main/docs/migration.md#typescript-render-functions-without-sfcs) |
+| Вы хотите… | Используйте | Руководство |
+| --- | --- | --- |
+| Выбирать строки | `"__checkbox"` в `fields` или `<VuetableCheckbox>` | [Выбор строк](https://github.com/Artles777/vuetable-next/blob/main/docs/table-basics.md#selection-and-record-identity) |
+| Сортировать локальный массив | `local-sort`, а для сброса сортировки ещё и `sort-reset` | [Сортировка](https://github.com/Artles777/vuetable-next/blob/main/docs/table-basics.md#sorting) |
+| Фильтровать столбцы своими элементами управления | `filter` у поля или `<VuetableColumn>`, а также `column-filters` | [Фильтры столбцов](https://github.com/Artles777/vuetable-next/blob/main/docs/filtering.md) · [живой пример](https://artles777.github.io/vuetable-next/ru/demos/filtering) |
+| Менять иконки сортировки или оформлять ячейки по значению | Слоты `sort-icon`, `cellClass` | [Иконки](https://github.com/Artles777/vuetable-next/blob/main/docs/table-basics.md#sort-icon-slots) · [классы ячеек](https://github.com/Artles777/vuetable-next/blob/main/docs/table-basics.md#cell-classes-and-formatter-context) |
+| Раскрывать строки, при желании по одной | `detail-row-component`, `detail-row-mode="accordion"` | [Строки деталей](https://github.com/Artles777/vuetable-next/blob/main/docs/table-basics.md#detail-rows-and-custom-cells) |
+| Добавить пагинацию или свои кнопки страниц | `VuetablePagination` и его слоты | [Пагинация](https://github.com/Artles777/vuetable-next/blob/main/docs/table-basics.md#pagination) |
+| Описывать столбцы в шаблоне | `<VuetableColumn>` | [Декларативные столбцы](https://github.com/Artles777/vuetable-next/blob/main/docs/declarative-columns.md) |
+| Закрепить столбцы слева или справа | `fixed: "left"` или `fixed: "right"` | [Закреплённые столбцы](https://github.com/Artles777/vuetable-next/blob/main/docs/fixed-columns.md) |
+| Группировать заголовки, добавлять подзаголовки и итоги | `group-by`, слоты шапки и подвала | [Компоновка таблицы](https://github.com/Artles777/vuetable-next/blob/main/docs/table-layout.md) |
+| Объединять ячейки | `cell-span` | [Объединение ячеек](https://github.com/Artles777/vuetable-next/blob/main/docs/cell-spans.md) |
+| Оставлять заголовок на месте при прокрутке | `table-height` | [Прокрутка и компоновка](https://github.com/Artles777/vuetable-next/blob/main/docs/table-basics.md#scrolling-and-layout) |
+| Поддержать клавиатуру и программы чтения с экрана | Встроенные элементы управления, `aria-labels` | [Доступность](https://github.com/Artles777/vuetable-next/blob/main/docs/accessibility.md) |
+| Создать свои поля или пагинацию | Миксины или composable-функции на любой поддерживаемой версии Vue | [Миксины и composable-функции](https://github.com/Artles777/vuetable-next/blob/main/docs/mixins-and-composables.md) |
 
 ### Декларативные столбцы
 
-Импортируйте `Vuetable, { VuetableColumn, VuetableCheckbox }` из `vuetable-next`:
+Храните настройки столбцов рядом с их шаблонами, а не в массиве `fields`:
 
 ```vue
 <Vuetable :data="rows" :api-mode="false">
@@ -277,54 +249,22 @@ GET передаёт сгенерированные параметры чере�
 </Vuetable>
 ```
 
-`VuetableCheckbox` объявляет столбец выбора строк с чекбоксом в заголовке для
-выбора текущей страницы. Это сокращение для `<VuetableColumn field="__checkbox" />`.
-Прежние поля `__checkbox` и `vuetable-field-checkbox` работают без изменений.
-У каждой строки должен быть уникальный идентификатор: `id` по умолчанию или поле,
-указанное в `track-by`. Настройка и методы выбора — в разделе
-[столбец с чекбоксами](docs/declarative-columns.md#checkbox-column).
-
-См. [декларативные столбцы](https://github.com/Artles777/vuetable-next/blob/main/docs/declarative-columns.md) для настройки во всех версиях Vue,
-метаданных, приоритетов и ограничений миграции. Необязательный слот `#header`
-получает `{ column, index, rows }`: типизированное readonly-представление
-отображаемых строк позволяет вычислять количество и суммы; см. [контекст слотов](docs/declarative-columns.md#slots).
-
-HTML-атрибуты ячейки заголовка задаются через `header-attrs`; для объектов полей
-используется имя `headerAttrs`:
-
-```vue
-<VuetableColumn field="name" label="Customer"
-  :header-attrs="{ 'data-testid': 'customer-header', 'aria-label': 'Customer name', title: 'Customer details' }" />
-```
-
-`data-*`, `aria-*` и поддерживаемые атрибуты заголовков работают в Vue 2.6, Vue 2.7
-и Vue 3. Служебные маркеры, события, классы, стили и объединение ячеек настраиваются
-прежними способами. Подробнее — [атрибуты заголовков](docs/declarative-columns.md#header-attributes).
+Импорт: `import Vuetable, { VuetableColumn, VuetableCheckbox } from "vuetable-next"`.
+Шаблоны и атрибуты заголовков, а также совместное использование с `fields` описаны в
+[руководстве](https://github.com/Artles777/vuetable-next/blob/main/docs/declarative-columns.md).
 
 ### Групповые заголовки и дополнительные строки
 
-Добавляйте подзаголовки и итоги через `beforeHeader`, `afterHeader`, `beforeFooter` и
-`afterFooter`, сохраняя заголовок с сортировкой. Используйте `group-by="headerName"`
-для объектов полей или `group-by="group"` для деклараций. Видимые группы корректируют
-объединение ячеек и классы границ при скрытии или перестановке столбцов.
-См. [компоновку таблицы](https://github.com/Artles777/vuetable-next/blob/main/docs/table-layout.md) для контекста слотов, приоритетов и выравнивания отступа под полосу прокрутки.
+Задайте `group-by="headerName"` для объектов полей или `group-by="group"` для объявленных
+столбцов. Слоты `beforeHeader`, `afterHeader`, `beforeFooter` и `afterFooter` добавляют
+подзаголовки и итоги, не заменяя заголовок с сортировкой.
 
-Для прокручиваемого тела с фиксированным заголовком задайте `table-height="300px"` и подключите
-`style.css` или `structure.css`. Ширина заголовков следует видимым столбцам тела;
-для объединения ячеек и отступов в пользовательских строках компоновки используйте вспомогательные функции слотов из руководства.
-
-Объединяйте ячейки данных с помощью `cellSpan(context)`:
+Чтобы объединить ячейки, верните размеры из `cellSpan` и передайте функцию как `:cell-span="cellSpan"`:
 
 ```js
 const cellSpan = ({ rowIndex, columnIndex }) =>
   rowIndex === 0 && columnIndex === 0 ? { rowspan: 2, colspan: 2 } : null;
 ```
-
-Передайте функцию как `:cell-span="cellSpan"`.
-Перекрытые ячейки автоматически исключаются, в том числе в именованных слотах и декларативных
-столбцах. Слоты заголовка и подвала поддерживают стандартные `rowspan` / `colspan` в своих ячейках.
-См. [объединение ячеек](https://github.com/Artles777/vuetable-next/blob/main/docs/cell-spans.md)
-для групп записей, подписей на несколько столбцов, смешанных блоков и правил границ.
 
 ### Закреплённые столбцы
 
@@ -332,21 +272,20 @@ const cellSpan = ({ rowIndex, columnIndex }) =>
 const fields = [
   { name: "customer", title: "Customer", fixed: "left", width: "180px" },
   { name: "campaign", title: "Campaign", width: "320px" },
-  { name: "revenue", title: "Revenue", fixed: "right", fixedOrder: 1, width: "130px" }
+  { name: "revenue", title: "Revenue", fixed: "right", width: "130px" }
 ];
 ```
 
-Закрепляйте несколько столбцов у любого края. `fixedOrder` задаёт порядок от этого края; автоматические
-позиции следуют порядку активации. `fixed-mode="in-place"` сохраняет исходные позиции.
-Те же метаданные работают в `VuetableColumn`; публичные вспомогательные функции слотов выравнивают пользовательские строки.
-См. [закреплённые столбцы](https://github.com/Artles777/vuetable-next/blob/main/docs/fixed-columns.md) для тем и ограничений области просмотра.
+По умолчанию закреплённые столбцы переходят к своему краю. Порядок задаёт `fixedOrder`,
+а `fixed-mode="in-place"` оставляет их на исходных местах.
 
 ### Пользовательские поля, выбор строк и пагинация
 
 #### Выбор строк и идентификаторы
 
-Добавьте `"__checkbox"` в `fields` для выбора строк. По умолчанию `track-by` равен `id`, поэтому
-этот prop можно не указывать, если строки уже содержат стабильные уникальные значения `id`:
+У каждой строки должен быть стабильный уникальный идентификатор. По умолчанию `track-by`
+использует `id`, и при перемещении строк за ним следуют выбор, строки деталей и ячейки с
+состоянием. Если в `fields` есть `"__checkbox"`, подпишитесь на изменения:
 
 ```vue
 <Vuetable
@@ -357,18 +296,11 @@ const fields = [
 />
 ```
 
-```js
-function onSelection (checked, fieldName, rowData) {
-  console.log(checked, fieldName, rowData.id);
-}
-```
-
-Если идентификатор хранится в другом поле, используйте `track-by="uuid"`. Стабильные идентификаторы позволяют связать выбор, раскрытые подробности и состояние
-пользовательских ячеек с записью, а не с её позицией в массиве. `__handle` предоставляет значок; он не устанавливает поддержку перетаскивания.
+`onSelection` получает `(checked, fieldName, rowData)`.
 
 #### Подключение пагинации
 
-Сопутствующие компоненты пагинации подключаются явно. Удалённая таблица на Vue 3:
+Пагинация — отдельный компонент, который нужно связать с таблицей. Пример для Vue 3:
 
 ```vue
 <script setup>
@@ -399,222 +331,103 @@ function onPage (page) {
 </template>
 ```
 
-Адрес API возвращает тело ответа Axios, например:
-
-```json
-{
-  "data": [{ "id": 1, "name": "Alex Morgan" }],
-  "links": {
-    "pagination": {
-      "total": 1, "per_page": 10, "current_page": 1,
-      "last_page": 1, "from": 1, "to": 1
-    }
-  }
-}
-```
-
-`initial-page` управляет первой страницей API; `per-page` задаёт запрашиваемый размер
-страницы. Поле с сортировкой передаёт её состояние на сервер. Для локальных массивов
-само нажатие на сортируемый заголовок не меняет порядок массива: добавьте `local-sort`,
-чтобы таблица сортировала копию `data` (исходный массив не изменяется), или управляйте
-сортировкой и пагинацией в приложении через `data-manager`.
-
-Добавьте `sort-reset`, чтобы нажатия на заголовок переключали возрастание,
-убывание и сброс сортировки. Без него прежний цикл из двух состояний сохраняется.
-Подробнее — в [руководстве по сортировке](docs/table-basics.md#sorting).
-
-У `VuetablePagination` есть слоты `first`, `prev`, `page`, `next` и `last`
-для своих кнопок, SVG-иконок и компонентов UI-библиотек. Каждый получает
-`page`, `active`, `disabled` и `onClick`. Если слот не задан, остаётся стандартная
-разметка. Например, можно заменить только Next, не меняя подключение таблицы:
-
-```vue
-<VuetablePagination ref="pagination" @vuetable-pagination:change-page="onPage">
-  <template #next="{ disabled, onClick }">
-    <button type="button" :disabled="disabled" @click="onClick">Next page →</button>
-  </template>
-</VuetablePagination>
-```
-
-Этот синтаксис работает в Vue 2.6, Vue 2.7 и Vue 3. Полный контракт слотов
-и правила оформления описаны в разделе
-[свои кнопки пагинации](docs/table-basics.md#custom-pagination-buttons).
-
 #### Расширение существующих компонентов
 
-| Существующий помощник | Эквивалент Composition API |
+Прежние миксины продолжают работать. Для `setup()` у каждого есть composable-аналог:
+
+| Миксин | Composable-функция |
 | --- | --- |
 | `VuetableFieldMixin` | `useVuetableField` |
 | `VuetableFieldCheckboxMixin` | `useVuetableFieldCheckbox` |
 | `VuetablePaginationMixin` | `useVuetablePagination` |
 | `VuetablePaginationInfoMixin` | `useVuetablePaginationInfo` |
 
-Все они доступны как именованные публичные экспорты. Оба подхода работают во всех поддерживаемых версиях Vue;
-Vue 2.6 требуется плагин, показанный в быстром старте. Задайте `detail-row-component`
-для раскрываемого содержимого и вызывайте `table.toggleDetailRow(recordId)` на экземпляре
-таблицы, чтобы переключать его отображение. Добавьте `detail-row-mode="accordion"`,
-чтобы одновременно была открыта только одна строка деталей.
+## Данные и HTTP
 
-Сохраняйте прежние миксины или используйте composable-функции в `setup()` во всех трёх версиях Vue:
-[парные примеры и подключение событий](https://github.com/Artles777/vuetable-next/blob/main/docs/mixins-and-composables.md).
-Для [событий флажков](https://github.com/Artles777/vuetable-next/blob/main/docs/data-and-requests.md#checkbox-events-and-row-data)
-обработчики получают `(checked, fieldName, rowData)`; при выборе всех строк передаётся только `checked`.
-Используйте стабильные идентификаторы записей для [ячеек с состоянием и подробностей](https://github.com/Artles777/vuetable-next/blob/main/docs/data-and-requests.md#row-identity-and-custom-field-loading).
-[Программный порядок строк](https://github.com/Artles777/vuetable-next/blob/main/docs/data-and-requests.md#row-order-and-drag-handles)
-следует переданному массиву; `__handle` — значок, а не встроенная поддержка перетаскивания.
-Vue 3 автоматически пропускает повторный рендеринг неизменившихся строк при обновлении только обработчиков;
-необязательная фабрика `createVuetable()` специализирует конфигурацию событий, а не
-возможность использовать render-функции. Для этой оптимизации фабрика не требуется.
-Для компонентов с `h()` в обычном JavaScript/TypeScript импортируйте стандартную таблицу и
-возвращайте `h(Vuetable, props)` из функции render/setup в Vue 3.
+**Локальные строки:** задайте `:api-mode="false"` и передайте `:data="rows"`. Щелчок по
+заголовку сам по себе не меняет порядок локального массива. Добавьте `local-sort`, чтобы
+таблица сортировала копию `data` (исходный массив не изменяется), или управляйте сортировкой
+и пагинацией в приложении через `data-manager`.
 
-#### Миграция существующей таблицы
+**Строки из API:** режим API включён по умолчанию, достаточно указать адрес:
 
-1. Замените зависимость и корневые импорты на `vuetable-next`.
-2. Сохраните объекты полей, тему по умолчанию, события, подключение пагинации и методы.
-3. Замените приватные импорты `vuetable-2/src/...` публичными именованными экспортами этого пакета.
-4. Выполните только ту начальную настройку, которая нужна вашей версии Vue; при переносе всего
-   приложения на Vue 3 адаптируйте собственные пользовательские компоненты и синтаксис, зависящий от Vue.
+```vue
+<Vuetable api-url="/api/articles" :fields="fields" />
+<Vuetable api-url="/api/articles/search" http-method="post" :fields="fields" />
+```
 
-Режим без оформления, Tailwind, декларативные столбцы и облегчённые импорты необязательны;
-существующим таблицам не нужно их применять. Подробные примеры, пограничные случаи и необязательный
-[контракт событий фабрики](https://github.com/Artles777/vuetable-next/blob/main/docs/migration.md#vue-3-automatic-row-render-optimization)
-описаны в расширенных руководствах и не являются предварительными условиями для примеров этого README.
+По умолчанию таблица берёт из тела ответа строки в `data` и пагинацию в `links.pagination`.
+Параметры сортировки отправляются на сервер, и сортирует строки он.
+
+### Использование Axios
+
+Импортировать Axios не нужно. Он устанавливается как зависимость и загружается при первом
+запросе к API. Локальные таблицы и таблицы с собственным `http-fetch` не загружают
+стандартный транспорт. Попадёт ли Axios в отдельный файл,
+[зависит от сборщика](https://github.com/Artles777/vuetable-next/blob/main/docs/bundle-size.md#when-axios-loads).
+
+Примеры ответов, собственный транспорт, нумерация страниц и параллельные запросы описаны в
+руководстве [«Данные и запросы»](https://github.com/Artles777/vuetable-next/blob/main/docs/data-and-requests.md).
+
+## Оформление
+
+| Режим | Настройка | Кто управляет видом? |
+| --- | --- | --- |
+| По умолчанию | CSS Semantic UI и `vuetable-next/style.css` | Ваша тема Semantic UI |
+| Собственный CSS | `unstyled` и при необходимости `vuetable-next/structure.css` | Ваше приложение |
+| Tailwind | `unstyled` и пресет `tailwind.table` | Ваша настройка Tailwind |
+
+```vue
+<script setup>
+import Vuetable from "vuetable-next/vue3/table";
+import { tailwind } from "vuetable-next/themes/tailwind";
+import "vuetable-next/structure.css";
+
+const fields = ["name"];
+const rows = [{ id: 1, name: "Campaign" }];
+</script>
+
+<template>
+  <Vuetable unstyled :css="tailwind.table" :api-mode="false" :fields="fields" :data="rows" />
+</template>
+```
+
+- В Vue 2.6 и 2.7 импортируйте таблицу из `vuetable-next/vue2/table`.
+- Пресет содержит имена классов, **а не готовый CSS**. Сборка Tailwind должна
+  [сканировать пресет](https://github.com/Artles777/vuetable-next/blob/main/docs/theming.md#tailwind-css).
+- Для прокрутки, фиксированного заголовка и закреплённых столбцов нужен `structure.css` или `style.css`.
+
+Подробнее — в [руководстве по оформлению](https://github.com/Artles777/vuetable-next/blob/main/docs/theming.md),
+в том числе об [использовании внутри Vuetify](https://github.com/Artles777/vuetable-next/blob/main/docs/theming.md#default-theme-and-vuetify).
 
 ## Необязательное перетаскивание
 
-Сохраните привычный импорт таблицы. Дополнение DnD и движок перетаскивания
-устанавливаются отдельно, только если они нужны приложению:
+Чтобы пользователи могли менять порядок строк или столбцов, добавьте отдельный пакет
+[`vuetable-dnd`](https://www.npmjs.com/package/vuetable-dnd) и SortableJS:
 
 ```sh
 npm install vuetable-dnd sortablejs
 ```
 
-```vue
-<script setup>
-import { ref } from "vue";
-import { VuetableDraggable } from "vuetable-dnd";
-import "vuetable-next/style.css";
+В нём есть готовая таблица `VuetableDraggable`, а также `useRowDrag` и `useColumnDrag` для
+уже существующей таблицы. Само по себе поле `__handle` из основного пакета только показывает
+значок. Если нужно лишь задать или сохранить порядок столбцов без перетаскивания, хватит
+свойства `columnOrder` основной таблицы.
 
-const rows = ref([
-  { id: 1, name: "Campaign A", revenue: 125 },
-  { id: 2, name: "Campaign B", revenue: 250 }
-]);
-const fields = ref(["__handle", "name", "revenue"]);
-</script>
+Чтобы перетаскивать столбцы в таблице со строкой фильтров, нужен `vuetable-dnd` 1.0.2 или
+новее. Подробнее: [фильтры и перетаскивание](https://github.com/Artles777/vuetable-next/blob/main/docs/filtering.md#drag-and-drop).
 
-<template>
-  <VuetableDraggable
-    v-model:rows="rows"
-    :fields="fields"
-    column-drag
-  />
-</template>
-```
-
-Обёртка сама хранит ref своей таблицы. `__handle` предоставляет ручки перетаскивания строк; `column-drag`
-включает ручки в заголовках. В Vue 2.6/2.7 используйте `:rows.sync="rows"` вместо
-именованного `v-model` для строк из Vue 3.
-Для существующей таблицы подключите `useRowDrag` и/или `useColumnDrag` к её ref;
-`import Vuetable from "vuetable-next"` остаётся поддерживаемым.
-
-```vue
-<script setup>
-import { ref } from "vue";
-import Vuetable from "vuetable-next";
-import { useRowDrag, useColumnDrag } from "vuetable-dnd";
-import "vuetable-next/style.css";
-
-const table = ref(null);
-const rows = ref([
-  { id: 1, name: "Campaign A", revenue: 125 },
-  { id: 2, name: "Campaign B", revenue: 250 }
-]);
-const fields = ["__handle", "name", "revenue"];
-
-useRowDrag(table, { onReorder: event => { rows.value = event.rows; } });
-useColumnDrag(table);
-</script>
-
-<template>
-  <Vuetable ref="table" :fields="fields" :data="rows" :api-mode="false" track-by="id" />
-</template>
-```
-
-В этом примере используется Vue 3. Оставьте только нужный контроллер: `useRowDrag`
-требует обновить массив строк значением `event.rows`; `useColumnDrag(table)` хранит порядок столбцов
-внутри таблицы без дополнительной привязки. Для Vue 2.7 вызывайте те же помощники в
-`setup()` с `ref` из `vue`; для Vue 2.6 используйте `@vue/composition-api` после
-регистрации плагина. См. [пример composable-функций](https://github.com/Artles777/vuetable-next/blob/main/docs/drag-and-drop.md#composables-an-existing-table)
-для обработки загрузки, ошибок и замечаний по версиям Vue.
-
-Массивы вызывающего кода не изменяются. Для перетаскивания строк нужны локальные несортированные данные
-со стабильными уникальными идентификаторами; обновления принимаются через привязку. Перетаскивание столбцов
-работает автоматически с `fields` или дочерними декларативными `<VuetableColumn>`,
-остаётся в пределах непрерывных групп и не перемещает закреплённые столбцы и не пересекает их.
-Для столбцов не нужны привязка порядка или обработчик изменений. Для необязательного
-внешнего управления и сохранения привяжите массив `columnOrder`: в Vue 3 используется
-`v-model:column-order="columnOrder"`, а в Vue 2.6/2.7 —
-`:column-order.sync="columnOrder"`. В нём хранятся имена, а не определения столбцов,
-поэтому пользовательские шаблоны и слоты остаются на месте. Передача массива (даже `[]`)
-включает управляемый режим: приложение должно принять предлагаемое обновление.
-Ручки перетаскивания указателем или касанием также поддерживают перемещение с клавиатуры.
-
-При перетаскивании указателем место назначения обозначается маркером вставки без
-перестановки исходных строк или заголовков до отпускания. При перетаскивании столбца отображается
-плавающее превью видимого заголовка, ячеек и итогов вместе, а не
-перемещается один заголовок. При отпускании в допустимом месте применяется
-одно обновление; отменённые или устаревшие жесты сохраняют текущий порядок.
-Подписи подвала не обязаны перемещаться вместе с бизнес-столбцом: демонстрация объединяет
-две закреплённые служебные ячейки для `Total`, показывает тире под Campaign и сохраняет
-выравнивание числовых итогов по их полям. См. [пример объединённых итогов](https://github.com/Artles777/vuetable-next/blob/main/docs/table-layout.md#merge-totals-cells-without-binding-the-label-to-a-column).
-Служебные столбцы остаются на месте без кнопок перетаскивания столбцов. Настраивайте декоративные
-значки через параметры таблицы `css.handleIcon` и `css.columnDragIcon`:
-передавайте CSS-классы или свои Vue-компоненты SVG/значков без нового prop и
-дополнительной зависимости для значков. См. [примеры пользовательских значков](https://github.com/Artles777/vuetable-next/blob/main/docs/drag-and-drop.md#custom-svg-icons).
-Ручки столбцов по умолчанию появляются слева, отдельно от индикаторов сортировки;
-задайте `css.columnDragPosition: 'right'`, чтобы разместить их с другой стороны.
-
-Перетаскивание отсортированных строк по умолчанию заблокировано. Включите `sorted-row-drag="manual-on-drop"`,
-чтобы предлагать ручной порядок на основе отображаемых отсортированных строк. Принимайте `event.rows`
-и `event.nextSortOrder` вместе в `@reorder`; отменённые или отклонённые перемещения
-сохраняют сортировку. Таблицы с объединёнными ячейками тела приостанавливают перетаскивание по обеим осям,
-а не разделяют объединённый блок.
-
-SortableJS — необязательная peer-зависимость, загружаемая при монтировании включённого контроллера.
-Обычные импорты таблицы не импортируют модуль DnD или его движок. Размер распространяемого
-архива и размер бандла приложения — разные показатели.
-См. [перетаскивание](https://github.com/Artles777/vuetable-next/blob/main/docs/drag-and-drop.md)
-для парных примеров, API, ограничений и сохранения порядка.
+[Дополнение в npm](https://www.npmjs.com/package/vuetable-dnd) ·
+[Дополнение на GitHub](https://github.com/Artles777/vuetable-dnd) ·
+[Руководство по перетаскиванию](https://github.com/Artles777/vuetable-next/blob/main/docs/drag-and-drop.md) ·
+[Живой пример](https://artles777.github.io/vuetable-next/ru/demos/drag-and-drop)
 
 ## TypeScript
 
-Обычно достаточно корневого импорта. Если сборщику нужна явно указанная целевая версия:
+Типы входят в пакет, отдельный `@types` не нужен:
 
 ```ts
-import VuetableForVue2 from "vuetable-next/vue2";
-import VuetableForVue3 from "vuetable-next/vue3";
-import type { VuetableInstance } from "vuetable-next";
-```
-
-Выберите **только точку входа, соответствующую приложению**, а не обе. Обе точки входа
-предоставляют экспорт по умолчанию и именованные экспорты в форматах ESM и CommonJS. Декларации корня и `/vue2`
-переносимы; `/vue3` предоставляет более подробные сгенерированные типы Vue 3.
-Переносимые ref из composable-функций поддерживают `.value`, реактивные входные данные и использование в шаблонах.
-Для нативных типов Vue 3 `Ref`/`ComputedRef` с внутренней меткой типа или для вывода типов `watch()`
-при передаче ref напрямую импортируйте из `/vue3`; с корневой точкой входа наблюдайте за геттером.
-См. [примеры типизации](https://github.com/Artles777/vuetable-next/blob/main/docs/mixins-and-composables.md#typescript-ref-interop).
-
-Публичные типы можно импортировать без добавления исполняемого кода:
-
-```ts
-import type {
-  VuetableField,
-  VuetableProps,
-  VuetableInstance,
-  VuetableColumnCellScope,
-  VuetablePaginationData
-} from "vuetable-next";
+import type { VuetableField, VuetableInstance, VuetableProps } from "vuetable-next";
 
 interface Campaign {
   id: number;
@@ -625,124 +438,65 @@ const fields: VuetableField<Campaign>[] = [{ name: "name", title: "Campaign" }];
 const tableProps: VuetableProps<Campaign, Campaign[]> = {
   fields,
   apiMode: false,
-  data: [{ id: 1, name: "Campaign" }],
-  cellSpan: ({ row }) => row.id === 1 ? { colspan: 2 } : null
+  data: [{ id: 1, name: "Campaign" }]
 };
-
-function campaignLabel(scope: VuetableColumnCellScope<Campaign>): string {
-  return scope.row.name;
-}
 ```
 
-Для нативных типов столбцов, слотов и composable-функций Vue 3 используйте `import type` из
-`"vuetable-next/vue3"`. Импорты только типов удаляются TypeScript; они не
-загружают вторую сборку таблицы или Axios. Пакет предоставляет декларации, но не
-заявляет о всеобъемлющей строгой типизации: прежние точки расширения и некоторые API строк и событий
-намеренно сохраняют `any` ради совместимости. Ответам вашего API по-прежнему
-нужны типы приложения и, где уместно, валидация.
+Большинству приложений подходит корневой импорт. Если сборщику нужна явная точка входа,
+используйте **одну** из двух: `vuetable-next/vue2` или `vuetable-next/vue3`. Типы корневого
+импорта и `/vue2` переносимы между версиями Vue, а `/vue3` даёт собственные типы компонентов
+и ref из Vue 3. В некоторых прежних точках расширения остаётся `any`, и типы не проверяют ответы API.
 
-Типы строк и входных данных необязательны: существующие аннотации без обобщений продолжают работать.
-`VuetableInstance<Campaign>` типизирует текущие строки, а второй параметр,
-например `VuetableInstance<Campaign, Campaign[]>`, также проверяет входные данные `setData()`.
-`useVuetableField({ rowData: campaign })` и `useVuetableFieldCheckbox(...)`
-выводят тип переданной строки. Обобщения не валидируют ответы сервера
-автоматически и не выводят типы каждого слота шаблона Vue. См. [рецепты TypeScript](https://github.com/Artles777/vuetable-next/blob/main/docs/typescript.md)
-для типизированных форматтеров, оболочек API-ответов, composable-функций и DnD без изменения импортов.
-
-SFC не требуется: [примеры TypeScript с `h()` / render](https://github.com/Artles777/vuetable-next/blob/main/docs/migration.md#typescript-render-functions-without-sfcs)
-используют обычную таблицу; `createVuetable()` необязателен и не создаёт render-функции.
+См. [рецепты TypeScript](https://github.com/Artles777/vuetable-next/blob/main/docs/typescript.md),
+[типизацию ref](https://github.com/Artles777/vuetable-next/blob/main/docs/mixins-and-composables.md#typescript-ref-interop)
+и [render-функции без SFC](https://github.com/Artles777/vuetable-next/blob/main/docs/migration.md#typescript-render-functions-without-sfcs).
 
 ## Демонстрации
 
-Из рабочей копии с Node.js 22:
+Попробуйте [живые примеры](https://artles777.github.io/vuetable-next/ru/demos/) в браузере:
+они доступны для Vue 2.6, Vue 2.7 и Vue 3.
+
+![Выбор строк в примере документации для Vue 3](https://raw.githubusercontent.com/Artles777/vuetable-next/main/docs/images/vue3-table.jpg)
+
+Оформление страницы на скриншоте относится к сайту документации, а не к библиотеке.
+
+Чтобы запустить демонстрации из рабочей копии репозитория, используйте Node.js 22 (22.12 или новее):
 
 ```sh
 npm install --legacy-peer-deps --package-lock=false
 npm run demo
 ```
 
-Дождитесь сообщения о готовности **трёх проверенных приложений**, затем откройте выведенный HTTP-адрес и оставьте
-терминал работающим. Команда упаковывает один архив, проверяет изолированные приложения-потребители Vue 2.6,
-Vue 2.7 и Vue 3, затем запускает сервер с их демонстрациями; для первоначальной настройки нужен
-доступ к сети. Не открывайте исходные HTML-файлы сборки как локальные файлы.
-При необходимости используйте `npm run demo -- --port 8001`; эта команда никогда не останавливает существующий сервер.
-
-Попробуйте выбор строк, замену данных, подробности и перезагрузку; изучите идентификаторы, события и ошибки
-на панели текущего состояния. В [руководстве по демонстрациям](https://github.com/Artles777/vuetable-next/blob/main/demo/README.md) описаны
-[декларативные столбцы](https://github.com/Artles777/vuetable-next/blob/main/demo/README.md#declarative-columns),
-[стенд групповой компоновки](https://github.com/Artles777/vuetable-next/blob/main/demo/README.md#grouped-layout-playground),
-[стенд закреплённых столбцов](https://github.com/Artles777/vuetable-next/blob/main/demo/README.md#pinned-columns-playground) и
-[элементы управления фабрикой Vue 3](https://github.com/Artles777/vuetable-next/blob/main/demo/README.md#factory-playground).
-Стенд тем также демонстрирует таблицы без оформления, со смешанными темами и с Tailwind.
-**Vue runtime** выбирает версию приложения; **Feature demos** открывает
-отдельный пример в той же вкладке браузера. На странице тем **All tables**
-управляет фиксированными заголовками и числом строк; переключатели оформления исходной таблицы и тёмного режима расположены
-рядом с отдельными превью, на которые они влияют. Стенд исходного кода Vite —
-отдельный процесс разработки, а не ещё одна среда выполнения в упакованной демонстрации.
-
-![Выбор строк в примере документации для Vue 3](https://raw.githubusercontent.com/Artles777/vuetable-next/main/docs/images/vue3-table.jpg)
-
-<details>
-<summary>Тот же упакованный компонент в Vue 2.6 и Vue 2.7</summary>
-
-![Vue 2.6 + Composition API](https://raw.githubusercontent.com/Artles777/vuetable-next/main/docs/images/vue26-table.jpg)
-![Встроенный Composition API Vue 2.7](https://raw.githubusercontent.com/Artles777/vuetable-next/main/docs/images/vue27-table.jpg)
-
-</details>
-
-На скриншотах — работающие примеры из документации. Оформление сайта и стеклянные
-элементы относятся к документации, а не к самой библиотеке. Реальные клиентские данные не используются.
+Когда все три приложения будут проверены, откройте адрес из терминала. Каждый стенд описан в
+[руководстве по демонстрациям](https://github.com/Artles777/vuetable-next/blob/main/demo/README.md).
 
 ## Разработка
 
-Прочитайте [CONTRIBUTING](https://github.com/Artles777/vuetable-next/blob/main/CONTRIBUTING.md) о настройке, проверках среды выполнения, типов и браузера, а также о PR
-в `main`. Приложите сценарии воспроизведения и фактические результаты проверок, используя
-[шаблон pull request](https://github.com/Artles777/vuetable-next/blob/main/.github/pull_request_template.md).
+Начните с [CONTRIBUTING](https://github.com/Artles777/vuetable-next/blob/main/CONTRIBUTING.md):
+там описаны настройка, проверки и pull request. К сообщению об ошибке приложите небольшой
+пример для воспроизведения и точную версию Vue. Основные проверки:
 
 ```sh
 npm run test -- --run
-npm run test:demo
 npm run lint
 npm run build
 npm run check:package
 ```
 
-`npm run dev` запускает разработку Vue 3 на уровне исходного кода. `dev:2` не является проверкой
-совместимости с Vue 2: проверяйте упакованный пакет в каждой поддерживаемой версии Vue.
-Не редактируйте сгенерированные артефакты рендеринга для фреймворков вручную.
-Для локального архива выполните `npm pack` (его хук `prepack` выполняет сборку и проверки), затем
-установите файл с выведенным именем в приложение, например:
-`npm install /absolute/path/to/vuetable-next/vuetable-next-VERSION.tgz`.
-Используется версия пакета из рабочей копии; ничего не публикуется.
-
-## Совместимость
-
-| Среда выполнения приложения | Заявленная поддержка | Проверенная версия | Плагин Composition API |
-| --- | --- | --- | --- |
-| Vue 2.6 | `^2.6.14` | `2.6.14` | Установите `@vue/composition-api` |
-| Vue 2.7 | Входит в диапазон Vue 2 | `2.7.16` | Не нужен |
-| Vue 3 | `^3.5.3` | `3.5.46` | Не нужен |
-
-Обычное использование Vuetable-2 не требует переписывать таблицы, тему по умолчанию, поля, события,
-методы или пагинацию: измените пути пакета и импортов, а также начальную настройку под версию Vue.
-Новые возможности подключаются явно; облегчённые импорты — необязательная оптимизация объёма загрузки, а не
-обязательная часть миграции. Вашим пользовательским компонентам Vue 3, слотам и render-функциям
-по-прежнему требуется собственная миграция Vue; сторонние расширения нужно проверять в приложении.
-См. [миграцию и публичные экспорты](https://github.com/Artles777/vuetable-next/blob/main/docs/migration.md).
-
-`vue-demi` выбирает отдельно скомпилированные сборки без псевдонимов или исправления
-зависимостей. Проверки приложений-потребителей охватывают рендеринг, реактивные данные, пользовательские поля и миксины,
-выбор строк, события, подробности, методы, очистку, разрешение модулей и декларации;
-для Vue 2.6 также есть проверка потребителя с webpack 4. Эти проверки не охватывают все примеры исходного проекта и все возможные интеграции.
+Руководства на GitHub соответствуют текущему исходному коду и могут описывать изменения,
+которых ещё нет в npm. В какой версии появилось каждое изменение, видно из
+[истории изменений](https://github.com/Artles777/vuetable-next/blob/main/CHANGELOG.md).
 
 ## Ограничения и безопасность
 
-- Vue 2.6 требует Composition API; Vue 2.7 и Vue 3 — нет.
-- Отдельной сборки для подключения скриптом UMD/CDN нет: используйте поддерживаемый сборщик или модульную среду.
-- Для Vue 2 известно [уведомление о безопасности фреймворка](https://github.com/advisories/GHSA-5j4c-8p2g-v4jx) с низкой степенью серьёзности; совместимость не означает, что Vue с завершённым сроком поддержки продолжает получать исправления безопасности.
-- Валидируйте ответы API приложения и пользовательские интеграции; в некоторых прежних точках расширения декларации намеренно сохраняют `any`.
+- Сборки UMD или CDN нет. Нужен сборщик или другая модульная среда.
+- Для Vue 2 известно [уведомление о безопасности](https://github.com/advisories/GHSA-5j4c-8p2g-v4jx)
+  низкой серьёзности. Поддержка Vue 2 в этом пакете не означает, что фреймворк с завершённым
+  сроком поддержки получает исправления безопасности.
+- Проверяйте ответы API и собственные интеграции в приложении.
 
 ## Лицензия и благодарности
 
 [MIT](https://github.com/Artles777/vuetable-next/blob/main/LICENSE) · Сопровождает Artem Alesenko.
-Основано на [Vuetable-2](https://github.com/ratiw/vuetable-2); благодарим первоначальных авторов и участников.
+Основано на [Vuetable-2](https://github.com/ratiw/vuetable-2). Спасибо первоначальным
+авторам и участникам проекта.

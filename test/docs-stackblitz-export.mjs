@@ -11,6 +11,56 @@ import { JSDOM, VirtualConsole } from "jsdom";
 import { exportStackblitz, selectExample } from "../scripts/export-stackblitz.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+
+test("filtering examples demonstrate native model bindings", () => {
+  const vue2 = readFileSync(join(root, "scripts/stackblitz/examples/vue2/filtering/App.vue"), "utf8");
+  const vue3 = readFileSync(join(root, "scripts/stackblitz/examples/vue3/filtering/App.vue"), "utf8");
+  assert.match(vue2, /:column-filters\.sync="boundFilters"/);
+  assert.match(vue3, /v-model:column-filters="boundFilters"/);
+  for (const source of [vue2, vue3]) assert.doesNotMatch(source, /@vuetable:filter-change="acceptFilters"/);
+});
+
+test("filtering examples explicitly own accessible typed checkbox controls", () => {
+  for (const runtime of ["vue2", "vue3"]) {
+    const source = readFileSync(join(root, `scripts/stackblitz/examples/${runtime}/filtering/App.vue`), "utf8");
+    assert.match(source, /<template #filter="scope">/, runtime);
+    assert.match(source, /<fieldset[^>]*class="example-filter-control"/, runtime);
+    assert.match(source, /<legend>/, runtime);
+    assert.match(source, /class="example-filter-choice"/, runtime);
+    assert.match(source, /:checked="scope.value.includes\(option.value\)"/, runtime);
+    assert.match(source, /@change="toggleFilter\(scope, option.value, \$event\)"/, runtime);
+    assert.match(source, /:disabled="scope.disabled"/, runtime);
+    assert.match(source, /UI-kit select/, runtime);
+    assert.doesNotMatch(source, /<select[^>]*\bmultiple\b|vuetable-filter-summary|vuetable-filter-control/, runtime);
+  }
+});
+
+test("filtering examples confine horizontal overflow to the table", () => {
+  for (const runtime of ["vue2", "vue3"]) {
+    const source = readFileSync(join(root, `scripts/stackblitz/examples/${runtime}/filtering/App.vue`), "utf8");
+    assert.match(source, /<div class="filters-table-scroll">\s*<Vuetable/, runtime);
+    assert.match(source, /\.filtering-example \.filters-table-scroll\s*\{[^}]*overflow-x:\s*auto/, runtime);
+  }
+});
+
+test("HL003: filtering SFC filter-cell styles beat later Semantic CSS", () => {
+  for (const runtime of ["vue2", "vue3"]) {
+    const source = readFileSync(join(root, `scripts/stackblitz/examples/${runtime}/filtering/App.vue`), "utf8");
+    const styles = source.match(/<style>([\s\S]*?)<\/style>/)[1];
+    const semantic = readFileSync(join(root, "src/styles/semantic.css"), "utf8");
+    const dom = new JSDOM(`<html data-theme="dark"><head><style>${styles}</style><style>${semantic}</style></head><body><main class="filtering-example"><table class="vuetable vuetable-styled"><thead><tr class="vuetable-filter-row"><td class="vuetable-filter-cell vuetable-semantic-filter-cell"></td></tr></thead></table></main></body></html>`);
+    try {
+      const { document } = dom.window;
+      const cell = document.querySelector("td");
+      const specificity = selector => (selector.match(/\.[\w-]+|\[[^\]]+\]/g) || []).length * 100 + (selector.match(/(?:^|[\s>+~])[a-z][\w-]*/gi) || []).length;
+      for (const [property, token] of [["background", "--example-filter-soft"], ["color", "--example-filter-fg"]]) {
+        const winner = [...document.styleSheets].flatMap(sheet => [...sheet.cssRules]).filter(rule => rule.selectorText && rule.style?.getPropertyValue(property) && cell.matches(rule.selectorText)).sort((first, second) => specificity(first.selectorText) - specificity(second.selectorText)).at(-1);
+        assert.equal(winner?.style.getPropertyValue(property), `var(${token})`, `${runtime}: ${property} must use the app token even when package CSS loads last`);
+      }
+    } finally { dom.window.close(); }
+  }
+});
+
 const temporary = mkdtempSync(join(tmpdir(), "vuetable-stackblitz-test-"));
 after(() => {
   if (process.env.STACKBLITZ_TEST_KEEP === "1" && existsSync(join(temporary, "actual"))) process.stdout.write("Retained projects: " + join(temporary, "actual") + "\n");
@@ -40,6 +90,26 @@ writeFileSync(join(packedAddon, "package.json"), JSON.stringify({
 }));
 const addonArchivePath = join(temporary, "addon.tgz");
 execFileSync("tar", ["-czf", addonArchivePath, "-C", addonDirectory, "package"]);
+const archiveSources = {
+  core: { directory: temporary, option: "archivePath", target: "vuetable-next" },
+  addon: { directory: addonDirectory, option: "addonArchivePath", target: "vuetable-dnd" }
+};
+
+function withExtraFile ({ directory, option }, filename, body, check) {
+  const extraFile = join(directory, "package", filename);
+  const extraArchive = join(temporary, "extra-file.tgz");
+  const outDir = join(temporary, "extra-file-output");
+  try {
+    mkdirSync(dirname(extraFile), { recursive: true });
+    writeFileSync(extraFile, body);
+    execFileSync("tar", ["-czf", extraArchive, "-C", directory, "package"]);
+    check({ archivePath, addonArchivePath, [option]: extraArchive, outDir, expectedPackageVersion: version });
+  } finally {
+    rmSync(join(directory, "package", filename.split("/")[0]), { recursive: true, force: true });
+    rmSync(extraArchive, { force: true });
+    rmSync(outDir, { recursive: true, force: true });
+  }
+}
 
 test("rejects missing archives, stale versions and invalid selection", () => {
   assert.throws(() => exportStackblitz({ expectedPackageVersion: version }), /archivePath/);
@@ -66,13 +136,16 @@ test("rejects an old-name addon archive before installing", () => {
   assert.equal(existsSync(outDir), false);
 });
 
-test("rejects archive files outside the package allowlist before installing", () => {
-  writeFileSync(join(packed, "unowned.txt"), "not a public package artifact");
-  const invalidArchive = join(temporary, "unowned.tgz");
-  execFileSync("tar", ["-czf", invalidArchive, "-C", temporary, "package"]);
-  assert.throws(() => exportStackblitz({ archivePath: invalidArchive, outDir: join(temporary, "invalid"), expectedPackageVersion: version }), /Unowned archive file/);
-  rmSync(join(packed, "unowned.txt"));
-});
+for (const [name, source] of Object.entries(archiveSources)) {
+  test(`rejects ${name} archive files outside the package allowlist before installing`, () => {
+    for (const filename of ["unowned.txt", "notes.md", "docs/CHANGELOG.md", "CHANGELOG.md.bak", "CHANGELOG"]) {
+      withExtraFile(source, filename, "not a public package artifact", options => {
+        assert.throws(() => exportStackblitz(options), { message: `Unowned archive file: ${filename}` });
+        assert.equal(existsSync(options.outDir), false, filename);
+      });
+    }
+  });
+}
 
 test("standalone server serves only local pages and built assets", { timeout: 10000 }, async () => {
   const directory = join(temporary, "server");
@@ -119,12 +192,12 @@ function materialize (directory, files) {
 }
 
 const runtimes = { "vue-2.6": "2.6.14", "vue-2.7": "2.7.16", "vue-3": "3.5.46" };
-const slugs = ["basic", "sorting", "selection", "pagination", "columns", "groups", "fixed-columns", "merged-cells", "details", "themes", "drag-and-drop", "factory"];
+const slugs = ["basic", "sorting", "selection", "pagination", "columns", "groups", "fixed-columns", "merged-cells", "details", "themes", "drag-and-drop", "factory", "filtering"];
 
-test("exports 34 SFC projects sharing three locked compiler bases", { timeout: 240000 }, async () => {
+test("exports 37 SFC projects sharing three locked compiler bases", { timeout: 240000 }, async () => {
   const outDir = join(temporary, "output");
   const result = exportStackblitz({ archivePath, addonArchivePath, outDir, expectedPackageVersion: version });
-  assert.equal(result.files.length, 71);
+  assert.equal(result.files.length, 77);
   for (const [runtime, vue] of Object.entries(runtimes)) {
     const base = JSON.parse(readFileSync(join(outDir, runtime, "base.json")));
     const manifest = JSON.parse(base["package.json"]);
@@ -192,6 +265,10 @@ test("exports 34 SFC projects sharing three locked compiler bases", { timeout: 2
         assert.match(project["App.vue"], /Page \{\{ page \}\} of \{\{ totalPages \}\}/);
         assert.match(project["App.vue"], runtime === "vue-3" ? /totalPages\.value = pagination\.last_page/ : /this\.totalPages = pagination\.last_page/);
       }
+      if (slug === "filtering") {
+        assert.match(project["App.vue"], /pagination-path="pagination"/);
+        assert.match(project["App.vue"], /:local-sort="mode === 'local' && localSort"/);
+      }
       assert.equal(project["main.js"].includes("@vue/composition-api"), runtime === "vue-2.6");
       if (runtime === "vue-2.7") assert.ok(!Object.values(project).some(source => source.includes('from "@vue/composition-api"')));
       if (slug === "factory") assert.ok(Object.keys(project).filter(filename => filename.endsWith(".vue")).length > 1);
@@ -234,6 +311,20 @@ test("exports 34 SFC projects sharing three locked compiler bases", { timeout: 2
   assert.deepEqual(exportStackblitz({ archivePath, addonArchivePath, outDir, expectedPackageVersion: version }).files, result.files);
 });
 
+for (const [name, source] of Object.entries(archiveSources)) {
+  test(`exports a changelog packed only in the ${name} archive`, { timeout: 240000 }, () => {
+    const changelog = `# Changelog\n\n- ${name} release notes\n`;
+    withExtraFile(source, "CHANGELOG.md", changelog, options => {
+      assert.equal(exportStackblitz(options).files.length, 77);
+      for (const runtime of Object.keys(runtimes)) {
+        const base = JSON.parse(readFileSync(join(options.outDir, runtime, "base.json")));
+        const changelogs = Object.entries(base).filter(([filename]) => filename.endsWith("CHANGELOG.md"));
+        assert.deepEqual(changelogs, [[`${source.target}/CHANGELOG.md`, changelog]], runtime);
+      }
+    });
+  });
+}
+
 async function mountProject (directory, query = "") {
   const errors = [];
   const console = new VirtualConsole();
@@ -260,7 +351,7 @@ async function interact (dom, element) {
   await new Promise(resolve => setTimeout(resolve, 50));
 }
 
-test("installs, builds and mounts all 34 actual SFC projects from the supplied archive", { skip: !process.env.STACKBLITZ_TEST_ARCHIVE, timeout: 900000 }, async context => {
+test("installs, builds and mounts all 37 actual SFC projects from the supplied archive", { skip: !process.env.STACKBLITZ_TEST_ARCHIVE, timeout: 900000 }, async context => {
   const outDir = join(temporary, "actual-output");
   assert.ok(process.env.STACKBLITZ_TEST_DND_ARCHIVE, "STACKBLITZ_TEST_DND_ARCHIVE is required alongside STACKBLITZ_TEST_ARCHIVE");
   exportStackblitz({ archivePath: process.env.STACKBLITZ_TEST_ARCHIVE, addonArchivePath: process.env.STACKBLITZ_TEST_DND_ARCHIVE, outDir, expectedPackageVersion: version });
@@ -387,9 +478,13 @@ test("installs, builds and mounts all 34 actual SFC projects from the supplied a
             verifyPage(3);
           }
           if (slug === "columns") {
-            const buttons = document.querySelectorAll("button");
-            const headerAttrsButton = [...buttons].find(button => button.textContent.trim() === "Header attributes");
-            const updateCaptionButton = [...buttons].find(button => button.textContent.trim() === "Update caption");
+            const appButton = label => {
+              const button = [...document.querySelectorAll("button")].find(candidate => candidate.textContent.trim() === label);
+              assert.ok(button, `Application button exists: ${label}`);
+              return button;
+            };
+            const headerAttrsButton = appButton("Header attributes");
+            const updateCaptionButton = appButton("Update caption");
             const nameHeader = document.querySelector('[data-testid="name-header"]');
             const amountHeader = document.querySelector('[data-testid="amount-header"]');
             assert.ok(nameHeader);
@@ -401,7 +496,7 @@ test("installs, builds and mounts all 34 actual SFC projects from the supplied a
                 assert.equal(header.getAttribute("data-testid"), enabled ? `${field}-header` : null);
                 assert.equal(header.getAttribute("title"), enabled ? tooltip : null);
                 assert.equal(header.getAttribute("aria-label"), enabled ? label : null);
-                assert.equal(header.getAttribute("scope"), enabled ? "col" : null);
+                assert.equal(header.getAttribute("scope"), "col", "Native column scope survives custom header attribute removal");
               }
               assert.equal(headerAttrsButton.getAttribute("aria-pressed"), String(enabled));
               assert.equal(nameHeader.id, defaultHeaderId);
@@ -415,22 +510,24 @@ test("installs, builds and mounts all 34 actual SFC projects from the supplied a
             }
             await interact(dom, updateCaptionButton);
             checkHeaderAttrs(true, "Customer · revision 1");
-            await interact(dom, buttons[1]);
+            await interact(dom, appButton("Reverse columns"));
             assert.equal(document.querySelector("th"), amountHeader);
             assert.equal(document.querySelector('[data-testid="name-header"]'), nameHeader, "Reorder preserves keyed header identity");
             checkHeaderAttrs(true, "Customer · revision 1");
-            await interact(dom, buttons[1]);
+            await interact(dom, appButton("Reverse columns"));
             assert.equal(document.querySelectorAll("th").length, 2);
-            await interact(dom, document.querySelector("button"));
+            await interact(dom, appButton("Toggle amount"));
             assert.equal(document.querySelectorAll("th").length, 1);
-            await interact(dom, document.querySelector("button"));
-            await interact(dom, document.querySelectorAll("button")[1]);
+            await interact(dom, appButton("Toggle amount"));
+            await interact(dom, appButton("Reverse columns"));
             assert.match(document.querySelector("th").textContent, /Amount/);
             const restoredAmountHeader = document.querySelector('[data-testid="amount-header"]');
             assert.equal(restoredAmountHeader.getAttribute("title"), "Amount: order total in USD");
             assert.equal(restoredAmountHeader.getAttribute("aria-label"), "Amount");
             await interact(dom, headerAttrsButton);
-            assert.equal(document.querySelector("thead [data-testid], thead [title], thead [aria-label], thead [scope]"), null);
+            assert.equal(document.querySelector("thead th[data-testid], thead th[title], thead th[aria-label]"), null);
+            assert.equal(document.querySelectorAll('thead th[scope="col"]').length, 2, "Both native column scopes remain after custom attributes are removed");
+            assert.deepEqual([...document.querySelectorAll("thead th .vuetable-sort-button")].map(button => button.getAttribute("aria-label")).sort(), ["Sort by Amount", "Sort by Customer · revision 1"].sort(), "Native sort button accessible labels survive custom header attribute removal");
             assert.equal(nameHeader.id, defaultHeaderId);
             assert.equal(nameHeader.className, defaultHeaderClass);
             const rowsBeforeSorting = names();
@@ -443,6 +540,132 @@ test("installs, builds and mounts all 34 actual SFC projects from the supplied a
             await interact(dom, headerAttrsButton);
             assert.equal(nameHeader.getAttribute("aria-label"), "Customer · revision 1");
             assert.ok(nameHeader.classList.contains("sorted-desc"), "Reapplying header attributes preserves sort state");
+          }
+          if (slug === "filtering") {
+            const tableScroller = document.querySelector(".filters-table-scroll");
+            assert.ok(tableScroller?.querySelector(".vuetable"), "The table has a dedicated horizontal scroller on narrow screens");
+            assert.equal(tableScroller.querySelector(".filters-toolbar, .filters-settings, .filters-pagination"), null, "Horizontal table scrolling must not move surrounding controls");
+            const mode = [...document.querySelectorAll("select")].find(control => !control.multiple);
+            const amounts = () => [...document.querySelectorAll("tbody tr[item-index]")].map(row => Number(row.lastElementChild.textContent.trim()));
+            const sortBy = async field => {
+              const button = document.querySelector(`button[aria-label="Sort by ${field}"]`);
+              assert.ok(button, `${runtime}: ${field} exposes an accessible sort action`);
+              await interact(dom, button);
+              const direction = button.closest("th").getAttribute("aria-sort");
+              assert.ok(["ascending", "descending"].includes(direction));
+              assert.match(document.getElementById("filters-sort-status").textContent, new RegExp(`${field}.*${direction}`), "Visible sort status follows the table even when sort clicks stop bubbling");
+            };
+            const choices = () => [...document.querySelectorAll('[data-filter-field="status"] .example-filter-choice')];
+            const selectedLabels = () => choices().filter(choice => choice.querySelector("input").checked).map(choice => choice.textContent.trim()).join();
+            const chooseStatus = async label => {
+              const choice = choices().find(choice => choice.textContent.trim() === label);
+              assert.ok(choice, `App-owned ${label} checkbox is present`);
+              await interact(dom, choice.querySelector("input"));
+            };
+            assert.equal(document.querySelectorAll("select[multiple]").length, 0);
+            assert.equal(choices().length, 3);
+            const state = () => JSON.parse(document.querySelector("pre").textContent);
+            const waitForPagination = async (total, selectedStatus) => {
+              for (let attempt = 0; attempt < 200; attempt++) {
+                await new Promise(resolve => setTimeout(resolve, 10));
+                assert.deepEqual(errors, [], runtime + "/" + slug);
+                const pagination = state().pagination;
+                if (pagination?.total === total && pagination.current_page === 1 && names().length === Math.min(total, 2) &&
+                    (selectedStatus === undefined || selectedLabels() === selectedStatus)) return;
+              }
+              assert.fail(`FILTER-VUE26-MODE-SWITCH ${runtime}/${slug} mode=${mode.value}: pagination did not settle to total ${total}: ${JSON.stringify(state())}; rows=${JSON.stringify(names())}`);
+            };
+            assert.equal(state().pagination, null);
+            assert.equal(names().length, 4);
+            await sortBy("Amount");
+            assert.deepEqual(amounts(), [10, 20, 30, 40], "Local Amount sorts numerically ascending");
+            await sortBy("Amount");
+            assert.deepEqual(amounts(), [40, 30, 20, 10], "Local Amount sorts numerically descending");
+            for (const [field, ascending, descending] of [["Status", [40, 30, 20, 10], [10, 30, 20, 40]], ["Region", [10, 20, 40, 30], [30, 10, 20, 40]]]) {
+              await sortBy(field);
+              assert.deepEqual(amounts(), ascending, `Local ${field} ascending`);
+              await sortBy(field);
+              assert.deepEqual(amounts(), descending, `Local ${field} descending`);
+            }
+            await sortBy("Name");
+            for (const dataMode of ["api", "manager"]) {
+              mode.value = dataMode;
+              mode.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
+              await waitForPagination(4);
+              assert.deepEqual([...document.querySelectorAll("tbody tr[item-index] td:first-child")].map(cell => cell.textContent.trim()), ["Alex", "Jordan"], "FILTER-VUE26-MODE-SWITCH: mode changes preserve Name ascending on the first page");
+              assert.equal(state().pagination.total, 4);
+              assert.equal(state().pagination.current_page, 1);
+              for (const [field, ascending, descending] of [["Status", [40, 30], [10, 30]], ["Region", [10, 20], [30, 10]]]) {
+                await sortBy(field);
+                assert.deepEqual(amounts(), ascending, `${dataMode}: ${field} ascending before pagination`);
+                await sortBy(field);
+                assert.deepEqual(amounts(), descending, `${dataMode}: ${field} descending before pagination`);
+              }
+              await sortBy("Amount");
+              assert.deepEqual(amounts(), [10, 20], `${dataMode}: ascending sort precedes pagination`);
+              await sortBy("Amount");
+              assert.deepEqual(amounts(), [40, 30], `${dataMode}: descending sort precedes pagination`);
+              const nextPage = document.getElementById("filters-next");
+              assert.ok(nextPage && !nextPage.disabled, `${dataMode}: second page is reachable`);
+              await interact(dom, nextPage);
+              assert.deepEqual(amounts(), [20, 10], `${dataMode}: page two retains descending order`);
+              assert.equal(state().pagination.current_page, 2);
+              await sortBy("Name");
+              assert.equal(state().pagination.current_page, 1, "Changing sort returns to page one");
+              assert.deepEqual(amounts(), [10, 20]);
+              await chooseStatus("Closed");
+              await waitForPagination(1);
+              assert.equal(state().pagination.total, 1);
+              assert.equal(state().pagination.current_page, 1);
+              assert.match(document.querySelector("tbody").textContent, /Taylor/);
+              await interact(dom, [...document.querySelectorAll("button")].find(button => button.textContent.trim() === "Clear filters"));
+              await waitForPagination(4);
+              const controlled = [...document.querySelectorAll("label")].find(label => label.textContent.includes("Controlled state")).querySelector("input");
+              const accept = [...document.querySelectorAll("label")].find(label => label.textContent.includes("Accept proposals")).querySelector("input");
+              await interact(dom, controlled);
+              await chooseStatus("Closed");
+              await waitForPagination(1, "Closed");
+              assert.deepEqual(state().filters, { status: ["closed"] });
+              assert.match(document.querySelector("tbody").textContent, /Taylor/);
+              await interact(dom, accept);
+              const requestsBeforeRejection = state().requests;
+              await chooseStatus("Confirmed");
+              await waitForPagination(1, "Closed");
+              assert.deepEqual(state().filters, { status: ["closed"] });
+              assert.equal(state().requests, requestsBeforeRejection);
+              assert.match(document.querySelector("tbody").textContent, /Taylor/);
+              await interact(dom, accept);
+              await interact(dom, [...document.querySelectorAll("button")].find(button => button.textContent.trim() === "Clear filters"));
+              await waitForPagination(4, "");
+              await interact(dom, controlled);
+            }
+            assert.equal(document.getElementById("filters-accept").disabled, true, "Acceptance is disabled outside controlled state");
+            assert.equal(document.getElementById("filters-sort").disabled, true, "Local sorting toggle does not pretend to control server sorting");
+            const requestsBeforePresentation = state().requests;
+            const amountsBeforePresentation = amounts();
+            const paginationBeforePresentation = state().pagination;
+            await interact(dom, document.getElementById("filters-hide"));
+            assert.equal(document.querySelector('[data-filter-field="status"]'), null);
+            assert.deepEqual(amounts(), amountsBeforePresentation, "Hiding a column preserves the loaded manager rows");
+            await interact(dom, document.getElementById("filters-hide"));
+            assert.equal(choices().length, 3);
+            await interact(dom, document.getElementById("filters-fixed"));
+            assert.ok(document.querySelector(".vuetable-body-wrapper.fixed-header"));
+            assert.equal(document.querySelectorAll(".vuetable-filter-row").length, 1);
+            await interact(dom, document.getElementById("filters-fixed"));
+            assert.equal(document.querySelector(".vuetable-body-wrapper.fixed-header"), null);
+            assert.equal(state().requests, requestsBeforePresentation, "Presentation changes do not request new data");
+            assert.deepEqual(amounts(), amountsBeforePresentation, "Restoring normal headers preserves the loaded manager rows");
+            assert.deepEqual(state().pagination, paginationBeforePresentation, "Presentation preserves pagination metadata");
+            mode.value = "local";
+            mode.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
+            await new Promise(resolve => setTimeout(resolve, 50));
+            await sortBy("Amount");
+            await sortBy("Amount");
+            assert.deepEqual(amounts(), [40, 30, 20, 10]);
+            await interact(dom, document.getElementById("filters-sort"));
+            assert.deepEqual(amounts(), [10, 30, 20, 40], "Local sorting disabled restores original source order");
+            assert.equal(document.querySelector('button[aria-label="Sort by Amount"]'), null);
           }
           assert.deepEqual(errors, [], runtime + "/" + slug);
         } finally {
@@ -474,5 +697,5 @@ test("installs, builds and mounts all 34 actual SFC projects from the supplied a
       });
     }
   }
-  assert.equal(count, 34);
+  assert.equal(count, 37);
 });

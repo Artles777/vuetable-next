@@ -49,6 +49,7 @@ const configuration = defineConfig({
       ] },
       { text: 'Build your table', items: [
         { text: 'Table basics', link: '/guide/table-basics' },
+        { text: 'Column filters', link: '/guide/filtering' },
         { text: 'Accessibility', link: '/guide/accessibility' },
         { text: 'Declarative columns', link: '/guide/declarative-columns' },
         { text: 'Layout & grouped headers', link: '/guide/table-layout' },
@@ -76,10 +77,12 @@ const configuration = defineConfig({
         { text: '10 · Themes', link: '/demos/themes' },
         { text: '11 · Drag-and-drop', link: '/demos/drag-and-drop' },
         { text: '12 · Vue 3 factory', link: '/demos/factory' },
+        { text: '13 · Column filters', link: '/demos/filtering' },
       ] },
       { text: 'Explore & contribute', items: [
         { text: 'Demo guide', link: '/demos/guide' },
         { text: 'GitHub Pages site', link: '/guide/github-pages' },
+        { text: 'Design system', link: '/design-system' },
         { text: 'Contributing', link: '/contributing' },
         { text: 'Changelog', link: '/changelog' },
       ] },
@@ -101,11 +104,12 @@ const labels: Record<string, string> = {
   '05 · Declarative columns': '05 · Декларативные колонки', '06 · Grouped headers': '06 · Группы заголовков',
   '07 · Fixed columns': '07 · Закреплённые колонки', '08 · Merged cells': '08 · Объединение ячеек',
   '09 · Detail rows': '09 · Строки деталей', '10 · Themes': '10 · Темы', '11 · Drag-and-drop': '11 · Перетаскивание', '12 · Vue 3 factory': '12 · Фабрика Vue 3',
+  '13 · Column filters': '13 · Фильтры колонок', 'Column filters': 'Фильтры колонок',
   'Start here': 'Начало работы', 'Documentation home': 'Обзор документации', 'Package overview': 'Обзор пакета', 'Installation & first table': 'Установка и первая таблица',
   'Style & data': 'Стили и данные', 'Themes & unstyled mode': 'Темы и режим без стилей', 'Data & requests': 'Данные и запросы', 'Selective imports & bundle size': 'Выборочные импорты и размер',
   'Build your table': 'Возможности таблицы', 'Table basics': 'Основы работы', 'Declarative columns': 'Декларативные колонки', 'Layout & grouped headers': 'Макет и группы заголовков', 'Fixed columns': 'Закреплённые колонки', 'Cell spans': 'Объединение ячеек', 'Optional drag-and-drop': 'Перетаскивание',
   'Extend & migrate': 'Расширение и миграция', 'Mixins & composables': 'Миксины и composables', 'TypeScript recipes': 'Рецепты TypeScript', Migration: 'Миграция',
-  'Explore & contribute': 'Примеры и участие', 'Live playground': 'Интерактивные примеры', 'Demo guide': 'Руководство по демо', 'GitHub Pages site': 'Сайт на GitHub Pages', Contributing: 'Участие в разработке', Changelog: 'История изменений',
+  'Explore & contribute': 'Примеры и участие', 'Live playground': 'Интерактивные примеры', 'Demo guide': 'Руководство по демо', 'GitHub Pages site': 'Сайт на GitHub Pages', 'Design system': 'Дизайн-система', Contributing: 'Участие в разработке', Changelog: 'История изменений',
 };
 const theme = configuration.themeConfig!;
 const localLink = (link?: string) => link?.startsWith('/') && !link.startsWith('/examples/') ? `/ru${link}` : link;

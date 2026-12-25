@@ -9,6 +9,9 @@ import { runInNewContext } from "node:vm";
 import { JSDOM } from "jsdom";
 import { execFileSync } from "node:child_process";
 import { createDemoHandler, loadManifest, parsePort } from "../scripts/serve-demo.mjs";
+import { designSystemCss, inlineDesignSystem } from "../scripts/design-system.mjs";
+
+const dndPage = () => inlineDesignSystem(readFileSync(new URL("dnd.html", import.meta.url), "utf8"));
 
 function fixture (context) {
   const root = mkdtempSync(join(tmpdir(), "vuetable-demo-test-"));
@@ -155,9 +158,221 @@ test("DND-DEMO-FOOTER-01 fixed footer cells retain the complete footer backgroun
   document.body.appendChild(table);
   const footerRule = [...document.styleSheets[0].cssRules].find(rule => rule.selectorText?.split(",").some(selector => selector.includes("tfoot") && selector.includes(".vuetable-fixed-column")));
   assert.ok(footerRule, "Footer fill explicitly overrides the more specific white fixed-column class");
-  assert.equal(footerRule.style.background, "#f4f8f5");
+  assert.equal(footerRule.style.background, "var(--ds-surface-soft)");
   for (const cell of table.querySelectorAll("td")) {
-    assert.equal(dom.window.getComputedStyle(cell).backgroundColor, "rgb(244, 248, 245)", "Every footer cell, including sticky service spans, has the footer fill");
+    assert.equal(dom.window.getComputedStyle(cell).background, "var(--ds-surface-soft)", "Every footer cell, including sticky service spans, has the footer fill");
+  }
+});
+
+function styleRules (rules, supports = false) {
+  return [...rules].flatMap(rule => rule.cssRules
+    ? styleRules(rule.cssRules, supports || /backdrop-filter/.test(rule.conditionText))
+    : [{ selector: rule.selectorText, style: rule.style, supports }]);
+}
+
+function themeTokens (rules, supports = false) {
+  const root = rules.find(rule => rule.selector === ":root, .light, .dark" && rule.supports === supports);
+  assert.ok(root, "Missing :root theme tokens");
+  return Object.fromEntries(Array.from(root.style).filter(name => name.startsWith("--")).map(name => {
+    const value = root.style.getPropertyValue(name);
+    const pair = /^var\(--ds-if-light, (.+?)\) var\(--ds-if-dark, (.+)\)$/.exec(value);
+    assert.ok(pair, `${name} must define both color schemes`);
+    const [, light, dark] = pair;
+    return [name.slice("--ds-".length), { light, dark }];
+  }));
+}
+
+function themeSwitches (css) {
+  const pattern = /(@media [^{}]+ )?(?:\{ )?([^{}]+?) \{ color-scheme: (light|dark); --ds-if-(light|dark): ; --ds-if-(light|dark): initial; \}/g;
+  return [...css.replace(/\s+/g, " ").matchAll(pattern)].map(([, media = "", selector, scheme, inactive, active]) => {
+    assert.equal(active, scheme, `${selector}: active palette must match its color-scheme`);
+    assert.notEqual(inactive, active, `${selector}: exactly one palette can be active`);
+    return [media.trim(), selector.trim(), scheme];
+  });
+}
+
+function hexChannels (color) {
+  assert.match(color, /^#(?:[\da-f]{3}|[\da-f]{6})$/i, `${color} must be opaque`);
+  const digits = color.length === 4 ? [...color.slice(1)].map(digit => digit + digit).join("") : color.slice(1);
+  return [0, 2, 4].map(offset => parseInt(digits.slice(offset, offset + 2), 16));
+}
+
+function contrast (first, second) {
+  const [lighter, darker] = [first, second].map(color => {
+    const [red, green, blue] = hexChannels(color).map(channel => {
+      const value = channel / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  }).sort((left, right) => right - left);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+function overlay (tint, base) {
+  const [red, green, blue, alpha] = tint.match(/[\d.]+/g).map(Number);
+  return `#${hexChannels(base).map((channel, index) => Math.round([red, green, blue][index] * alpha + channel * (1 - alpha)).toString(16).padStart(2, "0")).join("")}`;
+}
+
+test("DND-DEMO-THEME-01 drag playground, site and exported examples read one palette with clear scheme precedence", context => {
+  const source = readFileSync(new URL("dnd.html", import.meta.url), "utf8");
+  const dom = new JSDOM(source);
+  context.after(() => dom.window.close());
+  const document = dom.window.document;
+  const link = document.querySelectorAll("link[data-design-system]");
+  assert.equal(link.length, 1);
+  assert.equal(new URL(link[0].getAttribute("href"), import.meta.url).pathname, new URL("../website/design-system/design-system.css", import.meta.url).pathname);
+  assert.ok(link[0].compareDocumentPosition(document.querySelector("style")) & 4, "Page layout must follow the shared stylesheet");
+  assert.equal(document.documentElement.dataset.dsScheme, "auto", "A standalone page follows the system preference");
+  const shared = designSystemCss();
+  const page = document.querySelector("style").textContent;
+  const rendered = new JSDOM(dndPage());
+  context.after(() => rendered.window.close());
+  assert.equal(rendered.window.document.querySelector("style[data-design-system]").textContent.trim(), shared, "Packed pages carry the source itself, not a copy");
+  assert.equal(rendered.window.document.querySelector("link[data-design-system]"), null);
+  const tokens = themeTokens(styleRules(rendered.window.document.styleSheets[0].cssRules));
+  const site = readFileSync(new URL("../website/.vitepress/theme/style.css", import.meta.url), "utf8");
+  const exporter = readFileSync(new URL("../scripts/export-docs-demos.mjs", import.meta.url), "utf8");
+  for (const [consumer, token, variable] of [
+    [site, "bg", "--vp-c-bg"], [site, "surface-soft", "--vp-c-bg-soft"], [site, "text", "--vp-c-text-1"], [site, "muted", "--vp-c-text-2"], [site, "accent", "--vp-c-brand-1"], [site, "accent-soft", "--vp-c-brand-soft"], [site, "line", "--vp-c-divider"],
+    [site, "orbit-violet", "--site-orbit-violet"], [site, "orbit-cyan", "--site-orbit-cyan"], [site, "grid-line", "--site-grid-color"], [site, "star", "--site-star-color"],
+    [site, "glow-violet", "--site-glow-violet"], [site, "glow-cyan", "--site-glow-cyan"], [site, "shadow", "--site-card-shadow"],
+    [exporter, "bg", "--docs-bg"], [exporter, "text", "--docs-fg"], [exporter, "surface-soft", "--docs-soft"], [exporter, "surface-line", "--docs-line"], [exporter, "accent", "--docs-accent"]
+  ]) {
+    assert.ok(tokens[token], `Missing --ds-${token}`);
+    assert.deepEqual([...consumer.matchAll(new RegExp(`${variable}: ([^;]+);`, "g"))].map(match => match[1]), [`var(--ds-${token})`], `${variable} must alias the shared token once`);
+  }
+  assert.deepEqual(themeSwitches(shared), [
+    ["", ":root", "light"],
+    ["@media (prefers-color-scheme: dark)", ':root:where([data-ds-scheme="auto"])', "dark"],
+    ["", '.light, :root[data-docs-theme="light"]', "light"],
+    ["", '.dark, :root[data-docs-theme="dark"]', "dark"]
+  ], "Light is the default, the system preference is opt-in, and explicit themes override both");
+  assert.equal(shared.match(/color-scheme: (?:light|dark);/g).length, 4, "Every color-scheme change must switch the palette with it");
+  for (const [color] of shared.matchAll(/#[\da-f]{3,8}\b/gi)) {
+    const [red, green, blue] = hexChannels(color);
+    assert.ok(green <= Math.max(red, blue), `${color} reintroduces the legacy green palette`);
+  }
+  assert.doesNotMatch(page, /#[\da-f]{3,8}\b|rgba?\(|--ds-[\w-]+:|color-scheme/i, "The page must not define its own colors or schemes");
+  for (const [, token] of `${shared}${page}`.matchAll(/var\(--([\w-]+)/g)) assert.ok(shared.includes(`--${token}:`), `Undefined shared token --${token}`);
+});
+
+test("DND-DEMO-BACKDROP-01 orbital background stays decorative, uses the site motion and stays out of documentation embeds", context => {
+  const dom = new JSDOM(readFileSync(new URL("dnd.html", import.meta.url), "utf8"));
+  context.after(() => dom.window.close());
+  const document = dom.window.document;
+  const backdrop = document.querySelector(".site-backdrop");
+  assert.equal(backdrop.parentElement, document.body);
+  assert.equal(backdrop.getAttribute("aria-hidden"), "true");
+  assert.equal(backdrop.textContent.trim(), "");
+  assert.equal(backdrop.querySelector("a, button, input, [tabindex], [id], [href]"), null, "Decoration must not add focus targets or page hooks");
+  for (const drawing of backdrop.querySelectorAll("svg")) assert.equal(drawing.getAttribute("focusable"), "false");
+  const style = dom.window.getComputedStyle(backdrop);
+  assert.equal(style.position, "fixed");
+  assert.equal(style.pointerEvents, "none");
+  assert.equal(style.zIndex, "-1", "Decoration paints behind the page content");
+  document.documentElement.dataset.docsExample = "drag-and-drop";
+  assert.equal(dom.window.getComputedStyle(backdrop).display, "none", "The documentation page already draws this background");
+  assert.ok(backdrop.querySelector(".site-globe").classList.contains("ds-motion-orbit"));
+  assert.ok(backdrop.querySelector(".site-constellations").classList.contains("ds-motion-drift"));
+  const site = readFileSync(new URL("../website/.vitepress/theme/SiteBackdrop.vue", import.meta.url), "utf8");
+  for (const motion of ["ds-motion-orbit", "ds-motion-drift"]) assert.ok(site.includes(motion), `The site backdrop shares ${motion}`);
+  assert.doesNotMatch(document.querySelector("style").textContent, /@keyframes|animation|transition|url\(/, "Effects come from the shared stylesheet, never from this page");
+});
+
+test("DND-DEMO-MOTION-01 shared effects reach drag controls, respect reduced motion and never move a table", context => {
+  const dom = new JSDOM(dndPage());
+  context.after(() => dom.window.close());
+  const document = dom.window.document;
+  const [shared] = document.styleSheets;
+  const css = designSystemCss();
+  const declarations = pattern => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, , body]) => pattern.test(body)).map(([, selector, body]) => ({ selector: selector.trim(), body }));
+  assert.match(css, /--ds-transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease, background-color 180ms ease, color 180ms ease;/);
+  assert.match(css, /:is\(:hover, :focus-visible\)::before \{ animation: ds-button-shine 650ms ease-out; \}/);
+  const moved = declarations(/transform: translateY/);
+  assert.deepEqual(moved.map(rule => rule.body.match(/translateY\([^)]*\)/)[0]), ["translateY(-2px)", "translateY(0)"], "Controls lift on hover and settle back when pressed");
+  for (const [index, state] of [":hover", ":active"].entries()) assert.ok(moved[index].selector.endsWith(`:not(:disabled):not([aria-disabled="true"])${state}`), "Disabled controls give no feedback");
+  for (const control of document.querySelectorAll("button, a[data-demo-runtime]")) {
+    assert.ok(control.matches(".ds-button, .ds-tab"), control.outerHTML);
+    assert.equal(dom.window.getComputedStyle(control).transition, "var(--ds-transition)", control.outerHTML);
+  }
+  const reduced = [...shared.cssRules].filter(rule => rule.conditionText === "(prefers-reduced-motion: reduce)");
+  assert.equal(reduced.length, 1);
+  const stopped = property => [...reduced[0].cssRules].filter(rule => rule.style.getPropertyValue(property) === "none" && rule.style.getPropertyPriority(property) === "important").flatMap(rule => rule.selectorText.split(",").map(selector => selector.trim()));
+  for (const [properties, pattern] of [[["animation", "transition"], /(?:^|[\s;])(?:animation|transition): (?!none)/], [["transform"], /transform: translateY/]]) {
+    for (const { selector } of declarations(pattern).filter(rule => rule.selector.startsWith(".") || rule.selector.startsWith(":is"))) {
+      const suffix = selector.endsWith("::before") ? "::before" : "";
+      const classes = selector.match(/\.ds-[\w-]+/g);
+      assert.ok(classes, selector);
+      for (const property of properties) for (const name of classes) assert.ok(stopped(property).includes(name + suffix), `Reduced motion must stop ${property} on ${name}${suffix}`);
+    }
+  }
+  for (const frames of [...shared.cssRules].filter(rule => rule.name)) {
+    for (const frame of frames.cssRules) for (const property of Array.from(frame.style)) assert.ok(["transform", "opacity"].includes(property), `${frames.name} animates ${property} and would relayout the page`);
+  }
+  for (const mount of document.querySelectorAll("[data-dnd-demo] > div")) {
+    assert.equal(mount.closest(".ds-button, .ds-tab, .ds-field, .ds-band, .ds-heading-mark, .ds-motion-orbit, .ds-motion-drift"), null, "Tables stay outside every blurred or moving element");
+  }
+});
+
+test("DND-DEMO-GLASS-01 glass has an opaque fallback and never blurs an ancestor of a table", context => {
+  const dom = new JSDOM(dndPage());
+  context.after(() => dom.window.close());
+  const document = dom.window.document;
+  const rules = [...document.styleSheets].flatMap(sheet => styleRules(sheet.cssRules));
+  const fallback = themeTokens(rules).glass;
+  const glass = themeTokens(rules, true).glass;
+  for (const scheme of ["light", "dark"]) {
+    hexChannels(fallback[scheme]);
+    assert.match(glass[scheme], /^rgba\(\d+, \d+, \d+, \.\d+\)$/, `${scheme}: supported glass is translucent`);
+  }
+  const blurred = rules.filter(rule => rule.style.getPropertyValue("backdrop-filter"));
+  assert.ok(blurred.length > 0);
+  for (const rule of blurred) assert.equal(rule.supports, true, `${rule.selector}: blur must stay behind @supports`);
+  const mounts = document.querySelectorAll("[data-dnd-demo] > div");
+  assert.equal(mounts.length, 3);
+  for (const rule of rules) {
+    if (!rule.selector || !["backdrop-filter", "-webkit-backdrop-filter", "filter", "transform", "perspective", "contain", "will-change", "animation"].some(name => rule.style.getPropertyValue(name))) continue;
+    for (const mount of mounts) assert.equal(mount.closest(rule.selector.replace(/::(?:before|after)/g, "")), null, `${rule.selector}: a containing block would offset fixed-position drag previews`);
+  }
+});
+
+test("DND-DEMO-CONTRAST-01 table and control text stays readable on opaque surfaces in both schemes", context => {
+  const dom = new JSDOM(dndPage());
+  context.after(() => dom.window.close());
+  const tokens = themeTokens(styleRules(dom.window.document.styleSheets[0].cssRules));
+  for (const scheme of ["light", "dark"]) {
+    for (const surface of ["bg", "glass", "surface", "surface-soft", "surface-hover", "surface-active"]) {
+      for (const foreground of ["text", "muted", "accent"]) {
+        const ratio = contrast(tokens[foreground][scheme], tokens[surface][scheme]);
+        assert.ok(ratio >= 4.5, `${scheme}: ${foreground} on ${surface} is ${ratio.toFixed(2)}:1`);
+      }
+    }
+    assert.ok(contrast(tokens.warning[scheme], tokens.glass[scheme]) >= 4.5, `${scheme}: rejected status`);
+    for (const surface of ["bg", "glass", "surface-soft"]) {
+      assert.ok(contrast(tokens.accent[scheme], overlay(tokens["accent-soft"][scheme], tokens[surface][scheme])) >= 4.5, `${scheme}: selected control on ${surface}`);
+    }
+  }
+});
+
+test("DND-DEMO-FALLBACK-01 tables and controls stay themed, opaque and readable without light-dark() support", context => {
+  const dom = new JSDOM(dndPage());
+  context.after(() => dom.window.close());
+  const css = [...dom.window.document.querySelectorAll("style")].map(style => style.textContent).join("\n");
+  assert.doesNotMatch(css, /light-dark\(|color-mix\(|okl(?:ab|ch)\(|\brgb\(/, "Unsupported color syntax would invalidate the whole palette in older browsers");
+  const rules = [...dom.window.document.styleSheets].flatMap(sheet => styleRules(sheet.cssRules)).filter(rule => !rule.supports);
+  const tokens = themeTokens(rules);
+  const declared = (selector, property) => rules.find(rule => rule.selector === selector)?.style.getPropertyValue(property);
+  for (const scheme of ["light", "dark"]) {
+    const resolve = value => value.replace(/var\(--ds-([\w-]+)\)/g, (reference, token) => tokens[token][scheme]);
+    for (const [token, pair] of Object.entries(tokens)) {
+      assert.match(pair[scheme], /^(?:#[\da-f]{3}|#[\da-f]{6}|rgba\(\d+, \d+, \d+, \.\d+\))$/i, `${scheme}: --ds-${token} needs a widely supported color`);
+    }
+    for (const selector of [".ds-button, .ds-tab", ".ds-field", ".table-stage, table", "th", ".vuetable-fixed-column", "th.vuetable-fixed-column", "tbody tr:hover > td", ".vuetable-detail-row td", "tfoot td, tfoot td.vuetable-fixed-column"]) {
+      const background = declared(selector, "background") || declared(selector, "background-color");
+      assert.ok(background, `${selector} needs a background outside @supports`);
+      const color = declared(selector, "color") || declared(".ds-page", "color");
+      assert.ok(contrast(resolve(color), resolve(background)) >= 4.5, `${scheme}: ${selector} must stay opaque and readable`);
+    }
   }
 });
 

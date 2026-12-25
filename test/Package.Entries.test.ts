@@ -16,8 +16,8 @@ describe("lean package contract", () => {
     expect(packageJson.exports[`./${runtime}/table` as "./vue2/table" | "./vue3/table"].import).toBe(`./dist/${runtime}-table.js`);
   });
 
-  it("keeps the 1.5.2 core version and ordinary entry contract unchanged", () => {
-    expect(packageJson.version).toBe("1.5.2");
+  it("keeps the 1.6.0 core version and ordinary entry contract unchanged", () => {
+    expect(packageJson.version).toBe("1.6.0");
     expect(Object.keys(packageJson.exports)).toEqual([
       ".", "./vue2", "./vue3", "./vue2/table", "./vue3/table", "./themes/tailwind",
       "./structure.css", "./themes/semantic.css", "./style.css", "./package.json"
@@ -26,6 +26,13 @@ describe("lean package contract", () => {
     expect(packageJson.module).toBe("./dist/index.js");
     expect(packageJson.types).toBe("./dist/public.d.ts");
     expect(JSON.stringify(packageJson.typesVersions)).not.toMatch(/dnd/i);
+  });
+
+  it("publishes the changelog with the packaged version as its latest release", () => {
+    expect(packageJson.files).toContain("CHANGELOG.md");
+    for (const filename of ["CHANGELOG.md", "website/translations/ru/CHANGELOG.md"]) {
+      expect(readFileSync(resolve(filename), "utf8").match(/^## \[([^\]]+)\] - \d{4}-\d{2}-\d{2}$/m)?.[1], filename).toBe(packageJson.version);
+    }
   });
 
   it("has no addon or Sortable dependencies, shims or archive exclusions", () => {

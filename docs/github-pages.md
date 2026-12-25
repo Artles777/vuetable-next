@@ -98,6 +98,8 @@ npm run docs:dev
 Edit `docs/*.md` or the root README, then restart the content-generation command
 to copy the Markdown guides into the website's ignored generated source. Edit
 the website's theme and landing pages in `website/`, not the generated files.
+Buttons, tabs, fields, panels and colors come from the shared
+[design system](../website/pages/design-system.md), which the live demos use too.
 
 For faster local iteration, an explicitly retained full consumer manifest can
 be reused:

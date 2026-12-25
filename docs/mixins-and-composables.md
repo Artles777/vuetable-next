@@ -10,6 +10,7 @@
 - [2. Checkbox field: mixin → composable](#2-checkbox-field-mixin--composable)
 - [3. Pagination controls: mixin → composable](#3-pagination-controls-mixin--composable)
 - [4. Pagination summary: mixin → composable](#4-pagination-summary-mixin--composable)
+- [5. Column filter: mixin → composable](#5-column-filter-mixin--composable)
 - [Defaults, reactivity and extension](#defaults-reactivity-and-extension)
 - [TypeScript ref interop](#typescript-ref-interop)
 
@@ -27,6 +28,7 @@ and names you control. Both approaches work on Vue 2.6, Vue 2.7 and Vue 3.
 | `VuetableFieldCheckboxMixin` | `useVuetableFieldCheckbox(props)` | Field bindings, row/page selection and indeterminate checkbox state |
 | `VuetablePaginationMixin` | `useVuetablePagination(options)` | Page state, page-window calculations, CSS and page-change callbacks |
 | `VuetablePaginationInfoMixin` | `useVuetablePaginationInfo(options)` | Pagination summary text, empty text, CSS and reset |
+| `VuetableFilterMixin` | `useVuetableFilter(props)` | Current column-filter state and actions, with explicit or injected table context |
 
 ```js
 import {
@@ -34,10 +36,12 @@ import {
   VuetableFieldCheckboxMixin,
   VuetablePaginationMixin,
   VuetablePaginationInfoMixin,
+  VuetableFilterMixin,
   useVuetableField,
   useVuetableFieldCheckbox,
   useVuetablePagination,
-  useVuetablePaginationInfo
+  useVuetablePaginationInfo,
+  useVuetableFilter
 } from "vuetable-next";
 ```
 
@@ -387,6 +391,121 @@ export default {
 Supply an endpoint matching the [API response format](data-and-requests.md#get-post-and-response-shape).
 The controls use `current_page` and `last_page`; the summary uses `from`, `to`
 and `total`. Call `resetData()` when the parent resets the displayed data.
+
+## 5. Column filter: mixin → composable
+
+For inline slots and a reusable component **without** a helper, see the
+[filter-control comparison](filtering.md#reusable-controls-with-and-without-helpers).
+These helpers share the same logic; they do not render controls or own a second
+filter model.
+
+### Options API mixin
+
+**`StatusFilter.vue`**
+
+```vue
+<template>
+  <div v-if="filterAvailable">
+    <button v-for="option in filterOptions" :key="typeof option.value + ':' + String(option.value)"
+      type="button" :disabled="filterDisabled" :aria-pressed="String(filterValue.includes(option.value))"
+      @click="setFilterValue([option.value])">{{ option.label }}</button>
+    <button type="button" :disabled="!filterActive" @click="clearFilter()">Clear</button>
+    <p v-if="filterDisabledReason" role="status">{{ filterDisabledReason }}</p>
+  </div>
+</template>
+
+<script>
+import { VuetableFilterMixin } from "vuetable-next";
+
+export default {
+  mixins: [VuetableFilterMixin]
+};
+</script>
+```
+
+The mixin declares `fieldName` (required string) and `filtering` (optional
+`VuetableFilteringScope | null`). It also works when the component defines its
+own `setup()`; do not shadow its `filter*` bindings or methods.
+
+Try it in the [live filtering demo](../website/pages/examples/filtering.md). Its
+**Control implementation** selector starts on **VuetableFilterMixin**; choose
+**Filter slot** to compare the same controls without the mixin. Pick Vue 2.6, 2.7
+or 3, then open **StackBlitz** to edit the mixin component in `FilterChoices.vue`.
+
+### Composable alternative
+
+Keep exactly the same template and replace the script:
+
+```vue
+<script>
+import { useVuetableFilter } from "vuetable-next";
+
+export default {
+  props: {
+    fieldName: { type: String, required: true },
+    filtering: { type: Object, default: null }
+  },
+  setup (props) {
+    return useVuetableFilter(props);
+  }
+};
+</script>
+```
+
+Pass the reactive `props` object, not a destructured snapshot. Returned state
+bindings are refs: read `.value` in JavaScript; templates unwrap them.
+
+Register `StatusFilter` in the parent and place it inside the table:
+
+```vue
+<Vuetable :fields="fields" :data="rows" :api-mode="false">
+  <template #filter-status>
+    <StatusFilter field-name="status" />
+  </template>
+</Vuetable>
+```
+
+`fields` must configure the `status` column's `filter.options` as in the
+[filtering guide](filtering.md). Context comes from the nearest injected table
+unless a non-null `filtering` prop overrides it. Both `null` and `undefined`
+fall back to injection; they do not disable it. Nested tables resolve to the
+nearest provider. Controls rendered inside the `filterSummary` or `tableHeader`
+slot can also receive that slot's filtering scope explicitly, as in the
+[explicit scope example](filtering.md#reusable-controls-with-and-without-helpers).
+
+These helpers are not suited to a component beside the table: it cannot inherit
+the table's context, slot scopes are not visible outside their slots, and the
+table ref has no `filtering` property. Give such a component plain props and
+events connected to your controlled `columnFilters` model, or call the public
+`setColumnFilter`/`clearColumnFilters` methods on the table ref.
+
+| Binding | Meaning |
+| --- | --- |
+| `filterAvailable` | The current `getFilter(fieldName)` scope exists |
+| `filterActive` | That scope has selected values |
+| `filterValue` | Readonly array of current selected values |
+| `filterOptions` | Readonly array of current options |
+| `filterDisabled` | Setting values is blocked |
+| `filterDisabledReason` | Current scope's reason, or `null` |
+| `setFilterValue(values): boolean` | Delegate to the current scope's `setValue(values)` unless disabled |
+| `clearFilter(): boolean` | Delegate to the current available scope's `clear()`, even when disabled |
+
+Without a matching column or context, `filterAvailable` and `filterActive` are
+`false`, both arrays are empty, `filterDisabled` is `true`, and
+`filterDisabledReason` is `null`; both actions return `false`. There is no
+invented unavailable-message translation. Clearing an available disabled filter
+is allowed so accepted stale criteria can be reset. A `true` result only means
+the existing controller proposed a change, not that a controlled parent accepted
+it or a request succeeded. State always follows the controller; neither helper
+keeps optimistic local selections. No `field` or `labels` binding is exposed.
+
+The typed option key preserves distinctions between `0`, `false` and `""`;
+do not use `option.value || index` or stringify without its type prefix.
+`String(...)` in `aria-pressed` keeps the `"false"` state on Vue 2, which removes
+attributes bound to a boolean `false`.
+Import helpers from the full `vuetable-next`, `vuetable-next/vue2` or
+`vuetable-next/vue3` entry. Lean `vue2/table` and `vue3/table` entries remain
+unchanged: import the table there and the helper separately from `vuetable-next`.
 
 ## Defaults, reactivity and extension
 

@@ -22,6 +22,66 @@ export type VuetableClassValue = string | Record<string, boolean> | readonly Vue
 
 export type VuetableCellClass<Row = any, Value = any> = VuetableClassValue | ((value: Value, row: Row, rowIndex: number, field: VuetableField<Row, Value>) => VuetableClassValue);
 
+export type VuetableFilterValue = string | number | boolean;
+export type VuetableColumnFilters = Readonly<Record<string, readonly VuetableFilterValue[]>>;
+export type VuetableFilterParamValue = VuetableFilterValue | readonly VuetableFilterValue[];
+export type VuetableFilterParams = Readonly<Record<string, VuetableFilterParamValue>>;
+export type VuetableFilterParamsMapper = (filters: VuetableColumnFilters) => VuetableFilterParams;
+
+export interface VuetableFilterOption {
+  readonly value: VuetableFilterValue;
+  readonly label: string;
+}
+
+export interface VuetableColumnFilter<Row = any, Value = unknown> {
+  readonly options: readonly VuetableFilterOption[];
+  readonly param?: string;
+  readonly predicate?: (value: Value | null | undefined, selected: readonly VuetableFilterValue[], row: Row, field: VuetableField<Row, Value>) => boolean;
+}
+
+type VuetableFilterMetadata = string | number | boolean | object;
+
+export interface VuetableFilterChangeMeta {
+  readonly reason: "set" | "clear" | "clear-all" | "configuration";
+  readonly field: string | null;
+  readonly previous: VuetableColumnFilters;
+}
+
+export interface VuetableFilterError {
+  readonly code: "invalid-state" | "invalid-field-filter" | "invalid-filter-params" | "filter-param-collision" | "predicate-error" | "unsupported-data-mode";
+  readonly message: string;
+  readonly field?: string;
+  readonly keys?: readonly string[];
+}
+
+export interface VuetableFilterLabels {
+  unavailable: string;
+}
+
+export interface VuetableFilterScope<Row = any> {
+  readonly field: VuetableField<Row>;
+  readonly value: readonly VuetableFilterValue[];
+  readonly options: readonly VuetableFilterOption[];
+  readonly disabled: boolean;
+  readonly disabledReason: string | null;
+  readonly labels: VuetableFilterLabels;
+  setValue(values: readonly VuetableFilterValue[]): boolean;
+  clear(): boolean;
+}
+
+export interface VuetableFilteringScope<Row = any> {
+  readonly state: VuetableColumnFilters;
+  readonly activeFilters: readonly VuetableFilterScope<Row>[];
+  readonly error: VuetableFilterError | null;
+  getFilter(field: string): VuetableFilterScope<Row> | undefined;
+  setColumnFilter(field: string, values: readonly VuetableFilterValue[]): boolean;
+  clearColumnFilters(field?: string): boolean;
+}
+
+export interface VuetableDataManagerContext {
+  readonly columnFilters: VuetableColumnFilters;
+}
+
 export interface VuetableAriaLabels {
   sortColumn(column: string): string;
   selectAllRows: string;
@@ -49,6 +109,7 @@ export type VuetableFormatter<Row = any, Value = any> = 0 extends (1 & Value)
   : (value: Value, table: VuetableInstance<Row>, row: Row, field: VuetableField<Row, Value>, ...args: any[]) => any;
 
 export interface VuetableField<Row = any, Value = any> {
+  filter?: VuetableColumnFilter<Row, Value> | VuetableFilterMetadata | null;
   headerAttrs?: VuetableHeaderAttrs | null;
   fixed?: "left" | "right";
   fixedOrder?: number;
@@ -65,6 +126,12 @@ export interface VuetableField<Row = any, Value = any> {
 }
 
 export interface VuetableProps<Row = any, Data = any> {
+  columnFilters?: VuetableColumnFilters;
+  "onUpdate:columnFilters"?: (next: VuetableColumnFilters) => void;
+  initialColumnFilters?: VuetableColumnFilters;
+  filterParams?: VuetableFilterParamsMapper;
+  filterLabels?: Partial<VuetableFilterLabels>;
+  dataManager?: ((sortOrder: any, pagination: any, context?: VuetableDataManagerContext) => any) | null;
   ariaLabels?: Partial<VuetableAriaLabels>;
   unstyled?: boolean;
   fixedMode?: "edges" | "in-place";
@@ -99,6 +166,9 @@ export interface VuetableProps<Row = any, Data = any> {
 }
 
 export interface VuetableInstance<Row = any, Data = any> {
+  readonly columnFilters: VuetableColumnFilters;
+  setColumnFilter(field: string, values: readonly VuetableFilterValue[]): boolean;
+  clearColumnFilters(field?: string): boolean;
   readonly bodySpansActive: boolean;
   tableContext: { readonly bodySpansActive: boolean; [key: string]: any };
   $props: VuetableProps<Row, Data>;

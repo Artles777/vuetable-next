@@ -189,3 +189,5 @@ See [DnD examples](drag-and-drop.md) for wrapper and ref-based integration.
   describe data; they do not check it at runtime.
 - Errors on explicitly typed rows or payloads are useful diagnostics. Omit
   the optional generics when preserving a deliberately dynamic integration.
+- Filter state, options, mapper and slot-scope types are listed in the
+  [column filters guide](filtering.md#typescript).

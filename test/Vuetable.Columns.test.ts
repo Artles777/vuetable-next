@@ -3,11 +3,43 @@ import { compile, defineComponent, h, nextTick, ref, Fragment } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Vuetable from "../src/components/Vuetable.vue";
 import * as library from "../src/index";
+import { useVuetableColumns } from "../src/components/useVuetableColumns";
 
 const Column = (library as any).VuetableColumn || { name: "MissingColumn", render: () => null };
 enableAutoUnmount(afterEach);
 
 describe("declarative columns", () => {
+  it.each(["ordinary", "service", "invalid-param", "invalid-options"])("stabilizes regenerated %s predicates within one declaration-input epoch", scenario => {
+    const fields = ref<any[]>([]);
+    const columns = useVuetableColumns({ fields, normalize: field => ({ ...field }), warn: vi.fn() });
+    const option = { value: "new", label: "New" };
+    const options = scenario === "invalid-options" ? [option, option] : [option];
+    const epoch = {};
+    const declare = (inputEpoch: object, title: string, wanted: string, label = "New") => {
+      const predicate = (value: unknown) => value === wanted;
+      columns.discover([h(Column, { field: scenario === "service" ? "__sequence" : "status", label: title,
+        filter: { options: options.map(item => ({ ...item, label })), predicate, ...(scenario === "invalid-param" ? { param: "" } : {}) } })], inputEpoch);
+      columns.reconcile();
+      return predicate;
+    };
+    const initialPredicate = declare(epoch, "Before", "new");
+    const originalFields = fields.value;
+    const field = fields.value[0];
+    const initialFilter = field.filter;
+    declare(epoch, "After", "new");
+    expect(field.title).toBe("After");
+    expect(field.filter).toBe(initialFilter);
+    expect(field.filter.predicate).toBe(initialPredicate);
+    declare(epoch, "After", "new", "Renamed");
+    expect(field.filter.options[0].label).toBe("Renamed");
+    expect(field.filter.options).toHaveLength(options.length);
+    if (scenario === "invalid-param") expect(field.filter.param).toBe("");
+    const changedPredicate = declare({}, "After", "old", "Renamed");
+    expect(field.filter.predicate).toBe(changedPredicate);
+    expect(field.filter.predicate("old")).toBe(true);
+    expect(fields.value).toBe(originalFields);
+    expect(fields.value[0]).toBe(field);
+  });
   it.each([false, true])("reports only newly introduced marker diagnostics across renders (silent=%s)", async silent => {
     const diagnostic = vi.spyOn(console, "error").mockImplementation(() => {});
     const markers = ref(["name", "name", "name", "", ""]);

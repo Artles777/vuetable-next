@@ -23,6 +23,7 @@ assert.doesNotMatch(JSON.stringify(packageJson.typesVersions), /dnd|sortable/i);
 
 for (const declaration of [
   "reactivity.d.ts", "components/useVuetableField.d.ts", "components/useVuetableFieldCheckbox.d.ts",
+  "components/useVuetableFilter.d.ts",
   "components/useVuetablePagination.d.ts", "components/useVuetablePaginationInfo.d.ts", "helpers/toValue.d.ts"
 ]) {
   const source = await readFile(new URL(`../dist/portable/${declaration}`, import.meta.url), "utf8");
@@ -32,6 +33,12 @@ for (const declaration of [
     assert.ok(specifier.endsWith(".js"), `${declaration} needs a NodeNext-compatible import: ${specifier}`);
   }
 }
+
+const filterDeclaration = await readFile(new URL("../dist/portable/components/useVuetableFilter.d.ts", import.meta.url), "utf8");
+assert.match(filterDeclaration, /from\s*["']\.\.\/\.\.\/types\/components\/VuetablePublicTypes\.js["']/,
+  "The portable filter helper must resolve the published public types");
+assert.doesNotMatch(filterDeclaration, /vuetableFilterBindings/,
+  "The portable filter helper must not expose its private adapter");
 
 for (const entry of [".", "./vue2", "./vue3", "./vue2/table", "./vue3/table", "./themes/tailwind"]) {
   assert.ok(packageJson.exports[entry], `Missing ${entry} export`);
@@ -104,9 +111,12 @@ for (const target of ["vue2", "vue3"]) {
         `${entry}.${format} must not reach DnD or Sortable`);
     }
   }
-  assert.doesNotMatch(lean, /VuetablePaginationMixin|VuetableFieldMixin|promise-polyfill/,
-    `${target} component entry must not include legacy installers, pagination or global polyfills`);
+  assert.doesNotMatch(lean, /VuetablePaginationMixin|VuetableFieldMixin|\bVuetableFilterMixin\b|\buseVuetableFilter\b|promise-polyfill/,
+    `${target} component entry must not include legacy installers, pagination, filter helpers or global polyfills`);
   assert.match(bundle, /VuetableFieldMixin/);
+  for (const name of ["VuetableFilterMixin", "useVuetableFilter"]) {
+    assert.match(bundle, new RegExp(`\\b${name}\\b`), `${target} must export ${name}`);
+  }
   assert.match(bundle, /VuetablePaginationMixin/);
   for (const name of ["VuetableColumn", "useVuetableField", "useVuetableFieldCheckbox", "useVuetablePagination", "useVuetablePaginationInfo", "createVuetable"]) {
     assert.ok(bundle.includes(name), `${target} must export ${name}`);
@@ -195,6 +205,7 @@ assert.equal(packed.status, 0, packed.stderr);
 const [archive] = JSON.parse(packed.stdout);
 assert.ok(archive.files.every(file => !/(?:^|\/)(?:website|\.vitepress|\.generated|\.github|node_modules)(?:\/|$)/.test(file.path)),
   "Published archives must not contain the documentation website, deployment files or installed tooling");
+assert.ok(archive.files.some(file => file.path === "CHANGELOG.md"), "Published archives must include CHANGELOG.md");
 for (const dependencies of [packageJson.dependencies, packageJson.optionalDependencies, packageJson.peerDependencies]) {
   assert.ok(!dependencies?.vitepress, "Installing the library must not install VitePress");
 }

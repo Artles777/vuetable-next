@@ -13,6 +13,7 @@
 - [Optional drag-and-drop playground](#optional-drag-and-drop-playground)
 - [Source code for site examples](#source-code-for-site-examples)
 - [Detail rows playground](#detail-rows-playground)
+- [Column filters playground](#column-filters-playground)
 
 ---
 
@@ -357,3 +358,24 @@ table with `detail-row-mode="accordion"`, `local-sort`, `sort-reset` and
 Repeat on Vue 2.6, Vue 2.7 and Vue 3. See
 [accordion detail rows](../docs/table-basics.md#accordion-detail-rows) and
 [automatic local sorting](../docs/table-basics.md#automatic-local-sorting).
+
+## Column filters playground
+
+The overview's **Column filters · local, API and data manager** section uses the
+general `filter` slot with checkboxes owned by the demo page. One set of controls
+filters a local array, a mock API or a `dataManager`.
+
+1. Select **New** and **Confirmed** under Status, then **Europe** under Region.
+   Values within a column use OR; different columns use AND.
+2. Click **Amount** twice. The complete filtered source is sorted, not just the
+   visible page.
+3. Change **Data mode** to **Mock API**. Each accepted change makes one simulated
+   request with array parameters and returns to page 1.
+4. Under **Advanced settings**, turn on **Controlled state**, then turn off
+   **Accept proposals**. New selections are rejected and the rows do not change.
+5. Hide the Status column while it is filtered. Its filter stays active until you
+   use **Clear filters**.
+6. Turn on **Fixed header**. The filter row stays with the header while the body scrolls.
+
+Repeat on Vue 2.6, Vue 2.7 and Vue 3. See the [column filters guide](../docs/filtering.md)
+for state, API parameters and [drag-and-drop requirements](../docs/filtering.md#drag-and-drop).

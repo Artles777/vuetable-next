@@ -35,7 +35,7 @@ function remove (directory, file) {
 test("the repository passes the feature-surface gate", () => {
   assert.deepEqual(verifyFeatureSurface({ root }), []);
   assert.deepEqual(fixture(), []);
-  assert.deepEqual(features.map(feature => feature.id), ["detail-row-mode", "local-sort", "rendering-context", "accessibility"]);
+  assert.deepEqual(features.map(feature => feature.id), ["detail-row-mode", "local-sort", "rendering-context", "accessibility", "filtering"]);
 });
 
 test("every manifest feature covers runtime, types, tests, docs, site, examples, demo and changelog layers", () => {
@@ -56,6 +56,26 @@ test("every manifest feature covers runtime, types, tests, docs, site, examples,
 });
 
 for (const [name, mutate, expected] of [
+  ["a missing filtering guide", directory => remove(directory, "docs/filtering.md"),
+    [/filtering: missing guide \(EN\)/]],
+  ["missing filtering consumer wiring", directory => rewrite(directory, "scripts/verify-consumers.mjs", '["filters-state.cjs", root]', '["filters-skip.cjs", root]'),
+    [/filtering: packed consumer wiring/]],
+  ["missing filter-row addon verification", directory => rewrite(directory, "scripts/verify-consumers.mjs", '"test/consumers/filters-dnd-state.cjs"', '"test/consumers/filters-skip.cjs"'),
+    [/filtering: packed consumer wiring/]],
+  ["a missing filtering overview bundle", directory => rewrite(directory, "scripts/verify-consumers.mjs", 'require("./filters-browser.cjs")', 'require("./filters-skip.cjs")'),
+    [/filtering: packed consumer wiring/]],
+  ["missing repeated filter parameter documentation", directory => rewrite(directory, "website/translations/ru/docs/filtering.md", "URLSearchParams", "SearchParams"),
+    [/filtering: guide \(RU\)/]],
+  ["a missing addon version requirement", directory => rewrite(directory, "docs/drag-and-drop.md", "`vuetable-dnd` 1.0.2", "`vuetable-dnd`"),
+    [/filtering: drag-and-drop guide \(EN\)/]],
+  ["removed filter labels in a guide", directory => rewrite(directory, "docs/filtering.md", "`unavailable`: the text", "`unavailable` and `unavailableValue`: the text"),
+    [/filtering: stale statement in docs\/filtering\.md: "unavailableValue"/]],
+  ["removed filter CSS keys in a translation", directory => rewrite(directory, "website/translations/ru/docs/filtering.md", "`filterCellClass`", "`filterCellClass`, `filterControlClass`"),
+    [/filtering: stale statement in website\/translations\/ru\/docs\/filtering\.md: "filterControlClass"/]],
+  ["a missing filtering embed", directory => rewrite(directory, "scripts/export-docs-demos.mjs", 'filtering: "#filters-section",', ""),
+    [/catalog filtering: missing docs embed selector/, /filtering: docs embed/]],
+  ["a missing filtering sidebar entry", directory => rewrite(directory, "website/.vitepress/config.mts", "{ text: '13 · Column filters', link: '/demos/filtering' },", ""),
+    [/catalog filtering: missing sidebar link/]],
   ["missing compiled-browser accessibility verification", directory => rewrite(directory, "scripts/verify-consumers.mjs", '"test/consumers/accessibility-bundle.cjs"', '"test/consumers/accessibility-skip.cjs"'),
     [/accessibility: packed consumer wiring/]],
   ["missing canonical class precedence", directory => rewrite(directory, "src/components/Vuetable.vue", "field.cellClass !== undefined ? field.cellClass : field.dataClass", "field.dataClass"),

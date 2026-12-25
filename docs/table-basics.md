@@ -117,9 +117,11 @@ A sortable header does not reorder a local array by itself. Add the opt-in
 - `local-sort` is off by default, has no effect in API mode or for object
   `data` read through `data-path`, and is ignored with a warning when
   `data-manager` is set. It does not paginate; use `data-manager` when you need
-  a custom comparator, filtering or client-side pages. See the working
+  a custom comparator, custom filtering or client-side pages. See the working
   [factory playground](../demo/README.md#factory-playground) for sorting and
   slicing in the application.
+- Column value filters also work with a local array and run before sorting; see
+  [column filters](filtering.md).
 
 ## Cell classes and formatter context
 

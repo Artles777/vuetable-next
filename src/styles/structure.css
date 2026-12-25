@@ -70,3 +70,6 @@ table.vuetable.fixed-header {
 .vuetable-th-gutter {
   padding: 0 !important;
 }
+.vuetable-filter-cell {
+  vertical-align: top;
+}

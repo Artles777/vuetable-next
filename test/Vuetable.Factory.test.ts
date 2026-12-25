@@ -38,9 +38,9 @@ describe("Vue 3 fixed-event factory", () => {
     expect(Vuetable).toEqual(original);
     const source = readFileSync("src/components/Vuetable.vue", "utf8");
     const literalBuiltin = [...new Set([...source.matchAll(/fireEvent\("([^"]+)"/g)].map(match => match[1]))];
-    expect(literalBuiltin).toHaveLength(19);
+    expect(literalBuiltin).toHaveLength(21);
     const builtin = [...literalBuiltin, "checkbox-toggled-custom"];
-    expect(builtin).toHaveLength(20);
+    expect(builtin).toHaveLength(22);
     expect(first.emits).toEqual(expect.arrayContaining(builtin.map(name => `vuetable:${name}`)));
     expect(second.emits).toEqual(expect.arrayContaining([...builtin.map(name => `audit/${name}`), "audit/custom"]));
     expect(new Set(first.emits).size).toBe(first.emits.length);
@@ -295,5 +295,83 @@ describe("Vue 3 fixed-event factory", () => {
     expect(custom.mock.calls[0][0]).toBe(payload);
     expect(click).toHaveBeenCalledTimes(1);
     expect(click.mock.calls[0][0]).toBe(payload);
+  });
+
+  it.each([undefined, "", "custom:"])("supports compiled column filter models independently of prefix %s", async eventPrefix => {
+    for (const component of [Vuetable, createVuetable({ eventPrefix })]) {
+      const state = ref<any>({});
+      const updates = vi.fn();
+      const wrapper = mount(defineComponent({
+        components: { ModelTable: component },
+        setup: () => ({ state, updates, eventPrefix, fields: [{ name: "status", filter: { options: [{ value: "new", label: "New" }] } }] }),
+        render: compile('<ModelTable ref="table" :fields="fields" :api-mode="false" :data="[]" :event-prefix="eventPrefix" v-model:column-filters="state" @update:columnFilters="updates" />')
+      }));
+      wrappers.push(wrapper);
+      const table = wrapper.findComponent(component);
+      table.vm.setColumnFilter("status", ["new"]);
+      await nextTick();
+      expect(state.value).toEqual({ status: ["new"] });
+      expect(updates).toHaveBeenCalledTimes(1);
+      table.vm.clearColumnFilters();
+      await nextTick();
+      expect(state.value).toEqual({});
+      expect(updates).toHaveBeenCalledTimes(2);
+    }
+  });
+
+  it("declares raw model aliases only on the factory and excludes generic model listeners from root attrs", () => {
+    expect((Vuetable as any).emits).toBeUndefined();
+    for (const eventPrefix of [undefined, "", "custom:"]) {
+      const Table = createVuetable({ eventPrefix });
+      expect(Table.emits).toContain("update:columnFilters");
+      expect(Table.emits).toContain("update:column-filters");
+      expect(new Set(Table.emits).size).toBe(Table.emits.length);
+    }
+    const listener = vi.fn();
+    const wrapper = renderTable(Vuetable, {}, {
+      "onUpdate:columnFilters": listener, "onUpdate:columnFiltersOnce": listener,
+      "onUpdate:column-filters": listener, "onUpdate:column-filtersOnce": listener,
+      "onUpdate:unrelated": listener
+    });
+    const rootAttrs = wrapper.vm.getRootAttrs();
+    expect(Object.keys(rootAttrs)).toEqual(["onUpdate:unrelated"]);
+  });
+
+  it.each([undefined, "", "custom:"])("keeps model listeners component-only with canonical once listeners and prefix %s", async eventPrefix => {
+    for (const component of [Vuetable, createVuetable({ eventPrefix })]) {
+      const received = vi.fn();
+      const once = vi.fn();
+      const wrapper = renderTable(component, {
+        ...(eventPrefix === undefined ? {} : { eventPrefix }),
+        fields: [{ name: "name", filter: { options: [{ value: "Alpha", label: "Alpha" }] } }],
+        data: [{ id: 1, name: "Alpha" }]
+      }, { "onUpdate:columnFilters": received, "onUpdate:columnFiltersOnce": once });
+      wrapper.vm.setColumnFilter("name", ["Alpha"]);
+      await nextTick();
+      wrapper.vm.clearColumnFilters();
+      await nextTick();
+      expect(received).toHaveBeenCalledTimes(2);
+      expect(once).toHaveBeenCalledTimes(1);
+      wrapper.element.dispatchEvent(new CustomEvent("update:column-filters"));
+      expect(received).toHaveBeenCalledTimes(2);
+      expect(once).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("does not rerender factory rows when only compiled model handlers change", async () => {
+    const ModelTable = markRaw(createVuetable({ eventPrefix: "custom:" }));
+    const revision = ref(0);
+    const rowClass = vi.fn(() => "row");
+    const received = vi.fn();
+    const render = compile('<component :is="ModelTable" v-bind="tableProps" @update:columnFilters="next => received(current, next)" />');
+    const tableProps = { ...props, data: [{ id: 1, name: "Alpha" }], rowClass };
+    const wrapper = mount(defineComponent({ setup: () => () => render({ ModelTable, tableProps, received, current: revision.value }, []) }));
+    wrappers.push(wrapper);
+    await nextTick();
+    expect(rowClass).toHaveBeenCalledTimes(1);
+    rowClass.mockClear();
+    revision.value++;
+    await nextTick();
+    expect(rowClass).not.toHaveBeenCalled();
   });
 });

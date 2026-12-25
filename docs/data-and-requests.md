@@ -99,6 +99,9 @@ see [table basics](table-basics.md) for table wiring and the
 [component's prop definitions](../src/components/Vuetable.vue) for the full
 implementation-level option list.
 
+Column filters add array values to object parameters. Before using this adapter
+with them, see [objects and URLSearchParams](filtering.md#objects-and-urlsearchparams).
+
 ## Overlapping API requests
 
 API tables apply results from the **most recently started load**, not whichever
@@ -359,6 +362,10 @@ sort order changes. It applies only to array `data`; object payloads read throug
 When `data-manager` is set, `local-sort` is ignored and a warning is logged
 (suppressed by `silent`). Details of value comparison are in
 [automatic local sorting](table-basics.md#automatic-local-sorting).
+
+[Column filters](filtering.md) run before `local-sort` on a `data` array. A
+`data-manager` receives them in its optional third argument, and API mode sends
+them as request parameters.
 
 ## Row order and drag handles
 

@@ -40,6 +40,7 @@ New to Vuetable? [Install it and create your first table](/guide/getting-started
 
 11. [Drag-and-drop](/demos/drag-and-drop) — reorder local rows and columns with the optional DnD entry.
 12. [Vue 3 factory](/demos/factory) — define a component’s event prefix and custom events; ordinary tables do not need a factory.
+13. [Column filters](/demos/filtering) — connect your own filter controls to local rows, API requests or a data manager.
 
 Advanced features are optional. See the [demo guide](/demos/guide)
 for setup details, standalone demo URLs and limitations.

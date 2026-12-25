@@ -3,6 +3,10 @@ import type { VuetableComponent, VuetableInstance } from "./public.js";
 export { VuetableColumn, VuetableCheckbox, createVuetable } from "./public.js";
 export type {
   VuetableAriaLabels, VuetableFormatter,
+  VuetableFilterValue, VuetableColumnFilters, VuetableFilterParamValue, VuetableFilterParams,
+  VuetableFilterParamsMapper, VuetableFilterOption, VuetableColumnFilter, VuetableFilterChangeMeta,
+  VuetableFilterError, VuetableFilterLabels, VuetableFilterScope, VuetableFilteringScope,
+  VuetableDataManagerContext,
   VuetableComponent, VuetableInstance, VuetableProps, VuetableField, VuetablePaginationData,
   VuetableHeaderAttrs, VuetableSortOrder, VuetableClassValue, VuetableCellClass, VuetableSortIconScope,
   CreateVuetableOptions, VuetableColumnProps, VuetableCheckboxProps, VuetableColumnDefinition,

@@ -12,10 +12,12 @@ import VuetablePaginationInfo from "./components/VuetablePaginationInfo.vue";
 import VuetableRowHeader from "./components/VuetableRowHeader.vue";
 import VuetableFieldMixin from "./components/VuetableFieldMixin.vue";
 import VuetableFieldCheckboxMixin from "./components/VuetableFieldCheckboxMixin.vue";
+import VuetableFilterMixin from "./components/VuetableFilterMixin.vue";
 import VuetablePaginationInfoMixin from "./components/VuetablePaginationInfoMixin.vue";
 import VuetablePaginationMixin from "./components/VuetablePaginationMixin.vue";
 import { useVuetableField } from "./components/useVuetableField";
 import { useVuetableFieldCheckbox } from "./components/useVuetableFieldCheckbox";
+import { useVuetableFilter } from "./components/useVuetableFilter";
 import { useVuetablePagination } from "./components/useVuetablePagination";
 import { useVuetablePaginationInfo } from "./components/useVuetablePaginationInfo";
 import PromisePolyfill from "promise-polyfill";
@@ -48,10 +50,12 @@ export {
   // Mixins
   VuetableFieldMixin,
   VuetableFieldCheckboxMixin,
+  VuetableFilterMixin,
   VuetablePaginationInfoMixin,
   VuetablePaginationMixin,
   useVuetableField,
   useVuetableFieldCheckbox,
+  useVuetableFilter,
   useVuetablePagination,
   useVuetablePaginationInfo,
   // Components
@@ -69,7 +73,7 @@ export {
 
 export default Vuetable;
 
-export type { VuetableAriaLabels, VuetableFormatter, VuetableHeaderAttrs, VuetableSortOrder, VuetablePaginationData, VuetableField, VuetableProps, VuetableInstance, VuetableClassValue, VuetableCellClass, VuetableSortIconScope } from "./components/VuetablePublicTypes";
+export type { VuetableAriaLabels, VuetableFormatter, VuetableHeaderAttrs, VuetableSortOrder, VuetablePaginationData, VuetableField, VuetableProps, VuetableInstance, VuetableClassValue, VuetableCellClass, VuetableSortIconScope, VuetableFilterValue, VuetableColumnFilters, VuetableFilterParamValue, VuetableFilterParams, VuetableFilterParamsMapper, VuetableFilterOption, VuetableColumnFilter, VuetableFilterChangeMeta, VuetableFilterError, VuetableFilterLabels, VuetableFilterScope, VuetableFilteringScope, VuetableDataManagerContext } from "./components/VuetablePublicTypes";
 
 export { VuetableColumn, VuetableCheckbox };
 export type { VuetableColumnProps, VuetableCheckboxProps, VuetableColumnDefinition, VuetableColumnCellScope, VuetableColumnHeaderScope } from "./components/VuetableColumn";
@@ -83,6 +87,7 @@ export type { CreateVuetableOptions } from "./components/createVuetable";
 
 export type { VuetableFieldContext, VuetableFieldDefinition, VuetableFieldProps, VuetableFieldResult, VuetableFieldRow } from "./components/useVuetableField";
 export type { VuetableFieldCheckboxContext, VuetableFieldCheckboxProps, VuetableFieldCheckboxResult } from "./components/useVuetableFieldCheckbox";
+export type { VuetableFilterProps, VuetableFilterResult } from "./components/useVuetableFilter";
 export type { VuetablePaginationOptions, VuetablePaginationResult, VuetablePaginationSlotScope } from "./components/useVuetablePagination";
 export type { VuetablePaginationInfoOptions, VuetablePaginationInfoResult } from "./components/useVuetablePaginationInfo";
 export type { VuetableInstallOptions } from "./components/useVuetableConfig";

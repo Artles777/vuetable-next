@@ -1,5 +1,6 @@
 import { computed } from "vue-demi";
 import type { VuetableColumnDefinition } from "./VuetableColumn";
+import type { VuetableFilteringScope } from "./VuetablePublicTypes";
 import { fixedSide } from "./useVuetableFixedColumns";
 import type { VuetableCellProps, VuetableCellRegion, VuetableFixedSide } from "./useVuetableFixedColumns";
 
@@ -15,6 +16,7 @@ export interface VuetableColumnGroup<Field = VuetableColumnDefinition> {
 }
 
 export interface VuetableTableSlotScope<Field = VuetableColumnDefinition> extends Record<string, unknown> {
+  filtering?: VuetableFilteringScope;
   fields: Field[];
   visibleFields: Field[];
   groups: VuetableColumnGroup<Field>[];

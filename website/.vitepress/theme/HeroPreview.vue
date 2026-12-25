@@ -84,9 +84,9 @@ function onFrameLoad (runtimeId: string, event: Event) {
       <p class="preview-tagline">
         {{ text.tagline }}
       </p>
-      <div :aria-label="text.runtime" class="runtime-switch example-runtimes" role="group">
+      <div :aria-label="text.runtime" class="runtime-switch example-runtimes ds-tabs" role="group">
         <button :key="item.id" v-for="item in runtimes" :aria-pressed="runtime === item.id"
-                class="runtime-button example-runtime" type="button" @click="runtime = item.id">
+                class="runtime-button example-runtime ds-tab ds-compact" type="button" @click="runtime = item.id">
           {{ item.label }}
         </button>
       </div>

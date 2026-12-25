@@ -10,7 +10,8 @@ const sourceFilename = resolve("types/public.d.ts");
 const source = readFileSync(sourceFilename, "utf8");
 const publicTypes = "VuetablePublicTypes";
 const composables = [
-  "useVuetableField", "useVuetableFieldCheckbox", "useVuetablePagination", "useVuetablePaginationInfo"
+  "useVuetableField", "useVuetableFieldCheckbox", "useVuetableFilter",
+  "useVuetablePagination", "useVuetablePaginationInfo"
 ];
 const componentNames = [publicTypes, publicTypes, ...composables, ...composables];
 
@@ -83,6 +84,9 @@ describe("public declaration relocation", () => {
     const declaration = `// from "@/components/useVuetableField.js"
 import type { VuetableInstance } from '@/components/VuetablePublicTypes.js';
 export { useVuetableField } from "@/components/useVuetableField.js";
+// from "@/components/useVuetableFilter.js"
+export { useVuetableFilter } from "@/components/useVuetableFilter.js";
+export declare const filterPath: "@/components/useVuetableFilter.js";
 export type { Other } from "@/components/Other.js";
 export declare const path: "@/components/useVuetableField.js";
 declare module "vue/types/options" {}
@@ -90,6 +94,9 @@ declare module "vue/types/options" {}
     expect(relocatePublicDeclaration(declaration)).toBe(`// from "@/components/useVuetableField.js"
 import type { VuetableInstance } from './types/components/VuetablePublicTypes.js';
 export { useVuetableField } from "./portable/components/useVuetableField.js";
+// from "@/components/useVuetableFilter.js"
+export { useVuetableFilter } from "./portable/components/useVuetableFilter.js";
+export declare const filterPath: "@/components/useVuetableFilter.js";
 export type { Other } from "@/components/Other.js";
 export declare const path: "@/components/useVuetableField.js";
 declare module "vue/types/options" {}

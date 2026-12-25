@@ -1,5 +1,7 @@
 <template>
   <div v-bind="getRootAttrs()" :class="['vuetable-root', tableCss.tableWrapper, { 'vuetable-fixed-columns': tableContext.fixedColumnsEnabled, 'vuetable-unstyled': tableContext.unstyled, 'vuetable-styled': !tableContext.unstyled }]">
+    <slot-outlet :content="getFilterSummarySlot()" :scope="getFilterSummarySlot() ? tableContext.filtering : undefined">
+    </slot-outlet>
     <div
       v-if="isFixedHeader"
       class="vuetable-head-wrapper">
@@ -24,7 +26,8 @@
               :index="headerIndex"
               :vuetable="tableContext"
               @vuetable:header-event="onHeaderEvent">
-            </component>
+            </component><vuetable-filter-row>
+            </vuetable-filter-row>
           </slot><slot-outlet :content="getSlot('afterHeader')" :scope="tableContext.tableLayout">
           </slot-outlet>
         </thead>
@@ -58,7 +61,8 @@
                 :index="headerIndex"
                 :vuetable="tableContext"
                 @vuetable:header-event="onHeaderEvent">
-              </component>
+              </component><vuetable-filter-row>
+              </vuetable-filter-row>
             </slot-outlet><slot-outlet :content="getSlot('afterHeader')" :scope="tableContext.tableLayout">
             </slot-outlet>
           </thead>
@@ -197,6 +201,7 @@ import VuetableRowHeader from "./VuetableRowHeader.vue";
 import VuetableColGroup from "./VuetableColGroup.vue";
 import VuetableColGutter from "./VuetableColGutter.vue";
 import VuetableDetailHost from "./VuetableDetailHost.vue";
+import VuetableFilterRow from "./VuetableFilterRow.vue";
 import VuetableFieldCheckbox from "./VuetableFieldCheckbox.vue";
 import VuetableFieldHandle from "./VuetableFieldHandle.vue";
 import VuetableFieldSequence from "./VuetableFieldSequence.vue";
@@ -204,6 +209,7 @@ import { legacyTransition, RenderBoundary, SlotOutlet } from "./VuetableRenderBo
 import { useVuetableColumns } from "./useVuetableColumns";
 import { useVuetableColumnGroups } from "./useVuetableColumnGroups";
 import { useVuetableConfig } from "./useVuetableConfig";
+import { useVuetableFilters } from "./useVuetableFilters";
 import { resolveVuetableCss } from "./resolveVuetableCss";
 import {
   ref,
@@ -232,13 +238,28 @@ import type { VuetableFixedSide } from "./useVuetableFixedColumns";
 import { useVuetableSpans } from "./useVuetableSpans";
 import { sortLocalRows } from "./useVuetableLocalSort";
 import type { VuetableCellSpanCallback } from "./useVuetableSpans";
-import type { VuetableAriaLabels, VuetableCellClass, VuetableHeaderAttrs } from "./VuetablePublicTypes";
+import type {
+  VuetableAriaLabels, VuetableCellClass, VuetableColumnFilters, VuetableField, VuetableFilterError, VuetableFilteringScope,
+  VuetableFilterLabels, VuetableFilterParams, VuetableFilterParamsMapper, VuetableFilterScope, VuetableFilterValue,
+  VuetableHeaderAttrs, VuetableProps
+} from "./VuetablePublicTypes";
 import { resolveVuetableAriaLabels } from "./resolveVuetableAriaLabels";
+import { resolveVuetableFilterLabels } from "./resolveVuetableFilterLabels";
+import { filterError, filterLocalRows, filterRecord, incompatibleFilterFields, normalizeColumnFilters, normalizeFilterFields } from "./vuetableFilters";
+import type { NormalizedColumnFilter } from "./vuetableFilters";
+import { buildColumnFilterParams, mergeColumnFilterParams } from "./vuetableFilterParams";
 
 type SortOrder = { field: string; sortField: string; direction: "asc" | "desc"; };
+type LocalRowsResult = { active: boolean; rows: any[] | null; error: VuetableFilterError | null };
 const sortOrderParentUpdates = new WeakMap<object, Set<() => void>>();
+const slotInternals = ["_", "__", "_ctx", "$stable"];
+const columnFiltersUpdateEvent = "update:columnFilters";
 
 interface Props {
+  columnFilters?: VuetableColumnFilters
+  initialColumnFilters?: VuetableColumnFilters
+  filterParams?: VuetableFilterParamsMapper
+  filterLabels?: Partial<VuetableFilterLabels>
   ariaLabels?: Partial<VuetableAriaLabels>
   fields: any[]
   columnOrder?: string[]
@@ -251,7 +272,7 @@ interface Props {
   reactiveApiUrl?: boolean
   apiMode?: boolean
   data?: any | null
-  dataManager?: ((sortOrder: SortOrder[], pagination: { [key: string]: any }) => any[]) | null
+  dataManager?: VuetableProps["dataManager"]
   localSort?: boolean
   dataPath?: string
   paginationPath?: string
@@ -293,6 +314,7 @@ interface Props {
 }
 
 export interface Field {
+  filter?: VuetableField["filter"]
   headerAttrs?: VuetableHeaderAttrs | null
   fixed?: VuetableFixedSide
   fixedOrder?: number
@@ -335,23 +357,28 @@ function normalizeResponseRows (source: unknown): any[] | null {
   return rows.every(isPlainRecord) ? rows : null;
 }
 
-export default defineComponent({
+const Vuetable = defineComponent({
 
   name: "Vuetable",
   inheritAttrs: isVue2,
   components: {
     ...legacyTransition,
     RenderBoundary,
-    SlotOutlet,
+    "slot-outlet": SlotOutlet,
     VuetableRowHeader,
     VuetableColGroup,
     VuetableColGutter,
     VuetableDetailHost,
+    VuetableFilterRow,
     "vuetable-field-checkbox": VuetableFieldCheckbox,
     "vuetable-field-handle": VuetableFieldHandle,
     "vuetable-field-sequence": VuetableFieldSequence
   },
   props: {
+    columnFilters: { type: Object as PropType<Props["columnFilters"]>, default: undefined },
+    initialColumnFilters: { type: Object as PropType<Props["initialColumnFilters"]>, default: undefined },
+    filterParams: { type: Function as PropType<Props["filterParams"]>, default: undefined },
+    filterLabels: { type: Object as PropType<Props["filterLabels"]>, default: undefined },
     ariaLabels: { type: Object as PropType<Props["ariaLabels"]>, default: undefined },
     fields: { type: Array as PropType<Props["fields"]>, default: undefined },
     columnOrder: { type: Array as PropType<Props["columnOrder"]>, default: undefined },
@@ -415,12 +442,27 @@ export default defineComponent({
 
     const bodyWrapper = ref();
     const bodyRevision = ref(0);
+    const filterSlotRevision = ref(0);
+    let columnInputEpoch: object = {};
+    let stopColumnInputWatch: (() => void) | undefined;
+    let previousColumnOwner = (app?.proxy as any)?.$vnode;
     let previousRenderInputs: Record<string, unknown> = { ...props, ...attrs };
-    let hadSlots = Object.keys(slots).length > 0;
+    let previousSlots: Record<string, unknown> = isVue2 ? {} : { ...slots };
+
+    function isFilterSlot (name: string) {
+      return filterConfiguration.value.fields.length > 0 &&
+        (name === "filter" || name === "filterSummary" || name.startsWith("filter-")) &&
+        !tableFields.value.some(field => field.name === name);
+    }
 
     onBeforeUpdate(() => {
+      if (filterConfiguration.value.fields.length) filterSlotRevision.value++;
       if (isVue2) {
         const owner = app?.proxy as any;
+        if (owner?.$vnode !== previousColumnOwner) {
+          previousColumnOwner = owner?.$vnode;
+          columnInputEpoch = {};
+        }
         if (columns.hasDeclarations() || getSlot("default") || owner?.$slots?.default || owner?.$vnode?.data?.scopedSlots?.default) bodyRevision.value++;
         return;
       }
@@ -428,9 +470,13 @@ export default defineComponent({
       const names = Object.keys(inputs);
       const unchanged = names.length === Object.keys(previousRenderInputs).length &&
         names.every(name => inputs[name] === previousRenderInputs[name]);
-      const hasSlots = Object.keys(slots).length > 0;
-      if (unchanged || hadSlots || hasSlots) bodyRevision.value++;
-      hadSlots = hasSlots;
+      const currentSlots: Record<string, unknown> = { ...slots };
+      const slotNames = [...new Set([...Object.keys(previousSlots), ...Object.keys(currentSlots)])];
+      const contentSlots = slotNames.filter(name => !slotInternals.includes(name));
+      const onlyFilterSlots = contentSlots.length > 0 && contentSlots.every(isFilterSlot);
+      const slotsRefreshed = contentSlots.some(name => previousSlots[name] !== currentSlots[name]);
+      if (onlyFilterSlots ? unchanged && !slotsRefreshed : unchanged || slotNames.length > 0) bodyRevision.value++;
+      previousSlots = currentSlots;
       previousRenderInputs = inputs;
     });
     const vuetable = computed(() => app?.proxy);
@@ -452,6 +498,25 @@ export default defineComponent({
     });
     const columns = useVuetableColumns({ fields: normalizedFields, normalize: newField, warn });
     const getColumnSlot = columns.getColumnSlot;
+    const getColumnFilterSlot = columns.getColumnFilterSlot;
+    function readColumnInputs () {
+      const owner = app?.proxy as any;
+      let nodes: any;
+      let collecting = true;
+      stopColumnInputWatch?.();
+      stopColumnInputWatch = watch(() => {
+        if (!collecting) return {};
+        nodes = getSlot("default")?.() ?? owner.$slots?.default;
+        return nodes;
+      }, () => {
+        columnInputEpoch = {};
+        owner.$forceUpdate();
+      }, { flush: "sync" });
+      collecting = false;
+      return nodes;
+    }
+    const filterConfigurationReady = ref(props.fields !== undefined);
+    const filterConfigurationFailed = ref(false);
     const tableData = ref<any[] | null>(null);
     const rowKeys = computed<string[]>(() => {
       const identityCounts = new Map<string, number>();
@@ -508,6 +573,14 @@ export default defineComponent({
     const optionsHttp = ref<Record<string, unknown>>(props.httpOptions);
     const instanceFetch = ref<Promise<AxiosResponse>>();
     let requestGeneration = 0;
+    let mounted = false;
+    let disposed = false;
+    type LoadIntent = { success: typeof loadSuccess; failed: typeof loadFailed; resolve?: (value: any) => void; reject?: (error: unknown) => void };
+    type FilterGate = { generation: number; acceptedChange: boolean; cancelled: boolean; scheduled: boolean; explicitIntent?: LoadIntent };
+    let filterGate: FilterGate | null = null;
+    let blockedFilterLoad: LoadIntent | null = null;
+    let pendingLoad: (LoadIntent & { generation: number }) | null = null;
+    let filterParamsSignature: string | null = null;
 
     const tableCss = computed(() => resolveVuetableCss("table", props.css, unstyled.value));
     watch(tableCss, () => { bodyRevision.value++; });
@@ -528,7 +601,6 @@ export default defineComponent({
     const isAccordionDetails = computed(() => props.detailRowMode === "accordion");
     const localSortSource = isVue2 ? ref<any[] | null>(null) : shallowRef<any[] | null>(null);
     const localSortActive = computed(() => props.localSort && !props.apiMode && !props.dataManager);
-    const localSortedRows = computed(() => localSortActive.value && localSortSource.value ? sortLocalRows(localSortSource.value, order.value) : null);
     const isFixedHeader = computed(() => props.tableHeight != null);
     const fixedColumns = useVuetableFixedColumns({ fields: tableFields, root: () => app?.proxy?.$el, isFixedHeader, scrollVisible, scrollBarWidth });
     const { getCellProps, getSpanProps, enabled: fixedColumnsEnabled } = fixedColumns;
@@ -548,13 +620,171 @@ export default defineComponent({
     normalizeFields();
     normalizeSortOrder();
 
+    const filterLabels = computed(() => resolveVuetableFilterLabels(props.filterLabels));
+    const filterConfiguration = computed((): { fields: readonly NormalizedColumnFilter[]; error: VuetableFilterError | null } => {
+      try {
+        return { fields: normalizeFilterFields(tableFields.value, isFieldComponent), error: null };
+      } catch (failure) {
+        return { fields: [], error: filterError(failure, "invalid-field-filter", "Column filters could not be configured.") };
+      }
+    });
+    const filterMode = computed(() => {
+      if (props.apiMode) return "api";
+      if (Array.isArray(props.data)) return props.dataManager ? "unsupported" : "local";
+      if (props.dataManager) return "manager";
+      return localSortSource.value || props.data == null ? "local" : "unsupported";
+    });
+    const filteringUnavailable = computed(() => filterMode.value === "unsupported" ? filterLabels.value.unavailable : null);
+    const filters = useVuetableFilters({
+      columnFilters: () => props.columnFilters,
+      initialColumnFilters: () => props.initialColumnFilters,
+      fields: () => filterConfiguration.value.fields,
+      incompatibleFields: () => [
+        ...incompatibleFilterFields(tableFields.value, isFieldComponent),
+        ...incompatibleFilterFields(props.fields?.map(field => typeof field === "string" ? { name: field } : field) || [], isFieldComponent)
+      ],
+      configurationReady: () => filterConfigurationReady.value && !filterConfigurationFailed.value,
+      unavailableReason: () => filteringUnavailable.value || filterConfiguration.value.error?.message || null,
+      onProposal: (next, meta) => {
+        const gate = openFilterGate();
+        if (gate.cancelled && meta.reason !== "configuration") {
+          gate.cancelled = false;
+          gate.acceptedChange = false;
+        }
+        try {
+          emit(columnFiltersUpdateEvent, next);
+          fireEvent("filter-change", next, meta);
+        } finally {
+          drainFilterGate(gate);
+        }
+      },
+      onAccepted: () => {
+        if (!mounted || disposed) return;
+        openFilterGate();
+        currentPage.value = props.firstPage;
+        requestFilteredData();
+      },
+      onError: (error, source) => {
+        if (source === "state") invalidateFilterRequests();
+        fireEvent("filter-error", error);
+      }
+    });
+    const setColumnFilter = filters.setColumnFilter;
+    const clearColumnFilters = filters.clearColumnFilters;
+    const columnFilters = filters.acceptedFilters;
+    if (isVue2 && app) {
+      onBeforeMount(() => Object.defineProperty(app.proxy, "columnFilters", {
+        configurable: true,
+        enumerable: true,
+        get: () => filters.acceptedFilters.value
+      }));
+    }
+
+    const emptySelection: readonly VuetableFilterValue[] = Object.freeze([]);
+    function getFilterScope (name: string): VuetableFilterScope | undefined {
+      const descriptor = filterConfiguration.value.fields.find(field => field.name === name);
+      if (!descriptor) return undefined;
+      const accepted = filters.acceptedFilters.value;
+      return Object.freeze({
+        field: descriptor.field,
+        value: Object.prototype.hasOwnProperty.call(accepted, name) ? accepted[name] : emptySelection,
+        options: descriptor.options,
+        disabled: filteringUnavailable.value !== null,
+        disabledReason: filteringUnavailable.value,
+        labels: filterLabels.value,
+        setValue: (values: readonly VuetableFilterValue[]) => setColumnFilter(name, values),
+        clear: () => clearColumnFilters(name)
+      });
+    }
+    const filtering = computed<VuetableFilteringScope>(() => Object.freeze({
+      state: filters.effectiveFilters.value,
+      activeFilters: Object.freeze(Object.keys(filters.acceptedFilters.value).map(getFilterScope)
+        .filter((scope): scope is VuetableFilterScope => scope !== undefined)),
+      error: filterConfiguration.value.error || filters.error.value,
+      getFilter: getFilterScope,
+      setColumnFilter,
+      clearColumnFilters
+    }));
+    const tableLayout = computed(() => ({ ...columnGroups.scope.value, filtering: filtering.value }));
+
+    const localProcessedRows = computed<LocalRowsResult>(() => {
+      const source = localSortSource.value;
+      if (!source || !filters.valid.value) return { active: false, rows: null, error: null };
+      const hasFilters = Object.keys(filters.acceptedFilters.value).length > 0 && filterMode.value === "local";
+      if (hasFilters && (filterConfiguration.value.error || filters.awaitingFields.value)) return { active: false, rows: null, error: null };
+      const filtered = hasFilters && Object.keys(filters.effectiveFilters.value).length > 0;
+      if (!filtered && !localSortActive.value) return { active: false, rows: source, error: null };
+      try {
+        const result = filtered ? filterLocalRows(source, filters.effectiveFilters.value, filterConfiguration.value.fields, getObjectValue) : source;
+        return { active: true, rows: localSortActive.value ? sortLocalRows(result, order.value) : result, error: null };
+      } catch (failure) {
+        if (!filtered) throw failure;
+        return { active: true, rows: null, error: filterError(failure, "predicate-error", "Column filters could not be applied.") };
+      }
+    });
+    let publishedLocalResult: LocalRowsResult | null = null;
+    let localRowsProjected = false;
+
+    function publishLocalRows (generation: number, result = localProcessedRows.value) {
+      if (!isCurrentRequest(generation)) return;
+      const repeated = result === publishedLocalResult;
+      publishedLocalResult = result;
+      localRowsProjected = result.active || !result.rows;
+      if (result.error) {
+        if (!repeated) filters.reportError(result.error);
+        return;
+      }
+      if (!result.rows) return;
+      tableData.value = result.rows;
+      if (filterMode.value === "local") filters.clearError();
+    }
+
+    watch(() => filterConfiguration.value.error, (error, previous) => {
+      filterConfigurationFailed.value = error !== null;
+      if (!error || (previous && previous.field === error.field && previous.message === error.message)) return;
+      invalidateFilterRequests();
+      fireEvent("filter-error", error);
+    }, { immediate: true, flush: "sync" });
+    watch(() => filters.valid.value && !filterConfiguration.value.error, valid => {
+      if (!valid || !mounted || disposed || !blockedFilterLoad) return;
+      const intent = blockedFilterLoad;
+      blockedFilterLoad = null;
+      const gate = openFilterGate();
+      if (gate.cancelled) return;
+      gate.explicitIntent ??= intent;
+      gate.generation = requestGeneration;
+      drainFilterGate(gate);
+    }, { flush: "sync" });
+    watch(() => filterConfiguration.value.fields.length > 0 && filterMode.value === "unsupported", unavailable => {
+      if (unavailable) filters.reportError(Object.freeze({ code: "unsupported-data-mode", message: "Filtering unavailable for this data mode." }));
+      else if (filters.error.value?.code === "unsupported-data-mode") filters.clearError();
+    }, { immediate: true });
+    watch(() => ({
+      mode: filterMode.value === "api" || filterMode.value === "manager" ? filterMode.value : null,
+      active: filterConfiguration.value.fields
+        .filter(field => Object.prototype.hasOwnProperty.call(filters.effectiveFilters.value, field.name))
+        .map(field => ({ name: field.name, param: field.param }))
+    }), (next, previous) => {
+      if (!mounted || !previous || (!next.active.length && !previous.active.length)) return;
+      const previousParams = new Map(previous.active.map(field => [field.name, field.param]));
+      const changed = next.mode !== previous.mode || next.active.length !== previous.active.length ||
+        next.active.some(field => previousParams.get(field.name) !== field.param);
+      if (changed) requestFilteredData();
+    }, { flush: "sync" });
+    watch(() => props.filterParams, () => {
+      if (!mounted || disposed || filterMode.value !== "api" || filterParamsSignature === null) return;
+      if (!filters.valid.value || filterConfiguration.value.error || !Object.keys(filters.effectiveFilters.value).length) return;
+      if (resolveFilterParams().signature !== filterParamsSignature) requestFilteredData();
+    });
+    watch(() => filterConfiguration.value.fields.length ? filtering.value : null, () => {
+      if (mounted && isFixedHeader.value) nextTick(updateHeader);
+    });
+
     nextTick( () => {
       if (disposed) return;
       fireEvent("initialized", tableFields.value);
     });
 
-    let mounted = false;
-    let disposed = false;
     let scrollElement: HTMLElement | null = null;
     let updateHeaderTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -589,8 +819,10 @@ export default defineComponent({
     });
 
     onBeforeUnmount(() => {
+      stopColumnInputWatch?.();
       mounted = false;
       disposed = true;
+      cancelFilterGate();
       requestGeneration++;
       if (updateHeaderTimer !== null) {
         clearTimeout(updateHeaderTimer);
@@ -604,7 +836,9 @@ export default defineComponent({
       vuetable,
       $el: computed(() => app?.proxy?.$el),
       isApiMode,
-      tableLayout: columnGroups.scope,
+      tableLayout,
+      filtering,
+      filterLabels,
       groupClass: columnGroups.groupClass,
       getCellProps,
       getSpanProps,
@@ -636,8 +870,10 @@ export default defineComponent({
       ariaLabels: computed(() => resolveVuetableAriaLabels(props.ariaLabels)),
       isFieldSlot,
       getColumnSlot,
+      getColumnFilterSlot,
       getSlot,
       columnRevision: bodyRevision,
+      filterSlotRevision,
       onHeaderEvent,
       setData,
       getFieldTitle,
@@ -809,9 +1045,16 @@ export default defineComponent({
     }
 
     function setData (data: any | null) {
+      if (data !== null && data !== undefined) cancelFilterGate();
+      reconcileDataSource(data);
+    }
+
+    function reconcileDataSource (data: any | null) {
       if (data === null || typeof(data) === "undefined") return;
 
-      applyData(data, ++requestGeneration);
+      const generation = ++requestGeneration;
+      applyData(data, generation);
+      if (isCurrentRequest(generation) && filterGate) filterGate.generation = generation;
     }
 
     function isCurrentRequest (generation: number) {
@@ -826,7 +1069,8 @@ export default defineComponent({
 
       if (Array.isArray(data)) {
         localSortSource.value = managed ? null : data;
-        tableData.value = !managed && localSortedRows.value ? localSortedRows.value : data;
+        if (managed) tableData.value = data;
+        else publishLocalRows(generation);
         reconcileVisibleDetailRows(data);
         if (!isCurrentRequest(generation)) return;
         fireEvent("loaded");
@@ -919,6 +1163,11 @@ export default defineComponent({
       return isVue2 ? (app?.proxy as any)?.$scopedSlots?.[name] : slots[name];
     }
 
+    function getFilterSummarySlot () {
+      const content = getSlot("filterSummary");
+      return content && !tableFields.value.some(field => field.name === "filterSummary") ? content : undefined;
+    }
+
     function titleCase (str: string) {
       return str.replace(/\w+/g, txt => txt.charAt(0).toUpperCase() + txt.substring(1).toLowerCase());
     }
@@ -927,8 +1176,87 @@ export default defineComponent({
       return str.split(delimiter).map(item => titleCase(item)).join("");
     }
 
+    function invalidateFilterRequests () {
+      if (pendingLoad && pendingLoad.generation === requestGeneration) {
+        blockedFilterLoad = { success: pendingLoad.success, failed: pendingLoad.failed };
+      }
+      requestGeneration++;
+      if (filterGate) filterGate.generation = requestGeneration;
+    }
+
+    function openFilterGate (): FilterGate {
+      if (!filterGate) filterGate = { generation: requestGeneration, acceptedChange: false, cancelled: false, scheduled: false };
+      return filterGate;
+    }
+
+    function cancelFilterGate () {
+      blockedFilterLoad = null;
+      if (!filterGate) return;
+      filterGate.cancelled = true;
+      filterGate.explicitIntent?.resolve?.(undefined);
+      filterGate.explicitIntent = undefined;
+    }
+
+    function requestFilteredData () {
+      const gate = openFilterGate();
+      gate.generation = ++requestGeneration;
+      gate.acceptedChange = true;
+      drainFilterGate(gate);
+    }
+
+    function drainFilterGate (gate: FilterGate) {
+      if (gate.scheduled) return;
+      gate.scheduled = true;
+      nextTick(() => {
+        if (filterGate !== gate) return;
+        filterGate = null;
+        const intent = gate.explicitIntent;
+        if (disposed || (gate.cancelled && !intent) || gate.generation !== requestGeneration) {
+          intent?.resolve?.(undefined);
+          return;
+        }
+        if (!intent && (!gate.acceptedChange || (filterMode.value !== "api" && filterMode.value !== "manager"))) return;
+        try {
+          const result = dispatchLoadData(intent?.success ?? loadSuccess, intent?.failed ?? loadFailed);
+          if (intent?.resolve) Promise.resolve(result).then(intent.resolve, intent.reject);
+        } catch (failure) {
+          if (!intent?.reject) throw failure;
+          intent.reject(failure);
+        }
+      });
+    }
+
     function loadData (success = loadSuccess, failed = loadFailed) {
+      if (!filterGate) return dispatchLoadData(success, failed);
+      const gate = filterGate;
+      gate.explicitIntent?.resolve?.(undefined);
+      const intent: LoadIntent = { success, failed };
+      gate.explicitIntent = intent;
+      gate.generation = requestGeneration;
+      if (isDataMode.value) return;
+      return new Promise<any>((resolve, reject) => {
+        intent.resolve = resolve;
+        intent.reject = reject;
+      });
+    }
+
+    function resolveFilterParams (): { params: VuetableFilterParams; error: VuetableFilterError | null; signature: string } {
+      try {
+        const params = buildColumnFilterParams(filters.effectiveFilters.value, filterConfiguration.value.fields, props.filterParams);
+        return { params, error: null, signature: JSON.stringify(params) };
+      } catch (failure) {
+        const error = filterError(failure, "invalid-filter-params", "Filter parameters could not be applied.");
+        return { params: {}, error, signature: "error:" + JSON.stringify(error) };
+      }
+    }
+
+    function dispatchLoadData (success = loadSuccess, failed = loadFailed) {
       const generation = ++requestGeneration;
+      if (!filters.valid.value || filterConfiguration.value.error) {
+        blockedFilterLoad = { success, failed };
+        return isDataMode.value ? undefined : Promise.resolve();
+      }
+      blockedFilterLoad = null;
       if (isDataMode.value) {
         applyDataMode(generation);
         return;
@@ -942,19 +1270,39 @@ export default defineComponent({
       const apiUrl = props.apiUrl;
       const queryParams = getAllQueryParams();
       if (!isCurrentRequest(generation)) return Promise.resolve();
-      httpOptions.params = getAppendParams((snapshotSearchParams(queryParams) || { ...queryParams }) as typeof queryParams);
+      const params = getAppendParams((snapshotSearchParams(queryParams) || { ...queryParams }) as typeof queryParams);
       if (!isCurrentRequest(generation)) return Promise.resolve();
+      const resolvedFilters = resolveFilterParams();
+      if (!isCurrentRequest(generation)) return Promise.resolve();
+      filterParamsSignature = resolvedFilters.signature;
+      let filterFailure = resolvedFilters.error;
+      if (!filterFailure) {
+        try {
+          httpOptions.params = mergeColumnFilterParams(params, resolvedFilters.params);
+        } catch (failure) {
+          filterFailure = filterError(failure, "invalid-filter-params", "Filter parameters could not be applied.");
+        }
+      }
+      if (filterFailure) {
+        filters.reportError(filterFailure);
+        if (isCurrentRequest(generation)) fireEvent("loaded");
+        return Promise.resolve();
+      }
+      filters.clearError();
 
+      pendingLoad = { generation, success, failed };
       const transportPromise = fetch(apiUrl, httpOptions);
       if (isCurrentRequest(generation)) instanceFetch.value = transportPromise;
 
       return transportPromise.then(
         response => {
           if (!isCurrentRequest(generation)) return;
+          pendingLoad = null;
           return success === loadSuccess ? applySuccess(response, generation) : success(response);
         },
         response => {
           if (!isCurrentRequest(generation)) return;
+          pendingLoad = null;
           return failed === loadFailed ? applyFailure(response, generation) : failed(response);
         }
       ).catch(() => {
@@ -1034,11 +1382,11 @@ export default defineComponent({
         return typeof params === "object" ? params : {};
       }
 
-      params[props.queryParams.sort] = getSortParam();
-      params[props.queryParams.page] = currentPage.value;
-      params[props.queryParams.perPage] = props.perPage;
-
-      return params;
+      return filterRecord([
+        [props.queryParams.sort, getSortParam()],
+        [props.queryParams.page, currentPage.value],
+        [props.queryParams.perPage, props.perPage]
+      ]) as Record<string, string | number>;
     }
 
     function getSortParam () {
@@ -1391,10 +1739,21 @@ export default defineComponent({
 
     function applyDataManager (generation: number) {
       if (!isCurrentRequest(generation)) return;
-      const result = props.dataManager!(order.value, makePagination()) as any;
+      if (!filters.valid.value || filterConfiguration.value.error) {
+        blockedFilterLoad = { success: loadSuccess, failed: loadFailed };
+        return;
+      }
+      const result = (filterConfiguration.value.fields.length
+        ? props.dataManager!(order.value, makePagination(), Object.freeze({ columnFilters: normalizeColumnFilters(filters.effectiveFilters.value) }))
+        : props.dataManager!(order.value, makePagination())) as any;
+      if (isCurrentRequest(generation)) filters.clearError();
 
       if (isPromiseObject(result)) {
-        result.then((data: any[]) => applyData(data, generation, true));
+        if (isCurrentRequest(generation)) pendingLoad = { generation, success: loadSuccess, failed: loadFailed };
+        result.then((data: any[]) => {
+          if (isCurrentRequest(generation)) pendingLoad = null;
+          applyData(data, generation, true);
+        });
       } else {
         applyData(result, generation, true);
       }
@@ -1513,8 +1872,11 @@ export default defineComponent({
     }
 
     function getRootAttrs () {
-      columns.discover(getSlot("default")?.() ?? (isVue2 ? (app?.proxy as any)?.$slots?.default : undefined));
+      const nodes = isVue2 ? readColumnInputs() : getSlot("default")?.();
+      columns.discover(nodes, isVue2 ? columnInputEpoch : undefined);
       if (props.fields === undefined) columns.reconcile();
+      filterConfigurationReady.value = true;
+      filters.reconcile();
       if (isVue2) return {};
       const eventPrefix = String(props.eventPrefix);
       const prefixes = [eventPrefix, `${eventPrefix}x`.replace(/-(\w)/g, (_, letter) => letter.toUpperCase()).slice(0, -1)]
@@ -1522,6 +1884,7 @@ export default defineComponent({
       const rootAttrs: Record<string, unknown> = {};
       for (const name in attrs) {
         if (!Object.prototype.hasOwnProperty.call(attrs, name)) continue;
+        if (/^onUpdate:column(?:Filters|-filters)(?:Once)?$/.test(name)) continue;
         if (/^on[^a-z]/.test(name)) {
           const listener = name.replace(/(?:Once|Passive|Capture)+$/, "");
           if (!name.startsWith("on:") && !/^on[A-Z][a-z0-9]*$/.test(listener) &&
@@ -1538,6 +1901,7 @@ export default defineComponent({
     }
 
     function resetData () {
+      cancelFilterGate();
       const generation = ++requestGeneration;
       if (!isCurrentRequest(generation)) return;
       localSortSource.value = null;
@@ -1560,26 +1924,30 @@ export default defineComponent({
     watch(() => props.localSort && !props.apiMode && Boolean(props.dataManager), conflict => {
       if (conflict) warn("local-sort is ignored because data-manager is set; the data manager owns sorting of its result.");
     }, { immediate: true });
-    watch(localSortedRows, rows => {
-      if (rows && toRaw(tableData.value) !== toRaw(rows)) tableData.value = rows;
-    });
-    watch(localSortActive, active => {
-      const source = localSortSource.value;
-      if (!active && source && toRaw(tableData.value) !== toRaw(source)) tableData.value = source;
+    watch(() => {
+      const generation = requestGeneration;
+      return { generation, result: localProcessedRows.value };
+    }, ({ generation, result }) => {
+      if (filterMode.value !== "local" && Object.keys(filters.acceptedFilters.value).length) return;
+      if (!localSortSource.value || result === publishedLocalResult) return;
+      if (!result.active && !localRowsProjected) return;
+      const reported = filters.error.value;
+      if (result.error && reported?.code === result.error.code && reported?.field === result.error.field) return;
+      publishLocalRows(generation, result);
     });
     watch(() => isAccordionDetails.value && visibleDetailRows.value.length > 1, collapse => {
       if (!collapse) return;
       visibleDetailRows.value.splice(0, visibleDetailRows.value.length - 1);
       updateHeader();
     }, { immediate: true });
-    watch(() => props.data, setData, { immediate: true });
+    watch(() => props.data, reconcileDataSource, { immediate: true });
     watch([tableData, countTableData], () => {
       if (isFixedHeader.value) nextTick(updateHeader);
     });
     watch(() => props.tableHeight, (height, previousHeight) => {
       if (height == null || previousHeight != null) checkScrollbarVisibility();
     });
-    watch(() => ({ source: props.fields, fields: props.fields?.map(field => ({ source: field, fixed: typeof field === "object" && field !== null ? field.fixed : undefined, fixedOrder: typeof field === "object" && field !== null ? field.fixedOrder : undefined, headerAttrs: typeof field === "object" && field !== null ? field.headerAttrs ?? null : null })) }), (next, previous) => {
+    watch(() => ({ source: props.fields, fields: props.fields?.map(field => ({ source: field, fixed: typeof field === "object" && field !== null ? field.fixed : undefined, fixedOrder: typeof field === "object" && field !== null ? field.fixedOrder : undefined, headerAttrs: typeof field === "object" && field !== null ? field.headerAttrs ?? null : null, filter: typeof field === "object" && field !== null ? field.filter : undefined })) }), (next, previous) => {
       if (!previous || next.source !== previous.source || !next.fields || next.fields.length !== previous.fields?.length || next.fields.some((field, index) => field.source !== previous.fields?.[index].source)) {
         normalizeFields();
         return;
@@ -1588,6 +1956,7 @@ export default defineComponent({
         if (field.fixed !== previous.fields?.[index].fixed) normalizedFields.value[index].fixed = field.fixed;
         if (field.fixedOrder !== previous.fields?.[index].fixedOrder) normalizedFields.value[index].fixedOrder = field.fixedOrder;
         if (field.headerAttrs !== previous.fields?.[index].headerAttrs) normalizedFields.value[index].headerAttrs = field.headerAttrs;
+        if (field.filter !== previous.fields?.[index].filter) set(normalizedFields.value[index], "filter", field.filter);
       });
     }, { immediate: true });
     watch(() => props.perPage, reload);
@@ -1604,8 +1973,16 @@ export default defineComponent({
       optionsHttp.value = value;
     }, { immediate: true, flush: "sync" });
 
-    const exposed = { ...(!isVue2 ? { sortOrder: publicSortOrder } : {}), bodyRevision, bodySpanRevision, bodySpansActive, isBodyCellCovered, getBodySpanAttrs, getBodyCellStyle, getSlot, getRootAttrs, tableContext, fireEvent, bodyWrapper, vuetable, tableFields, setColumnOrder, tableData, rowKeys, tablePagination, currentPage, selectedTo, visibleDetailRows, lastScrollPosition, scrollBarWidth, scrollVisible, order, optionsHttp, instanceFetch, tableCss, dataIsAvailable, useDetailRow, hasRowIdentifier, countVisibleFields, countTableData, displayEmptyDataRow, emptyDataTable, lessThanMinRows, blankRows, isApiMode, isDataMode, isFixedHeader, getScrollBarWidth, handleScroll, warn, bodyClass, normalizeFields, newField, normalizeFieldName, setData, checkIfRowIdentifierExists, makeTitle, getFieldTitle, renderNormalField, isFieldComponent, isFieldSlot, titleCase, camelCase, loadData, fetch, loadSuccess, updateHeader, checkScrollbarVisibility, loadFailed, getAllQueryParams, getSortParam, getDefaultSortParam, getAppendParams, isSortable, currentSortOrderPosition, fieldIsInSortOrderPosition, orderBy, addSortColumn, removeSortColumn, setSortColumnDirection, multiColumnSort, singleColumnSort, clearSortOrder, hasFormatter, callFormatter, getObjectValue, selectId, unselectId, isSelectedRow, clearSelectedValues, gotoPreviousPage, gotoNextPage, gotoPage, isVisibleDetailRow, showDetailRow, hideDetailRow, toggleDetailRow, showField, hideField, toggleField, makePagination, normalizeSortOrder, handleDataMode, callDataManager, isObject, isPromiseObject, onRowClass, onDetailRowClass, onRowClicked, onRowDoubleClicked, onDetailRowClick, onCellClicked, onCellDoubleClicked, onCellRightClicked, onMouseOver, onFieldEvent, onHeaderEvent, onCheckboxToggled, onCheckboxToggledAll, changePage, reload, refresh, resetData, VuetableColGroup };
-    return exposed as Omit<typeof exposed, "bodySpansActive"> & { readonly bodySpansActive: typeof bodySpansActive };
+    const exposed = { ...(!isVue2 ? { sortOrder: publicSortOrder } : {}), bodyRevision, bodySpanRevision, bodySpansActive, isBodyCellCovered, getBodySpanAttrs, getBodyCellStyle, getSlot, getFilterSummarySlot, getRootAttrs, tableContext, fireEvent, bodyWrapper, vuetable, tableFields, setColumnOrder, tableData, rowKeys, tablePagination, currentPage, selectedTo, visibleDetailRows, lastScrollPosition, scrollBarWidth, scrollVisible, order, optionsHttp, instanceFetch, tableCss, dataIsAvailable, useDetailRow, hasRowIdentifier, countVisibleFields, countTableData, displayEmptyDataRow, emptyDataTable, lessThanMinRows, blankRows, isApiMode, isDataMode, isFixedHeader, getScrollBarWidth, handleScroll, warn, bodyClass, normalizeFields, newField, normalizeFieldName, setData, checkIfRowIdentifierExists, makeTitle, getFieldTitle, renderNormalField, isFieldComponent, isFieldSlot, titleCase, camelCase, loadData, fetch, loadSuccess, updateHeader, checkScrollbarVisibility, loadFailed, getAllQueryParams, getSortParam, getDefaultSortParam, getAppendParams, isSortable, currentSortOrderPosition, fieldIsInSortOrderPosition, orderBy, addSortColumn, removeSortColumn, setSortColumnDirection, multiColumnSort, singleColumnSort, clearSortOrder, hasFormatter, callFormatter, getObjectValue, selectId, unselectId, isSelectedRow, clearSelectedValues, gotoPreviousPage, gotoNextPage, gotoPage, isVisibleDetailRow, showDetailRow, hideDetailRow, toggleDetailRow, showField, hideField, toggleField, makePagination, normalizeSortOrder, handleDataMode, callDataManager, isObject, isPromiseObject, onRowClass, onDetailRowClass, onRowClicked, onRowDoubleClicked, onDetailRowClick, onCellClicked, onCellDoubleClicked, onCellRightClicked, onMouseOver, onFieldEvent, onHeaderEvent, onCheckboxToggled, onCheckboxToggledAll, changePage, reload, refresh, resetData, VuetableColGroup };
+    return { ...exposed, ...(!isVue2 ? { columnFilters } : {}), setColumnFilter, clearColumnFilters } as Omit<typeof exposed, "bodySpansActive"> & {
+      readonly bodySpansActive: typeof bodySpansActive;
+      readonly columnFilters: typeof columnFilters;
+      setColumnFilter: typeof setColumnFilter;
+      clearColumnFilters: typeof clearColumnFilters;
+    };
   }
 });
+export default Vuetable as typeof Vuetable & {
+  new(): InstanceType<typeof Vuetable> & { $props: Pick<VuetableProps, "onUpdate:columnFilters"> };
+};
 </script>

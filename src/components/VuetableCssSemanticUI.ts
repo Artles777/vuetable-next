@@ -11,6 +11,7 @@ export default {
     descendingClass: "sorted-desc",
     sortableIcon: "grey sort icon",
     handleIcon: "grey sidebar icon",
+    filterCellClass: "vuetable-semantic-filter-cell",
   },
 
   pagination: {

@@ -128,6 +128,10 @@ export default [
     rules: { "vue/block-lang": ["warn", { script: { lang: ["js", "ts"] } }] }
   },
   {
+    files: ["scripts/stackblitz/examples/vue2/**/*.vue"],
+    rules: { "vue/no-deprecated-v-bind-sync": "off" }
+  },
+  {
     files: ["test/consumers/**/*.cjs"],
     languageOptions: { sourceType: "commonjs", globals: { ...globals.node, ...globals.browser } },
     rules: { "@typescript-eslint/no-var-requires": "off" }

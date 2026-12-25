@@ -1,5 +1,6 @@
-import { isVue2 } from "vue-demi";
+import { isVue2, toRaw } from "vue-demi";
 import { sanitizeHeaderAttrs } from "./headerAttrs";
+import { isColumnFilter, sameFilterMetadata } from "./vuetableFilters";
 
 interface Declaration {
   field: Record<string, any>;
@@ -7,6 +8,7 @@ interface Declaration {
   commonClassKey: string | undefined;
   cell?: (scope: any) => any;
   header?: (scope: any) => any;
+  filter?: (scope: any) => any;
 }
 
 function booleanProp (value: unknown, name: string, fallback: boolean) {
@@ -30,8 +32,11 @@ export function useVuetableColumns (options: {
   let previousMetadata = new Map<string, Record<string, any>>();
   let previousWarnings = new Set<string>();
   let declared = false;
+  let inputEpoch: object | undefined;
+  let previousInputEpoch: object | undefined;
 
-  function discover (nodes: any) {
+  function discover (nodes: any, epoch?: object) {
+    inputEpoch = epoch;
     const found = new Map<string, Declaration>();
     const warnings = new Set<string>();
     function visit (node: any) {
@@ -73,6 +78,7 @@ export function useVuetableColumns (options: {
           commonClassKey,
           field: {
             name: field,
+            filter: fixedField ? undefined : raw.filter,
             title: raw.label,
             sortField: !fixedField && booleanProp(raw.sortable, "sortable", false) ? value("sortField", "sort-field") || field : null,
             width: raw.width ?? null,
@@ -87,7 +93,8 @@ export function useVuetableColumns (options: {
             $_columnKey: field
           },
           cell: templateSlot(templates.default) || (children?.length ? () => children : undefined),
-          header: templateSlot(templates.header)
+          header: templateSlot(templates.header),
+          filter: templateSlot(templates.filter)
         });
         return;
       }
@@ -106,11 +113,21 @@ export function useVuetableColumns (options: {
     const nextMetadata = new Map<string, Record<string, any>>();
     const next = [...declarations].map(([name, declaration], index) => {
       const metadata = options.normalize(declaration.field, index);
-      nextMetadata.set(name, metadata);
       const previous = previousMetadata.get(name);
+      if (inputEpoch !== undefined && inputEpoch === previousInputEpoch &&
+        isColumnFilter(metadata.filter) && isColumnFilter(previous?.filter) &&
+        typeof metadata.filter.predicate === "function" && typeof previous.filter.predicate === "function" &&
+        metadata.filter.predicate !== previous.filter.predicate) {
+        metadata.filter = { ...metadata.filter, predicate: previous.filter.predicate };
+      }
+      nextMetadata.set(name, metadata);
       const existing = options.fields.value.find(field => field.$_columnKey === name);
       if (!previous || !existing) return { ...metadata };
       for (const key of Object.keys(metadata)) {
+        if (key === "filter") {
+          if (!sameFilterMetadata(metadata.filter, toRaw(existing).filter)) existing.filter = metadata.filter;
+          continue;
+        }
         const changed = typeof metadata[key] === "function" || typeof previous[key] === "function"
           ? metadata[key] !== previous[key]
           : JSON.stringify(metadata[key]) !== JSON.stringify(previous[key]);
@@ -122,12 +139,14 @@ export function useVuetableColumns (options: {
       options.fields.value = next;
     }
     previousMetadata = nextMetadata;
+    previousInputEpoch = inputEpoch;
   }
 
   return {
     discover,
     reconcile,
     hasDeclarations: () => declared,
-    getColumnSlot: (name: string, header = false) => header ? declarations.get(name)?.header : declarations.get(name)?.cell
+    getColumnSlot: (name: string, header = false) => header ? declarations.get(name)?.header : declarations.get(name)?.cell,
+    getColumnFilterSlot: (name: string) => declarations.get(name)?.filter
   };
 }

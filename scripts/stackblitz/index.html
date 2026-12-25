@@ -9,6 +9,7 @@
       const query = new URLSearchParams(location.search);
       document.documentElement.lang = query.get("lang") === "ru" ? "ru" : "en";
       document.documentElement.dataset.theme = query.get("theme") === "dark" ? "dark" : "light";
+      document.documentElement.dataset.docsTheme = document.documentElement.dataset.theme;
     </script>
   </head>
   <body>

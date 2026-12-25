@@ -8,7 +8,7 @@ import * as examples from '../.vitepress/theme/example-catalog.mjs';
 
 const root = new URL('../../', import.meta.url);
 const read = path => readFileSync(new URL(path, root), 'utf8');
-const slugs = ['basic', 'sorting', 'selection', 'pagination', 'columns', 'groups', 'fixed-columns', 'merged-cells', 'details', 'themes', 'drag-and-drop', 'factory'];
+const slugs = ['basic', 'sorting', 'selection', 'pagination', 'columns', 'groups', 'fixed-columns', 'merged-cells', 'details', 'themes', 'drag-and-drop', 'factory', 'filtering'];
 
 test('sandbox links preserve runtime, feature and sorting mode without depending on GitHub main', () => {
   for (const slug of slugs) {
@@ -43,6 +43,7 @@ test('every feature links its actual sources locally and to GitHub main', () => 
     themes: ['test/consumers/themes.cjs', 'demo/themes.html', 'demo/tailwind-utilities.css'],
     'drag-and-drop': ['test/consumers/dnd-browser.cjs', 'demo/dnd.html'],
     factory: ['test/consumers/factory-showcase.cjs', 'demo/factory.html'],
+    filtering: ['test/consumers/filters-browser.cjs', 'test/consumers/filters-state.cjs', 'demo/showcase.html'],
   };
   for (const example of catalog) {
     assert.deepEqual(example.sources, [...expected[example.slug], 'scripts/verify-consumers.mjs']);
@@ -80,6 +81,16 @@ test('every overview feature includes the full browser entry chain', () => {
       assert.ok(example.sources.includes(file), `${slug}: missing ${file}`);
     }
   }
+});
+
+test('filtering joins the overview bundle and the localized navigation', () => {
+  assert.match(read('scripts/verify-consumers.mjs'), /require\("\.\/browser\.cjs"\);\\nrequire\("\.\/filters-browser\.cjs"\);/u);
+  assert.match(read('scripts/verify-consumers.mjs'), /entryPoints: \[join\(directory, "overview-browser\.cjs"\)\]/u);
+  const config = read('website/.vitepress/config.mts');
+  assert.ok(config.includes("{ text: 'Column filters', link: '/guide/filtering' }"));
+  assert.ok(config.includes("{ text: '13 · Column filters', link: '/demos/filtering' }"));
+  assert.ok(config.includes("'Column filters': 'Фильтры колонок'"));
+  assert.ok(config.includes("'13 · Column filters': '13 · Фильтры колонок'"));
 });
 
 test('catalog is progressive, local and available on the supported runtimes only', () => {
@@ -142,11 +153,16 @@ test('resize messages require the exact origin, current frame, feature and bound
 });
 
 test('every page embeds its feature variants, preserves EN/RU headings and exact canonical code, and links API guides', () => {
-  const canonical = ['table-basics', 'declarative-columns', 'table-layout', 'fixed-columns', 'cell-spans', 'theming', 'drag-and-drop', 'migration']
+  const canonical = ['table-basics', 'declarative-columns', 'table-layout', 'fixed-columns', 'cell-spans', 'theming', 'drag-and-drop', 'migration', 'filtering']
     .map(name => read(`docs/${name}.md`));
+  const [vue2FilterScript, vue3FilterScript] = ['vue2', 'vue3']
+    .map(directory => read(`scripts/stackblitz/examples/${directory}/filtering/FilterChoices.vue`).match(/^<script>\n[\s\S]*?^<\/script>$/m)?.[0]);
+  assert.ok(vue3FilterScript, 'FilterChoices.vue must expose a canonical script');
+  assert.equal(vue2FilterScript, vue3FilterScript, 'Vue 2 and Vue 3 FilterChoices scripts must stay equal');
   for (const slug of slugs) {
     const english = read(`website/pages/examples/${slug}.md`);
     const russian = read(`website/pages/ru/examples/${slug}.md`);
+    const allowed = slug === 'filtering' ? [...canonical, vue3FilterScript] : canonical;
     assert.ok(withSourceAnchors(russian, english, `examples/${slug}.md`));
     for (const page of [english, russian]) {
       assert.deepEqual([...page.matchAll(/<ExamplePlayground example="([^"]+)"(\s+sort-reset)?\s*\/>/g)].map(match => [match[1], Boolean(match[2])]),
@@ -155,9 +171,9 @@ test('every page embeds its feature variants, preserves EN/RU headings and exact
       assert.match(page, /\]\((?:\.\.\/){3,4}docs\/[a-z-]+\.md(?:#[a-z\d-]+)?\)/);
       const snippets = [...page.matchAll(/^```[^\n]*\n([\s\S]*?)^```/gm)].map(match => match[1].trimEnd());
       assert.ok(snippets.length > 0);
-      for (const snippet of snippets) assert.ok(canonical.some(document => document.includes(snippet)), `${slug} must use a known canonical snippet`);
+      for (const snippet of snippets) assert.ok(allowed.some(source => source.includes(snippet)), `${slug} must use a known canonical snippet`);
     }
-    const docs = ['table-basics', 'declarative-columns', 'table-layout', 'fixed-columns', 'cell-spans', 'theming', 'drag-and-drop', 'migration', 'getting-started', 'accessibility', 'typescript'];
+    const docs = ['table-basics', 'declarative-columns', 'table-layout', 'fixed-columns', 'cell-spans', 'theming', 'drag-and-drop', 'migration', 'getting-started', 'accessibility', 'typescript', 'filtering', 'mixins-and-composables'];
     for (const [page, prefix] of [[english, ''], [russian, '/ru']]) {
       const routes = new Map([...sourceRoutes(docs.map(name => `docs/${name}.md`))].map(([source, route]) => [source, `${prefix}${route}`]));
       for (const match of page.matchAll(/\]\(([^)]*docs\/[^)]+)\)/g)) {
@@ -233,49 +249,52 @@ after(() => {
 test('component compiles scoped responsive styling', () => {
   const compiledStyle = compileStyle({ source: descriptor.styles[0].content, filename: filename.pathname, id: 'example-test', scoped: true });
   assert.deepEqual(compiledStyle.errors, []);
-  assert.match(compiledStyle.code, /\.dark \.example-playground\[data-v-example-test\]\s*\{[^}]*--example-glass-surface: rgb\(17 23 43 \/ \.78\)/);
+  assert.match(compiledStyle.code, /\.example-playground\[data-v-example-test\]\s*\{[^}]*overflow: hidden/);
+  assert.match(sharedCss, /--ds-glass: var\(--ds-if-light, rgba\(255, 255, 255, \.78\)\) var\(--ds-if-dark, rgba\(17, 23, 43, \.78\)\);/);
 });
 
-const sharedRuntimeCss = read('website/.vitepress/theme/style.css').split('\n.example-runtimes {')[1];
-const runtimeCss = '.example-runtimes {' + sharedRuntimeCss;
+const sharedCss = read('website/design-system/design-system.css');
+const siteCss = read('website/.vitepress/theme/style.css');
 
-test('decorative star turns in paused quarters while glass runtime buttons stay still', () => {
-  const css = descriptor.styles[0].content + runtimeCss;
-  assert.match(css, /\.example-orbit\s*\{[^}]*display: inline-block;[^}]*width: 1em;[^}]*height: 1em;[^}]*animation: example-quarter-turn 16s [^;]+ infinite;/);
-  const turns = css.match(/@keyframes example-quarter-turn\s*\{([\s\S]*?)\n\}/)?.[1];
+test('decorative star turns in paused quarters while controls keep the shared shine, transition, lift and press', () => {
+  assert.ok(descriptor.template.content.includes('class="ds-heading-mark" aria-hidden="true"'));
+  assert.doesNotMatch(descriptor.styles[0].content, /@keyframes|animation:|transition:/);
+  assert.match(sharedCss, /\.ds-heading-mark\s*\{[^}]*display: inline-block;[^}]*width: 1em;[^}]*height: 1em;[^}]*animation: ds-quarter-turn 16s [^;]+ infinite;/);
+  const turns = sharedCss.match(/@keyframes ds-quarter-turn\s*\{([\s\S]*?)\n\}/)?.[1];
   assert.ok(turns);
   for (const [stops, angle] of [['0%, 14%', 0], ['25%, 39%', 90], ['50%, 64%', 180], ['75%, 89%', 270], ['100%', 360]]) {
     assert.ok(turns.includes(`${stops} { transform: rotate(${angle}deg); }`));
   }
-  assert.match(css, /\.example-runtime\s*\{[^}]*position: relative;[^}]*overflow: hidden;/);
-  assert.match(css, /\.example-runtime::after\s*\{[^}]*pointer-events: none;[^}]*linear-gradient/);
-  assert.match(css, /\.example-runtime\s*\{[^}]*background-image: linear-gradient\([^;]+;[^}]*box-shadow: inset/);
-  assert.match(css, /\.example-runtime\[aria-pressed="true"\]\s*\{ color: var\(--vp-c-text-1\); background-image: linear-gradient\(135deg, var\(--example-selected-top\), var\(--example-selected-bottom\)\); box-shadow: inset 0 -2px 0 var\(--example-selected-edge\); \}/);
-  assert.doesNotMatch(css, /var\(--vp-button-brand-(?:bg|text)\)/);
-  assert.doesNotMatch(css, /translateY\(|scale\(|transition: transform/);
-  assert.match(css, /@media \(hover: hover\) and \(pointer: fine\)\s*\{\s*\.example-runtime:not\(:disabled\):not\(\[aria-disabled="true"\]\):hover::after\s*\{[^}]*animation: example-button-shine/);
-  assert.match(css, /\.example-runtime:not\(:disabled\):not\(\[aria-disabled="true"\]\):focus-visible::after\s*\{[^}]*animation: example-button-shine/);
-  assert.doesNotMatch(css, /[^{}]*\[aria-pressed="true"\][^{}]*::after\s*\{[^}]*animation:/);
-  assert.match(css, /background-image: linear-gradient\(180deg, rgb\(255 255 255 \/ \.07\)/);
-  assert.match(css, /linear-gradient\(110deg, transparent 20%, rgb\(255 255 255 \/ \.025\) 50%, transparent 80%\)/);
-  assert.match(css, /\.example-runtime:focus-visible[^}]*outline: 2px/);
-  const reduced = runtimeCss.slice(runtimeCss.indexOf('@media (prefers-reduced-motion: reduce)'));
-  for (const property of ['animation', 'transition', 'transform']) assert.ok(reduced.includes(`${property}: none;`));
-  assert.match(reduced, /\.example-runtime::after\s*\{ opacity: 0; \}/);
+  assert.match(sharedCss, /\.ds-button::before, \.ds-tab::before\s*\{[^}]*pointer-events: none; background: var\(--ds-shine\); transform: translateX\(-75%\);/);
+  assert.match(sharedCss, /--ds-shine-peak: var\(--ds-if-light, rgba\(255, 255, 255, \.26\)\) var\(--ds-if-dark, rgba\(255, 255, 255, \.07\)\);/);
+  assert.match(sharedCss, /\n:root, \.light, \.dark \{ --ds-shine: linear-gradient\(105deg, transparent 38%, var\(--ds-shine-peak\) 49%, transparent 61%\); \}/, 'nested schemes resolve their own peak');
+  for (const name of ['--ds-shine:', '--ds-shine-peak:']) assert.equal(sharedCss.split(name).length, 2, `${name} has one definition`);
+  assert.match(siteCss, /\.VPButton::before\s*\{[^}]*background: var\(--ds-shine\);/, 'the homepage button and shared controls use one shine');
+  assert.match(siteCss, /\.VPButton:is\(:hover, :focus-visible\)::before \{ animation: ds-button-shine 650ms ease-out; \}/);
+  const active = [...sharedCss.matchAll(/([^{}]*\[aria-pressed="true"\][^{}]*)\{([^}]*)\}/g)].filter(([, , body]) => /color:/.test(body) && !body.includes('Highlight'));
+  assert.equal(active.length, 1, 'toggles, tabs and current links share one active rule');
+  assert.match(active[0][1], /:is\(\[aria-pressed="true"\], \[aria-selected="true"\], \[aria-current="page"\]\)/);
+  assert.equal(active[0][2].trim(), 'background: var(--ds-accent-soft); border-color: var(--ds-accent); color: var(--ds-accent);');
+  assert.doesNotMatch(sharedCss, /bevel|inset 0 -\d/, 'controls have no glossy bevel or bottom bar');
+  assert.match(sharedCss, /:is\(\.ds-button, \.ds-tab, \.ds-field, \.ds-band\):focus-visible \{ outline: 3px solid/);
+  const reduced = sharedCss.slice(sharedCss.indexOf('@media (prefers-reduced-motion: reduce)'));
+  assert.match(reduced, /\.ds-button, \.ds-tab,[^{]*\.ds-button::before, \.ds-tab::before, \.ds-heading-mark[^{]*\{ animation: none !important; transition: none !important; \}/);
+  assert.match(reduced, /\.ds-button, \.ds-tab, \.ds-heading-mark[^{]*\{ transform: none !important; \}/);
   assert.doesNotMatch(reduced, /background(?:-image|-color)?:|box-shadow:/);
 });
 
 test('glass panels stay translucent and runtime choices have no enclosing frame', () => {
-  const css = descriptor.styles[0].content + runtimeCss;
-  assert.match(css, /\.example-runtimes\s*\{[^}]*border: 0;[^}]*background: transparent;[^}]*box-shadow: none;/);
-  const runtime = css.match(/\.example-runtime\s*\{([^}]+)\}/)[1];
-  assert.doesNotMatch(runtime, /inset 0 0 0 1px|outline:|border: 1px/);
-  assert.match(css, /\.example-playground\s*\{[^}]*background: var\(--example-glass-surface\);/);
-  assert.match(css, /\.example-toolbar, \.example-footer, \.example-sources\s*\{ background: linear-gradient/);
-  const blur = css.match(/@supports[^\n]+\{\s*([^{}]+)\{([^}]+)\}/);
-  assert.ok(blur);
-  assert.equal(blur[1].trim(), '.example-toolbar, .example-footer, .example-sources');
-  assert.match(blur[2], /backdrop-filter: blur\(6px\)/);
+  const template = descriptor.template.content;
+  for (const classes of ['example-playground ds-panel', 'example-toolbar ds-band', 'example-runtimes ds-tabs', 'example-runtime ds-tab', 'example-footer ds-band', 'example-sources ds-band']) {
+    assert.ok(template.includes(`class="${classes}"`), classes);
+  }
+  const css = descriptor.styles[0].content;
+  assert.doesNotMatch(css, /backdrop-filter|--example-glass|\.example-runtime|(?<![\w-])background: (?:linear|rgb)/, 'the component keeps layout only');
+  assert.doesNotMatch(sharedCss.match(/\.ds-actions, \.ds-tabs\s*\{([^}]+)\}/)[1], /border|background|box-shadow/);
+  assert.match(sharedCss, /\.ds-panel\s*\{[^}]*background: var\(--ds-glass\);/);
+  assert.match(sharedCss, /\.ds-band\s*\{ background: linear-gradient/);
+  const blurred = [...sharedCss.matchAll(/([^{}]+)\{[^{}]*backdrop-filter: blur\(6px\);[^{}]*\}/g)].map(match => match[1].trim());
+  assert.deepEqual(blurred, ['.ds-band'], 'panels can contain tables and must never blur');
   assert.match(css, /\.example-sources a:focus-visible\s*\{ outline: 2px/);
 });
 
@@ -284,27 +303,101 @@ test('translucent selected runtime palettes retain AA contrast in both themes at
     .map(channel => channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4)
     .reduce((sum, channel, index) => sum + channel * [.2126, .7152, .0722][index], 0);
   const rgb = hex => hex.match(/[\da-f]{2}/gi).map(channel => parseInt(channel, 16));
-  const css = descriptor.styles[0].content;
-  const themes = read('website/.vitepress/theme/style.css').match(/:root\s*\{([^}]+)\}[\s\S]*?\.dark\s*\{([^}]+)\}/).slice(1);
-  const palettes = [css.match(/\.example-playground\s*\{([^}]+)\}/)[1], css.match(/\.dark \.example-playground\s*\{([^}]+)\}/)?.[1]];
-  assert.ok(palettes[1], 'dark glass has an explicit translucent palette');
+  const token = (name, scheme) => [...sharedCss.matchAll(new RegExp(`--ds-${name}: var\\(--ds-if-light, (.+?)\\) var\\(--ds-if-dark, (.+?)\\);`, 'g'))].at(-1)[scheme + 1];
+  const rgba = (name, scheme) => token(name, scheme).match(/[\d.]+/g).map(Number);
   const blend = (base, overlay) => base.map((channel, index) => channel * (1 - overlay[3]) + overlay[index] * overlay[3]);
-  for (const [index, panel] of palettes.entries()) {
-    const palette = panel + themes[index];
-    const foreground = rgb(themes[index].match(/--vp-c-text-1: (#\w{6});/)[1]);
-    const rgba = name => palette.match(new RegExp(`${name}: rgb\\(([^)]+)\\)`))[1].match(/[\d.]+/g).map(Number);
-    for (const backdrop of [[0, 0, 0], [255, 255, 255]]) {
-      const surface = blend(backdrop, rgba('--example-glass-surface'));
-      for (const stop of ['--example-selected-top', '--example-selected-bottom']) {
-        const tint = rgba(stop);
-        assert.ok(tint[3] < .25, 'selection remains a translucent tint, not a solid block');
-        const selected = blend(surface, tint);
-        for (const background of [selected, blend(selected, [255, 255, 255, .025])]) {
-          const values = [luminance(background), luminance(foreground)].sort((first, second) => first - second);
-          assert.ok((values[1] + .05) / (values[0] + .05) >= 4.5, `theme ${index}: ${stop} must retain AA over ${backdrop}`);
-        }
+  const contrast = (background, foreground) => {
+    const values = [luminance(background), luminance(foreground)].sort((first, second) => first - second);
+    return (values[1] + .05) / (values[0] + .05);
+  };
+  const docsBackdrop = Number(siteCss.match(/\.site-backdrop:not\(\.is-home\) \{ opacity: ([\d.]+); \}/)[1]);
+  for (const index of [0, 1]) {
+    const page = rgb(token('bg', index));
+    const painted = [page, ...['glow-violet', 'glow-cyan', 'orbit-violet', 'orbit-cyan'].map(name => blend(page, rgba(name, index)))];
+    const tint = rgba('accent-soft', index);
+    assert.ok(tint[3] < .25, 'selection remains a translucent tint, not a solid block');
+    for (const [name, backdrop] of [...painted.map(color => ['accent', color]), ['text', [0, 0, 0]], ['text', [255, 255, 255]]]) {
+      const surface = blend(backdrop, rgba('glass', index));
+      assert.ok(contrast(blend(surface, tint), rgb(token(name, index))) >= 4.5, `theme ${index}: ${name} must retain AA over ${backdrop}`);
+    }
+
+    const shine = rgba('shine-peak', index);
+    assert.ok(shine[3] > 0, `theme ${index}: the shine stays visible`);
+    const glows = painted.slice(0, 3);
+    const orbits = ['orbit-violet', 'orbit-cyan'].map(name => rgba(name, index)).map(color => blend(page, [...color.slice(0, 3), color[3] * docsBackdrop]));
+    const surfaces = {
+      page: glows,
+      panel: painted.map(color => blend(color, rgba('glass', index))),
+      band: [...glows, ...orbits].map(color => blend(blend(color, rgba('glass', index)), tint))
+    };
+    for (const [surface, colors] of Object.entries(surfaces)) {
+      for (const color of colors) {
+        const ratio = contrast(blend(blend(color, tint), shine), rgb(token('accent', index)));
+        assert.ok(ratio >= 4.5, `theme ${index}: selected text on the ${surface} drops to ${ratio.toFixed(2)} at peak shine`);
       }
     }
+    const unselected = contrast(blend(page, shine), rgb(token('text', index)));
+    assert.ok(unselected >= 4.5, `theme ${index}: unselected text drops to ${unselected.toFixed(2)} at peak shine`);
+  }
+});
+
+test('link tabs keep the shared button look inside VitePress content in every state', () => {
+  const vitepressCss = readFileSync(createRequire(import.meta.url).resolve('vitepress/dist/client/theme-default/styles/components/vp-doc.css'), 'utf8');
+  assert.match(vitepressCss, /\.vp-doc a:hover \{\s*color: var\(--vp-c-brand-2\);/, 'the competing theme rule is part of the checked cascade');
+  const compare = (first, second) => first[0] - second[0] || first[1] - second[1] || first[2] - second[2];
+  const specificity = selector => {
+    const total = [0, 0, 0];
+    const add = weight => weight.forEach((value, index) => { total[index] += value; });
+    const plain = selector.replace(/:(is|not|where)\(((?:[^()]|\([^()]*\))*)\)/g, (match, name, list) => {
+      if (name !== 'where') add(list.split(',').map(item => specificity(item.trim())).sort(compare).at(-1));
+      return '';
+    });
+    add([/#[\w-]+/g, /\.[\w-]+|\[[^\]]+\]|(?<!:):(?!:)[\w-]+/g, /(?:^|[\s>+~])[a-z][\w-]*|::[\w-]+/gi].map(pattern => (plain.match(pattern) || []).length));
+    return total;
+  };
+  assert.deepEqual(specificity('.vp-doc a:hover'), [0, 2, 1]);
+  assert.deepEqual(specificity(':is(.ds-tab, a.ds-tab):not([aria-disabled="true"])::before'), [0, 2, 2]);
+  const rules = [];
+  for (const css of [vitepressCss, sharedCss, siteCss]) {
+    tooling('postcss').parse(css).walkRules(rule => {
+      const media = rule.parent.name === 'media' ? rule.parent.params : '';
+      if (rule.parent.name !== 'keyframes' && ['', '(hover: hover) and (pointer: fine)', '(forced-colors: active)'].includes(media)) rules.push({ rule, media });
+    });
+  }
+  const cascaded = (element, property, { hover = false, forcedColors = false } = {}) => {
+    let winner = { weight: [0, 0, 0] };
+    for (const { rule, media } of rules) {
+      if (media.includes('forced-colors') && !forcedColors) continue;
+      const value = rule.nodes.findLast(node => node.prop === property)?.value;
+      if (!value) continue;
+      for (const selector of rule.selectors) {
+        if (selector.includes('::') || !element.matches(selector.replaceAll(':hover', hover ? ':not(.idle)' : '.idle'))) continue;
+        const weight = specificity(selector);
+        if (compare(weight, winner.weight) >= 0) winner = { weight, value };
+      }
+    }
+    return winner.value;
+  };
+  const content = document.createElement('div');
+  content.className = 'vp-doc';
+  content.innerHTML = '<a href="#a" class="ds-tab" aria-current="page"></a><button class="ds-tab" aria-pressed="true"></button><a href="#b" class="ds-tab"></a><button class="ds-tab" aria-pressed="false"></button><a href="#c"></a>';
+  document.body.append(content);
+  try {
+    const [selectedLink, selectedButton, link, button, plainLink] = content.children;
+    assert.equal(cascaded(plainLink, 'color', { hover: true }), 'var(--vp-c-brand-2)', 'ordinary content links keep the theme hover');
+    for (const hover of [false, true]) {
+      assert.equal(cascaded(selectedLink, 'color', { hover }), 'var(--ds-accent)', `selected link, hover=${hover}`);
+      assert.equal(cascaded(link, 'color', { hover }), 'var(--ds-text)', `neutral link, hover=${hover}`);
+      for (const property of ['color', 'background', 'border-color', 'font-weight', 'text-decoration', 'transition']) {
+        assert.equal(cascaded(selectedLink, property, { hover }), cascaded(selectedButton, property, { hover }), `selected ${property}, hover=${hover}`);
+        assert.equal(cascaded(link, property, { hover }), cascaded(button, property, { hover }), `neutral ${property}, hover=${hover}`);
+      }
+    }
+    for (const hover of [false, true]) {
+      for (const element of [selectedLink, selectedButton]) assert.equal(cascaded(element, 'border-color', { forcedColors: true, hover }), 'Highlight', 'forced colors still mark the selection');
+    }
+  } finally {
+    content.remove();
   }
 });
 

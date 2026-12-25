@@ -1,10 +1,9 @@
-:root { font-family: system-ui, sans-serif; color: #172033; background: #f4f6fa; color-scheme: light; }
-:root[data-theme="dark"] { color: #e5eaf2; background: #161c28; color-scheme: dark; }
+:root { --docs-bg: var(--ds-bg); --docs-fg: var(--ds-text); --docs-soft: var(--ds-surface-soft); --docs-line: var(--ds-surface-line); --docs-accent: var(--ds-accent); font-family: var(--ds-font); color: var(--docs-fg); background: var(--docs-bg); }
 body { margin: 0; padding: 24px; }
 main { max-width: 1000px; margin: auto; }
 section { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
-th, td { padding: 12px; text-align: left; border-bottom: 1px solid #8794ab66; }
+th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--docs-line); }
 th.sortable { cursor: pointer; }
 button, select { font: inherit; margin: 8px 8px 8px 0; padding: 8px 12px; cursor: pointer; }
 .actions { display: flex; align-items: center; gap: 12px; }

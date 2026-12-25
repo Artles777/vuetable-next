@@ -186,6 +186,7 @@ Selection still uses the table's `track-by` key and existing methods
 | `fixed` | Optional `left` or `right`; pins the column with measured cumulative offsets. See [fixed columns](fixed-columns.md). |
 | `fixed-order` | Optional positive integer: position on its fixed side, counted from the edge. Omit for activation order. |
 | `group` | Optional string/number group value; use `group-by="group"` to render grouped headers. |
+| `filter` | Optional `{ options, param, predicate }` column filter; it adds no control by itself. See [column filters](filtering.md). |
 | `visible` | Boolean visibility, defaults to visible; use `:visible="false"` to hide. |
 | `header-class` | Header classes, mapped to `column.titleClass`. |
 | `header-attrs` | Optional object of HTML attributes for the generated header cell, mapped to `column.headerAttrs`. |
@@ -292,6 +293,7 @@ TypeScript users can import
 | --- | --- |
 | `default` | `{ row, index, column }`: row data, zero-based row index, normalized table field. |
 | `header` | `{ column, index, rows }`: normalized table field, zero-based column index and current displayed rows. |
+| `filter` | Your control for a column with a `filter`; its scope is listed in [column filters](filtering.md#slots-layout-and-labels). |
 
 `rows` is a readonly typed view of the current `tableData` array, not a runtime
 freeze or copy. It is `[]` before data is loaded or when the table is empty.

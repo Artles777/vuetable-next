@@ -1,8 +1,12 @@
 import type { VuetableTableScope } from "./useVuetableColumnGroups";
 import type { VuetableCellProps, VuetableCellRegion } from "./useVuetableFixedColumns";
-import type { VuetableAriaLabels } from "./VuetablePublicTypes";
+import type { VuetableAriaLabels, VuetableFilterLabels, VuetableFilteringScope } from "./VuetablePublicTypes";
 
 export interface VuetableContext {
+  filtering: VuetableFilteringScope;
+  filterLabels: VuetableFilterLabels;
+  getColumnFilterSlot(name: string): ((scope: any) => any) | undefined;
+  filterSlotRevision: number;
   ariaLabels: VuetableAriaLabels;
   unstyled: boolean;
   hasFixedRightColumn: boolean;

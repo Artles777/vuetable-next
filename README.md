@@ -1,80 +1,98 @@
 # Vuetable Next
 
-![Vuetable Next — one familiar table API for Vue 2.6, Vue 2.7 and Vue 3](https://raw.githubusercontent.com/Artles777/vuetable-next/main/docs/images/hero.svg)
+![Vuetable Next: one familiar table API for Vue 2.6, Vue 2.7 and Vue 3](https://raw.githubusercontent.com/Artles777/vuetable-next/main/docs/images/hero.svg)
 
-**A familiar table API. A smoother path from Vue 2 to Vue 3.**
+**The `vuetable-2` table API for Vue 2.6, Vue 2.7 and Vue 3, with ongoing fixes and new features.**
 
-Data tables, custom fields, selection, pagination and expandable rows — across Vue generations.
+Fields, sorting, selection, pagination, detail rows and custom cells work the way
+`vuetable-2` users expect. One npm package selects the right Vue build for your app.
 
+[![npm version](https://img.shields.io/npm/v/vuetable-next?style=flat-square)](https://www.npmjs.com/package/vuetable-next)
 [![Vue 2.6, Vue 2.7 and Vue 3](https://img.shields.io/badge/Vue-2.6%20%7C%202.7%20%7C%203-41b883?style=flat-square)](#compatibility)
 [![MIT license](https://img.shields.io/badge/license-MIT-438b70?style=flat-square)](https://github.com/Artles777/vuetable-next/blob/main/LICENSE)
 
+**[npm](https://www.npmjs.com/package/vuetable-next)** ·
+**[GitHub](https://github.com/Artles777/vuetable-next)** ·
 **[Documentation](https://artles777.github.io/vuetable-next/guide/)** ·
-[GitHub documentation fallback](https://github.com/Artles777/vuetable-next/blob/main/docs/README.md) ·
-[Installation guide](https://github.com/Artles777/vuetable-next/blob/main/docs/getting-started.md) ·
-[Table basics](https://github.com/Artles777/vuetable-next/blob/main/docs/table-basics.md) ·
-[Changelog](https://github.com/Artles777/vuetable-next/blob/main/CHANGELOG.md)
-
-These guides describe the current checkout. See the [changelog](https://github.com/Artles777/vuetable-next/blob/main/CHANGELOG.md) for published releases.
+**[Live demos](https://artles777.github.io/vuetable-next/demos/)** ·
+**[Changelog](https://github.com/Artles777/vuetable-next/blob/main/CHANGELOG.md)** ·
+**[Migrate from vuetable-2](https://github.com/Artles777/vuetable-next/blob/main/docs/migration.md)**
 
 ## Contents
 
-- [Why Vuetable Next?](#why-vuetable-next)
+- [Which package do I need?](#which-package-do-i-need) · [Why Vuetable Next?](#why-vuetable-next) · [Compatibility](#compatibility)
 - [Quick start](#quick-start): [install](#install) · [Vue 3](#vue-3) · [Vue 2.6](#vue-26) · [Vue 2.7](#vue-27)
-- [Styling](#styling) · [Data and HTTP](#data-and-http) · [Axios usage](#axios-usage)
-- [Table features](#table-features): [columns](#declarative-columns) · [groups and extra rows](#grouped-headers-and-extra-rows) · [fixed columns](#fixed-columns) · [selection and pagination](#custom-fields-selection-and-pagination)
-- [Optional drag-and-drop](#optional-drag-and-drop): rows and columns, wrapper or composables
-- [TypeScript](#typescript) · [Demos](#demos) · [Development](#development)
-- [Compatibility](#compatibility) · [Limitations and security](#limitations-and-security) · [License and credits](#license-and-credits)
+- [Migrating an existing table](#migrating-an-existing-table)
+- [Table features](#table-features): [declarative columns](#declarative-columns) · [groups and extra rows](#grouped-headers-and-extra-rows) · [fixed columns](#fixed-columns) · [selection and pagination](#custom-fields-selection-and-pagination)
+- [Data and HTTP](#data-and-http) · [Styling](#styling) · [Drag-and-drop](#optional-drag-and-drop) · [TypeScript](#typescript)
+- [Demos](#demos) · [Development](#development) · [Limitations and security](#limitations-and-security) · [License](#license-and-credits)
+
+## Which package do I need?
+
+| | `vuetable-next` (this package) | [`vuetable-dnd`](https://www.npmjs.com/package/vuetable-dnd) (optional addon) |
+| --- | --- | --- |
+| **Purpose** | The table: columns, data, sorting, selection, pagination, details, styling | Lets users drag rows and columns in a `vuetable-next` table |
+| **Install it when** | You need a table | You also need dragging |
+| **Works alone?** | Yes | No, it needs `vuetable-next` |
+| **Extra library** | None to add for Vue 2.7 or Vue 3 | SortableJS |
+
+This package contains no drag-and-drop code and does not install SortableJS.
 
 ## Why Vuetable Next?
 
-A `vuetable-2` fork built around `vue-demi`, with separately compiled Vue 2 and
-Vue 3 builds, local or global registration, and ESM and CommonJS exports.
-Keep your existing fields, selection, events, detail rows, pagination and methods,
-and add optional features without rewriting your tables. Vue, `vue-demi` and
-Axios remain external dependencies rather than copies embedded in the library.
-TypeScript declarations need no separate `@types` package.
+**It is more than a Vue 3 port.** Running on both Vue 2 and Vue 3 is the starting
+point. The package also keeps gaining features and fixes for all supported Vue versions:
 
-- **Local or remote rows:** field definitions, sorting state, pagination and API requests.
-- **Rendering control:** scoped sort-icon slots, conditional cell classes and optional row/field formatter context.
-- **Accessible controls:** keyboard sorting, named checkboxes, current-page and disabled navigation states, and customizable `ariaLabels`. See [accessibility](docs/accessibility.md).
-- **Custom presentation:** cell/header templates, expandable details, groups, subheaders and totals.
-- **Pinned columns:** left/right edges, automatic or explicit order, and dynamic visibility.
-- **Optional drag-and-drop:** the separate [vuetable-dnd](https://www.npmjs.com/package/vuetable-dnd) package reorders rows and columns, with automatic or externally controlled column order. Applications without DnD do not install its code or SortableJS.
-- **Your styling:** existing Semantic UI classes, opt-in unstyled mode or a Tailwind preset.
-- **Your Vue version:** Vue 2.6 with Composition API, Vue 2.7 or Vue 3; mixins and composables remain available.
-- **Your bundle:** compatible root imports or explicit framework/component-only entries, with deferred default Axios loading.
+| Version | Date | Highlights |
+| --- | --- | --- |
+| 1.6.0 | 2026-12-25 | Optional column filters for local, API and `data-manager` rows, using your own controls |
+| 1.5.2 | 2026-12-24 | **Fixes:** open detail rows keep their state when records are reordered on Vue 2, pagination accepts page numbers sent as strings, `URLSearchParams` keep repeated keys |
+| 1.5.0 | 2026-12-21 | Keyboard sorting, ARIA states and custom labels, sort-icon slots, conditional cell classes |
+| 1.4.0 | 2026-12-17 | Automatic sorting of local arrays, accordion detail rows |
+| 1.3.0 | 2026-12-11 | Merged body cells, custom pagination buttons, three-state sorting, header attributes, the separate drag-and-drop addon |
+| 1.2.0 | 2026-12-03 | Unstyled mode, Tailwind preset, table-only imports, Axios loaded only when needed |
+| 1.1.1 | 2026-12-02 | **Fixes:** older API responses cannot replace newer rows, custom-field state follows its record |
+| 1.1.0 | 2026-12-02 | Pinned columns, columns declared in templates, grouped headers, extra header and footer rows |
 
-Read the [documentation home](https://github.com/Artles777/vuetable-next/blob/main/docs/README.md)
-for setup, styling, data and table APIs. All guides live in this repository;
-no separate documentation website is required. Start with
-[table basics](https://github.com/Artles777/vuetable-next/blob/main/docs/table-basics.md)
-or the [Vuetable-2 migration guide](https://github.com/Artles777/vuetable-next/blob/main/docs/migration.md).
+Optional table features must be turned on, so existing tables do not have to adopt
+them. Keyboard sorting and the accessibility support in built-in controls are on by default.
+The [full changelog](https://github.com/Artles777/vuetable-next/blob/main/CHANGELOG.md)
+covers every entry. Its 1.1.1 section links the related `vuetable-2` reports,
+including those that needed no code change.
+
+## Compatibility
+
+| Your app | Supported versions | Tested with | Composition API plugin |
+| --- | --- | --- | --- |
+| Vue 2.6 | 2.6.14 or newer | 2.6.14 | Install `@vue/composition-api` `^1.7.2` |
+| Vue 2.7 | All 2.7 releases | 2.7.16 | Not needed |
+| Vue 3 | 3.5.3 or newer 3.x | 3.5.46 | Not needed |
+
+Earlier Vue 3 releases (3.0 to 3.5.2) are outside the declared peer range.
+
+Compatibility checks install the packed package in separate Vue 2.6, Vue 2.7 and
+Vue 3 apps, with an additional webpack 4 check for Vue 2.6. They do not cover every
+third-party extension, so test your own integrations.
 
 ## Quick start
 
 ### Install
 
-Install from npm:
-
 ```sh
 npm install vuetable-next@latest
 ```
 
-`@latest` uses the package's current npm `latest` tag, so this command does not
-need to change for each release. Your application's lockfile records the resolved version.
-
-For Vue 2.6, also install the Composition API plugin:
+For Vue 2.6 only, also install the Composition API plugin:
 
 ```sh
 npm install @vue/composition-api
 ```
 
-### Vue 3
+The examples below use local rows, so they need no backend. The default class
+names target **Semantic UI**: load your Semantic UI theme for the full look, or see
+[Styling](#styling) to use your own CSS or Tailwind.
 
-Import the table and stylesheet, then pass your fields and rows. This example
-uses local data and does not need a backend.
+### Vue 3
 
 **`App.vue`**
 
@@ -110,13 +128,12 @@ import App from "./App.vue";
 createApp(App).mount("#app");
 ```
 
-Prefer global registration? Import `Vuetable` in your entry point and call
-`createApp(App).use(Vuetable).mount("#app")` instead. The plugin registers the
-table and its companion components.
+To register the table and its companion components globally, import `Vuetable` in
+your entry point and use `createApp(App).use(Vuetable).mount("#app")`.
 
 ### Vue 2.6
 
-Register Composition API **before mounting the application**.
+Register the Composition API plugin **before** mounting the app.
 
 **`main.js`**
 
@@ -163,8 +180,8 @@ export default {
 
 ### Vue 2.7
 
-Use the same `App.vue` as Vue 2.6, but **do not install or register
-`@vue/composition-api`**: Vue 2.7 provides the API natively.
+Use the same `App.vue` as Vue 2.6. Do **not** install or register
+`@vue/composition-api`, because Vue 2.7 has the API built in.
 
 **`main.js`**
 
@@ -176,97 +193,51 @@ import "vuetable-next/style.css";
 new Vue({ render: createElement => createElement(App) }).$mount("#app");
 ```
 
-For global registration on either Vue 2 version, import `Vuetable` in your
-entry point and call `Vue.use(Vuetable)` before creating the root instance.
+For global registration on Vue 2.6 or 2.7, call `Vue.use(Vuetable)` before
+creating the root instance.
 
-## Styling
+## Migrating an existing table
 
-Choose the appearance independently of how you define columns or load data:
+Moving from `vuetable-2`:
 
-| Mode | Setup | Who owns the appearance? |
-| --- | --- | --- |
-| Existing/default theme | Semantic UI CSS + `vuetable-next/style.css` | Your existing theme, with the familiar default classes |
-| Your own CSS | `unstyled` + optional `structure.css` | Your application; no library decorative defaults |
-| Tailwind | `unstyled`, `tailwind.table` and generated utility CSS | Your Tailwind configuration and optional preset |
+1. Replace the `vuetable-2` dependency with `vuetable-next`.
+2. Import from `vuetable-next`, and load `vuetable-next/style.css` once.
+3. Replace private `vuetable-2/src/...` imports with named exports, for example
+   `import { VuetablePagination, VuetableFieldMixin } from "vuetable-next"`.
+4. Add the setup for your Vue version from the [quick start](#quick-start).
+5. Test your app's own fields, events and extensions.
 
-The default class names target Semantic UI. Include your Semantic UI theme and
-import `vuetable-next/style.css` once, as in the quick starts. Existing default
-themes and imports remain supported. For framework CSS interaction, see
-[default theme and Vuetify](https://github.com/Artles777/vuetable-next/blob/main/docs/theming.md#default-theme-and-vuetify).
+**What stays the same:** normal field definitions, the default theme, events,
+instance methods, pagination wiring and the existing mixins.
 
-For application-owned CSS, opt into `unstyled`; add the optional Tailwind preset:
+**What may need work:** if the whole app moves to Vue 3, your own components,
+slots and render functions still need Vue's migration changes. Third-party
+extensions and private source imports are not guaranteed to work unchanged.
 
-```vue
-<script setup>
-import Vuetable from "vuetable-next/vue3/table";
-import { tailwind } from "vuetable-next/themes/tailwind";
-import "vuetable-next/structure.css";
-const fields = ["name"];
-const rows = [{ id: 1, name: "Campaign" }];
-</script>
-
-<template>
-  <Vuetable unstyled :css="tailwind.table" :api-mode="false" :fields="fields" :data="rows" />
-</template>
-```
-
-Use `/vue2/table` for Vue 2.6 / 2.7; omit the preset for your own CSS.
-**The Tailwind preset supplies class names, not generated CSS.** Configure your
-Tailwind build to scan it and import your application's generated stylesheet;
-see the [Tailwind setup](https://github.com/Artles777/vuetable-next/blob/main/docs/theming.md#tailwind-css).
-Dark mode follows your application's Tailwind variant and theme switch.
-An ordinary unstyled table can omit library CSS; `structure.css` is needed for
-library-managed scrolling, fixed headers and pinned columns.
-Global installation accepts `{ unstyled: true }` with per-table overrides.
-See [theming](https://github.com/Artles777/vuetable-next/blob/main/docs/theming.md) for utilities, pagination and pinned backgrounds,
-and [bundle size](https://github.com/Artles777/vuetable-next/blob/main/docs/bundle-size.md) for optional lean imports.
-
-## Data and HTTP
-
-Use `:api-mode="false"` with `:data="rows"` for local data (see quick start).
-For remote rows, enable API mode (the default) and supply your endpoint:
-
-```vue
-<Vuetable api-url="/api/articles" :fields="fields" />
-<Vuetable api-url="/api/articles/search" http-method="post" :fields="fields" />
-```
-
-### Axios usage
-
-The default HTTP transport automatically lazy-imports Axios on the first API
-request: **no manual Axios import is needed**. npm installs Axios normally as a
-dependency. Local data mode and a custom `http-fetch` do not load default Axios.
-With API mode configured, `load-on-start` defaults to `true`, so that first
-request normally starts on mount; `:load-on-start="false"` defers it until
-`reload()` or another API-loading trigger.
-The existing root import also supports a separate Axios chunk in browser builds
-that honor the package's browser mapping and preserve code splitting; no alias
-or new configuration is required. Single-file builds may still include Axios
-in the initial bundle. See [bundle size](https://github.com/Artles777/vuetable-next/blob/main/docs/bundle-size.md#when-axios-loads).
-
-GET sends generated parameters through Axios `params`; POST sends them as the
-body with the remaining HTTP options. Responses (including custom transports)
-are Axios-shaped: `response.data` is the body, optionally transformed, with rows
-at `data` and pagination at `links.pagination` by default.
-See [data and requests](https://github.com/Artles777/vuetable-next/blob/main/docs/data-and-requests.md) for response examples,
-custom adapters, latest-started request ordering, initial/zero-based pages,
-checkbox payloads, record identity and row ordering.
+Read the [migration guide](https://github.com/Artles777/vuetable-next/blob/main/docs/migration.md)
+for the public exports and Vue-specific details.
 
 ## Table features
 
-Existing `fields` tables remain the default; these additional APIs are opt-in.
-
-| You want to… | Start here |
-| --- | --- |
-| Put column metadata and custom templates together | [Declarative columns](#declarative-columns) |
-| Add grouped headings, subheaders, totals and separators | [Grouped headers and extra rows](#grouped-headers-and-extra-rows) |
-| Pin columns on either side and choose their order | [Fixed columns](#fixed-columns) |
-| Extend cells, selection, details or pagination | [Custom fields, selection and pagination](#custom-fields-selection-and-pagination) |
-| Render from a plain TypeScript file | [Render-function examples](https://github.com/Artles777/vuetable-next/blob/main/docs/migration.md#typescript-render-functions-without-sfcs) |
+| You want to… | Use | Guide |
+| --- | --- | --- |
+| Select rows | `"__checkbox"` in `fields`, or `<VuetableCheckbox>` | [Selection](https://github.com/Artles777/vuetable-next/blob/main/docs/table-basics.md#selection-and-record-identity) |
+| Sort a local array | `local-sort`, plus `sort-reset` for an unsorted step | [Sorting](https://github.com/Artles777/vuetable-next/blob/main/docs/table-basics.md#sorting) |
+| Filter columns with your own controls | `filter` on a field or `<VuetableColumn>`, plus `column-filters` | [Column filters](https://github.com/Artles777/vuetable-next/blob/main/docs/filtering.md) · [live demo](https://artles777.github.io/vuetable-next/demos/filtering) |
+| Change sort icons or style cells by value | `sort-icon` slots, `cellClass` | [Sort icons](https://github.com/Artles777/vuetable-next/blob/main/docs/table-basics.md#sort-icon-slots) · [cell classes](https://github.com/Artles777/vuetable-next/blob/main/docs/table-basics.md#cell-classes-and-formatter-context) |
+| Expand rows, one at a time if needed | `detail-row-component`, `detail-row-mode="accordion"` | [Detail rows](https://github.com/Artles777/vuetable-next/blob/main/docs/table-basics.md#detail-rows-and-custom-cells) |
+| Add pagination or custom page buttons | `VuetablePagination` and its slots | [Pagination](https://github.com/Artles777/vuetable-next/blob/main/docs/table-basics.md#pagination) |
+| Define columns in the template | `<VuetableColumn>` | [Declarative columns](https://github.com/Artles777/vuetable-next/blob/main/docs/declarative-columns.md) |
+| Pin columns to the left or right | `fixed: "left"` or `fixed: "right"` | [Fixed columns](https://github.com/Artles777/vuetable-next/blob/main/docs/fixed-columns.md) |
+| Group headers, add subheaders or totals | `group-by`, header and footer slots | [Table layout](https://github.com/Artles777/vuetable-next/blob/main/docs/table-layout.md) |
+| Merge body cells | `cell-span` | [Cell merging](https://github.com/Artles777/vuetable-next/blob/main/docs/cell-spans.md) |
+| Keep the header visible while scrolling | `table-height` | [Scrolling and layout](https://github.com/Artles777/vuetable-next/blob/main/docs/table-basics.md#scrolling-and-layout) |
+| Support keyboards and screen readers | Built-in controls, `aria-labels` | [Accessibility](https://github.com/Artles777/vuetable-next/blob/main/docs/accessibility.md) |
+| Build your own fields or pagination | Mixins or composables, on every supported Vue version | [Mixins and composables](https://github.com/Artles777/vuetable-next/blob/main/docs/mixins-and-composables.md) |
 
 ### Declarative columns
 
-Import `Vuetable, { VuetableColumn, VuetableCheckbox }` from `vuetable-next`:
+Keep column settings next to their templates instead of in a `fields` array:
 
 ```vue
 <Vuetable :data="rows" :api-mode="false">
@@ -277,54 +248,22 @@ Import `Vuetable, { VuetableColumn, VuetableCheckbox }` from `vuetable-next`:
 </Vuetable>
 ```
 
-`VuetableCheckbox` declares the built-in selection column, including the header
-checkbox for selecting the current page. It is shorthand for
-`<VuetableColumn field="__checkbox" />`; existing `fields` entries using
-`__checkbox` or `vuetable-field-checkbox` work unchanged. Give rows unique IDs
-(`id` by default, or your table's `track-by`). See
-[checkbox columns](docs/declarative-columns.md#checkbox-column) for setup and selection methods.
-
-Set HTML attributes on the generated header with `header-attrs`; object fields
-use `headerAttrs` instead:
-
-```vue
-<VuetableColumn field="name" label="Customer"
-  :header-attrs="{ 'data-testid': 'customer-header', 'aria-label': 'Customer name', title: 'Customer details' }" />
-```
-
-`data-*`, `aria-*` and supported header attributes work on Vue 2.6, Vue 2.7 and
-Vue 3. Internal markers, event handlers, classes, styles and spans keep their
-existing APIs; see [header attributes](docs/declarative-columns.md#header-attributes).
-
-See [declarative columns](https://github.com/Artles777/vuetable-next/blob/main/docs/declarative-columns.md) for all runtime setups,
-metadata, precedence and migration limits. The optional `#header` scope
-`{ column, index, rows }` includes a readonly typed view of displayed rows for
-counts and totals; see [slot details](docs/declarative-columns.md#slots).
+Import these with `import Vuetable, { VuetableColumn, VuetableCheckbox } from "vuetable-next"`.
+The [guide](https://github.com/Artles777/vuetable-next/blob/main/docs/declarative-columns.md) covers header templates, header
+attributes and mixing declarations with `fields`.
 
 ### Grouped headers and extra rows
 
-Add subheaders/totals via `beforeHeader`, `afterHeader`, `beforeFooter` and
-`afterFooter` while keeping the sortable header. Use `group-by="headerName"`
-for object fields or `group-by="group"` for declarations. Group spans and
-boundary classes update when columns are hidden or reordered.
-See [table layout](https://github.com/Artles777/vuetable-next/blob/main/docs/table-layout.md) for scope, precedence and gutter alignment.
+Set `group-by="headerName"` for object fields, or `group-by="group"` for declared
+columns. The `beforeHeader`, `afterHeader`, `beforeFooter` and `afterFooter` slots add
+subheaders and totals without replacing the sortable header.
 
-For a scrolling body with a fixed header, set `table-height="300px"` and load
-`style.css` or `structure.css`. Header widths follow the visible body columns;
-custom layout rows should use the guide's slot helpers for spans and gutters.
-
-Merge data cells with `cellSpan(context)`:
+To merge body cells, return a span from `cellSpan` and pass it as `:cell-span="cellSpan"`:
 
 ```js
 const cellSpan = ({ rowIndex, columnIndex }) =>
   rowIndex === 0 && columnIndex === 0 ? { rowspan: 2, colspan: 2 } : null;
 ```
-
-Pass it as `:cell-span="cellSpan"`.
-Covered cells are omitted automatically, including named slots and declarative
-columns. Header/footer slots support native `rowspan` / `colspan` on their cells.
-See [cell merging](https://github.com/Artles777/vuetable-next/blob/main/docs/cell-spans.md)
-for grouped records, multi-column labels, mixed blocks and boundary rules.
 
 ### Fixed columns
 
@@ -332,21 +271,20 @@ for grouped records, multi-column labels, mixed blocks and boundary rules.
 const fields = [
   { name: "customer", title: "Customer", fixed: "left", width: "180px" },
   { name: "campaign", title: "Campaign", width: "320px" },
-  { name: "revenue", title: "Revenue", fixed: "right", fixedOrder: 1, width: "130px" }
+  { name: "revenue", title: "Revenue", fixed: "right", width: "130px" }
 ];
 ```
 
-Pin multiple columns on either edge. `fixedOrder` ranks from that edge; automatic
-ranks follow activation order. `fixed-mode="in-place"` retains original positions.
-The same metadata works on `VuetableColumn`; public slot helpers align custom rows.
-See [fixed columns](https://github.com/Artles777/vuetable-next/blob/main/docs/fixed-columns.md) for themes and viewport limits.
+Pinned columns move to their edge by default. Use `fixedOrder` to rank them, or
+`fixed-mode="in-place"` to keep their original positions.
 
 ### Custom fields, selection and pagination
 
 #### Selection and identity
 
-Add `"__checkbox"` to `fields` for row selection. `track-by` defaults to `id`, so
-you can omit the prop when your rows already have stable, unique `id` values:
+Give every row a stable, unique ID. `track-by` uses `id` by default, and selection,
+detail rows and stateful cells follow that ID when rows move. With `"__checkbox"` in
+`fields`, listen for changes:
 
 ```vue
 <Vuetable
@@ -357,19 +295,11 @@ you can omit the prop when your rows already have stable, unique `id` values:
 />
 ```
 
-```js
-function onSelection (checked, fieldName, rowData) {
-  console.log(checked, fieldName, rowData.id);
-}
-```
-
-Use `track-by="uuid"` for another record-key field. Stable IDs keep selection,
-detail rows and stateful custom cells associated with the record, not its array
-position. `__handle` supplies an icon; it does not install drag-and-drop.
+`onSelection` receives `(checked, fieldName, rowData)`.
 
 #### Pagination wiring
 
-Connect pagination components explicitly. For a Vue 3 table with remote data:
+Pagination is a separate component that you connect to the table. In Vue 3:
 
 ```vue
 <script setup>
@@ -400,222 +330,103 @@ function onPage (page) {
 </template>
 ```
 
-The endpoint returns an Axios response body such as:
-
-```json
-{
-  "data": [{ "id": 1, "name": "Alex Morgan" }],
-  "links": {
-    "pagination": {
-      "total": 1, "per_page": 10, "current_page": 1,
-      "last_page": 1, "from": 1, "to": 1
-    }
-  }
-}
-```
-
-`initial-page` controls the first API page; `per-page` controls the requested page
-size. A sortable field sends sort state to the server. With local arrays,
-clicking a sortable header alone does not reorder the array: add `local-sort` to
-let the table sort a copy of `data` (the original array is never mutated), or own
-sorting and pagination in the application through `data-manager`.
-
-Add `sort-reset` to cycle header clicks through ascending, descending and
-unsorted states. Without it, the existing ascending/descending cycle is unchanged.
-See the [sorting guide](docs/table-basics.md#sorting) for details.
-
-`VuetablePagination` also accepts `first`, `prev`, `page`, `next` and `last`
-slots for custom buttons, SVG icons or UI-library components. Each receives
-`page`, `active`, `disabled` and `onClick`; omitted slots retain the default
-markup. For example, replace only Next without changing the table wiring:
-
-```vue
-<VuetablePagination ref="pagination" @vuetable-pagination:change-page="onPage">
-  <template #next="{ disabled, onClick }">
-    <button type="button" :disabled="disabled" @click="onClick">Next page →</button>
-  </template>
-</VuetablePagination>
-```
-
-The same slot syntax works in Vue 2.6, Vue 2.7 and Vue 3. See
-[custom pagination buttons](docs/table-basics.md#custom-pagination-buttons)
-for the complete slot contract and styling responsibilities.
-
 #### Extend existing components
 
-| Existing helper | Composition API equivalent |
+Existing mixins still work. Each has a composable equivalent for `setup()`:
+
+| Mixin | Composable |
 | --- | --- |
 | `VuetableFieldMixin` | `useVuetableField` |
 | `VuetableFieldCheckboxMixin` | `useVuetableFieldCheckbox` |
 | `VuetablePaginationMixin` | `useVuetablePagination` |
 | `VuetablePaginationInfoMixin` | `useVuetablePaginationInfo` |
 
-All are named public exports. Both approaches work on all supported runtimes;
-Vue 2.6 needs the plugin shown in the quick start. Set `detail-row-component`
-for expandable content and call `table.toggleDetailRow(recordId)` on the table
-instance to toggle it. Add `detail-row-mode="accordion"` to keep only one detail
-row open at a time.
+## Data and HTTP
 
-Keep legacy mixins or use composables in `setup()` on all three runtimes:
-[paired examples and event wiring](https://github.com/Artles777/vuetable-next/blob/main/docs/mixins-and-composables.md).
-For [checkbox events](https://github.com/Artles777/vuetable-next/blob/main/docs/data-and-requests.md#checkbox-events-and-row-data),
-handlers receive `(checked, fieldName, rowData)`; select-all has only `checked`.
-Use stable record IDs for [stateful cells and details](https://github.com/Artles777/vuetable-next/blob/main/docs/data-and-requests.md#row-identity-and-custom-field-loading).
-[Programmatic row order](https://github.com/Artles777/vuetable-next/blob/main/docs/data-and-requests.md#row-order-and-drag-handles)
-follows the supplied array; `__handle` is an icon, not built-in drag-and-drop.
-Vue 3 skips unchanged row renders for listener-only updates automatically;
-the optional `createVuetable()` factory specializes event configuration, not the
-ability to use render functions. It is not required for this optimization.
-For `h()` components in plain JavaScript/TypeScript, import the normal table and
-return `h(Vuetable, props)` from your Vue 3 render/setup function.
+**Local rows:** set `:api-mode="false"` and pass `:data="rows"`. With local arrays,
+clicking a sortable header alone does not reorder the array: add `local-sort` to
+let the table sort a copy of `data` (the original array is never mutated), or own
+sorting and pagination in the application through `data-manager`.
 
-#### Migrating an existing table
+**Rows from an API:** API mode is the default, so supply an endpoint:
 
-1. Replace the dependency and root imports with `vuetable-next`.
-2. Keep your field objects, default theme, events, pagination wiring and methods.
-3. Replace private `vuetable-2/src/...` imports with this package's public named exports.
-4. Apply only the bootstrap required by your Vue version; when moving the whole
-   application to Vue 3, migrate your own custom components and Vue-specific syntax.
+```vue
+<Vuetable api-url="/api/articles" :fields="fields" />
+<Vuetable api-url="/api/articles/search" http-method="post" :fields="fields" />
+```
 
-Unstyled, Tailwind, declarative columns and lean imports are optional; existing
-tables do not need to adopt them. Detailed examples, edge cases and the optional
-[factory event configuration](https://github.com/Artles777/vuetable-next/blob/main/docs/migration.md#vue-3-automatic-row-render-optimization)
-are in the extended guides, not prerequisites for this README's examples.
+By default, the table reads rows from `data` and pagination from `links.pagination`
+in the response body. Sorting is sent to your server, which applies it.
+
+### Axios usage
+
+You do not need to import Axios. It is installed as a dependency and loaded on
+the first API request. Local tables and tables with a custom `http-fetch` do
+not load the default transport. Whether Axios becomes a separate download
+[depends on your bundler](https://github.com/Artles777/vuetable-next/blob/main/docs/bundle-size.md#when-axios-loads).
+
+See [data and requests](https://github.com/Artles777/vuetable-next/blob/main/docs/data-and-requests.md)
+for response examples, custom transports, page numbering and overlapping requests.
+
+## Styling
+
+| Mode | Setup | Who controls the look? |
+| --- | --- | --- |
+| Default | Semantic UI CSS and `vuetable-next/style.css` | Your Semantic UI theme |
+| Your own CSS | `unstyled`, with optional `vuetable-next/structure.css` | Your app |
+| Tailwind | `unstyled` and the `tailwind.table` preset | Your Tailwind setup |
+
+```vue
+<script setup>
+import Vuetable from "vuetable-next/vue3/table";
+import { tailwind } from "vuetable-next/themes/tailwind";
+import "vuetable-next/structure.css";
+
+const fields = ["name"];
+const rows = [{ id: 1, name: "Campaign" }];
+</script>
+
+<template>
+  <Vuetable unstyled :css="tailwind.table" :api-mode="false" :fields="fields" :data="rows" />
+</template>
+```
+
+- On Vue 2.6 or 2.7, import from `vuetable-next/vue2/table` instead.
+- The preset supplies class names, **not generated CSS**. Your Tailwind build must
+  [scan the preset](https://github.com/Artles777/vuetable-next/blob/main/docs/theming.md#tailwind-css).
+- Scrolling, fixed headers and pinned columns need `structure.css` or `style.css`.
+
+More in the [theming guide](https://github.com/Artles777/vuetable-next/blob/main/docs/theming.md),
+including [use inside Vuetify](https://github.com/Artles777/vuetable-next/blob/main/docs/theming.md#default-theme-and-vuetify).
 
 ## Optional drag-and-drop
 
-Keep the familiar table import. Install the separate DnD package and its drag
-engine only in applications that need dragging:
+To let users reorder rows or columns, add the separate
+[`vuetable-dnd`](https://www.npmjs.com/package/vuetable-dnd) package and SortableJS:
 
 ```sh
 npm install vuetable-dnd sortablejs
 ```
 
-```vue
-<script setup>
-import { ref } from "vue";
-import { VuetableDraggable } from "vuetable-dnd";
-import "vuetable-next/style.css";
+It offers a ready-made `VuetableDraggable` table, or `useRowDrag` and
+`useColumnDrag` for a table you already have. On its own, the core `__handle` field
+only shows an icon. If you only need to save or set the column order without
+dragging, the core `columnOrder` prop is enough.
 
-const rows = ref([
-  { id: 1, name: "Campaign A", revenue: 125 },
-  { id: 2, name: "Campaign B", revenue: 250 }
-]);
-const fields = ref(["__handle", "name", "revenue"]);
-</script>
+Dragging columns in a table that shows a filter row needs `vuetable-dnd` 1.0.2 or
+newer. See [filters and drag-and-drop](https://github.com/Artles777/vuetable-next/blob/main/docs/filtering.md#drag-and-drop).
 
-<template>
-  <VuetableDraggable
-    v-model:rows="rows"
-    :fields="fields"
-    column-drag
-  />
-</template>
-```
-
-The wrapper owns its table ref. `__handle` supplies row handles; `column-drag`
-opts into header handles. With Vue 2.6/2.7, use `:rows.sync="rows"` instead of
-Vue 3's named row `v-model`.
-For an existing table, attach `useRowDrag` and/or `useColumnDrag` to its ref;
-`import Vuetable from "vuetable-next"` remains supported.
-
-```vue
-<script setup>
-import { ref } from "vue";
-import Vuetable from "vuetable-next";
-import { useRowDrag, useColumnDrag } from "vuetable-dnd";
-import "vuetable-next/style.css";
-
-const table = ref(null);
-const rows = ref([
-  { id: 1, name: "Campaign A", revenue: 125 },
-  { id: 2, name: "Campaign B", revenue: 250 }
-]);
-const fields = ["__handle", "name", "revenue"];
-
-useRowDrag(table, { onReorder: event => { rows.value = event.rows; } });
-useColumnDrag(table);
-</script>
-
-<template>
-  <Vuetable ref="table" :fields="fields" :data="rows" :api-mode="false" track-by="id" />
-</template>
-```
-
-This example uses Vue 3. Keep only the controller you need: `useRowDrag`
-requires accepting `event.rows`; `useColumnDrag(table)` manages column order
-internally without an extra binding. For Vue 2.7, call the same helpers in
-`setup()` with `ref` from `vue`; for Vue 2.6, use `@vue/composition-api` after
-registering the plugin. See the [composable example](https://github.com/Artles777/vuetable-next/blob/main/docs/drag-and-drop.md#composables-an-existing-table)
-for loading/error handling and runtime notes.
-
-The library does not mutate your arrays. Row dragging requires local, unsorted
-data with stable unique IDs; accept updates through its binding. Column dragging
-works automatically with `fields` or declarative `<VuetableColumn>` children,
-stays within contiguous groups and does not move or cross fixed columns.
-No order binding or change handler is required for columns. For optional
-external control/persistence, bind a `columnOrder` array: Vue 3 uses
-`v-model:column-order="columnOrder"`, Vue 2.6/2.7 use
-`:column-order.sync="columnOrder"`. It stores names, not column definitions,
-so custom templates and slots remain in place. Passing an array (even `[]`)
-enables controlled mode: the application must accept the proposed update.
-Pointer/touch handles also support keyboard movement.
-
-Pointer dragging previews the destination with an insertion marker, without
-shuffling the original rows or headers before release. Column dragging displays
-a floating preview of the visible header, cells and totals together, rather
-than moving the header alone. A valid drop applies
-one update; cancelled or stale gestures leave the existing order intact.
-Footer labels do not have to move with a business column: the demo merges the
-two pinned service cells for `Total`, shows a dash under Campaign, and keeps
-numeric totals aligned with their fields. See the [merged totals example](https://github.com/Artles777/vuetable-next/blob/main/docs/table-layout.md#merge-totals-cells-without-binding-the-label-to-a-column).
-Service columns stay put without column-drag buttons. Customize decorative
-icons through the table's `css.handleIcon` and `css.columnDragIcon` settings:
-pass CSS classes or your Vue SVG/icon components, without a new prop or an
-extra icon dependency. See [custom icon examples](https://github.com/Artles777/vuetable-next/blob/main/docs/drag-and-drop.md#custom-svg-icons).
-Column grips appear on the left by default, separate from sorting indicators;
-set `css.columnDragPosition: 'right'` to place them on the other side.
-
-Sorted rows are blocked by default. Opt into `sorted-row-drag="manual-on-drop"`
-to propose a manual order from the displayed sorted rows. Accept `event.rows`
-and `event.nextSortOrder` together in `@reorder`; cancelled or rejected moves
-keep sorting. Tables with merged body cells pause both drag axes rather than
-splitting a merged block.
-
-SortableJS is an optional peer, loaded when an enabled controller mounts.
-Ordinary table imports do not import the DnD module or its engine. Distributed
-archive size and application bundle size are different measurements.
-See [drag-and-drop](https://github.com/Artles777/vuetable-next/blob/main/docs/drag-and-drop.md)
-for paired examples, API, restrictions and persistence.
+[Addon on npm](https://www.npmjs.com/package/vuetable-dnd) ·
+[Addon on GitHub](https://github.com/Artles777/vuetable-dnd) ·
+[Drag-and-drop guide](https://github.com/Artles777/vuetable-next/blob/main/docs/drag-and-drop.md) ·
+[Live demo](https://artles777.github.io/vuetable-next/demos/drag-and-drop)
 
 ## TypeScript
 
-Usually the root import is all you need. If your bundler needs an explicit target:
+Types are included, so no `@types` package is needed:
 
 ```ts
-import VuetableForVue2 from "vuetable-next/vue2";
-import VuetableForVue3 from "vuetable-next/vue3";
-import type { VuetableInstance } from "vuetable-next";
-```
-
-Choose **only the entry matching your application**, not both. Both entries
-provide default and named exports in ESM and CommonJS formats. Root and `/vue2`
-declarations are portable; `/vue3` exposes the richer generated Vue 3 types.
-Portable composable refs support `.value`, reactive inputs and template usage.
-For native Vue 3 branded `Ref`/`ComputedRef` types or direct-ref `watch()`
-inference, import from `/vue3`; with the root entry, watch a getter instead.
-See the [typing examples](https://github.com/Artles777/vuetable-next/blob/main/docs/mixins-and-composables.md#typescript-ref-interop).
-
-Public types can be imported without adding runtime code:
-
-```ts
-import type {
-  VuetableField,
-  VuetableProps,
-  VuetableInstance,
-  VuetableColumnCellScope,
-  VuetablePaginationData
-} from "vuetable-next";
+import type { VuetableField, VuetableInstance, VuetableProps } from "vuetable-next";
 
 interface Campaign {
   id: number;
@@ -626,125 +437,65 @@ const fields: VuetableField<Campaign>[] = [{ name: "name", title: "Campaign" }];
 const tableProps: VuetableProps<Campaign, Campaign[]> = {
   fields,
   apiMode: false,
-  data: [{ id: 1, name: "Campaign" }],
-  cellSpan: ({ row }) => row.id === 1 ? { colspan: 2 } : null
+  data: [{ id: 1, name: "Campaign" }]
 };
-
-function campaignLabel(scope: VuetableColumnCellScope<Campaign>): string {
-  return scope.row.name;
-}
 ```
 
-For Vue 3-native column, slot and composable types, use `import type` from
-`"vuetable-next/vue3"`. Type-only imports are erased by TypeScript; they do not
-load a second table build or Axios. The declarations are not fully strict:
-legacy extension points and some row/event APIs intentionally retain `any` for
-compatibility. Your API responses still
-need application-owned types and validation where appropriate.
+The root import suits most apps. If your bundler needs an explicit target, use
+**one** of `vuetable-next/vue2` or `vuetable-next/vue3`. The root and `/vue2` types
+are portable, while `/vue3` exposes Vue 3's native component and ref types.
+Some legacy extension points still use `any`, and types do not validate API responses.
 
-Row and payload types are optional: existing non-generic annotations still work.
-`VuetableInstance<Campaign>` types the current rows, while a second parameter
-such as `VuetableInstance<Campaign, Campaign[]>` also checks `setData()` inputs.
-`useVuetableField({ rowData: campaign })` and `useVuetableFieldCheckbox(...)`
-infer the supplied row type. Generics do not automatically validate server
-responses or infer every Vue template slot. See [TypeScript recipes](https://github.com/Artles777/vuetable-next/blob/main/docs/typescript.md)
-for typed formatters, API envelopes, composables and DnD without changing imports.
-
-No SFC required: [TypeScript `h()` / render examples](https://github.com/Artles777/vuetable-next/blob/main/docs/migration.md#typescript-render-functions-without-sfcs)
-use the ordinary table; `createVuetable()` is optional, not a renderer builder.
+See the [TypeScript recipes](https://github.com/Artles777/vuetable-next/blob/main/docs/typescript.md),
+[ref typing](https://github.com/Artles777/vuetable-next/blob/main/docs/mixins-and-composables.md#typescript-ref-interop)
+and [render functions without SFCs](https://github.com/Artles777/vuetable-next/blob/main/docs/migration.md#typescript-render-functions-without-sfcs).
 
 ## Demos
 
-From a checkout, using Node.js 22:
+Try the [live demos](https://artles777.github.io/vuetable-next/demos/) in your
+browser, with examples for Vue 2.6, Vue 2.7 and Vue 3.
+
+![Row selection in the Vue 3 documentation example](https://raw.githubusercontent.com/Artles777/vuetable-next/main/docs/images/vue3-table.jpg)
+
+The page design in the screenshot belongs to the documentation site, not the library.
+
+To run the demos from a repository checkout, use Node.js 22 (22.12 or newer):
 
 ```sh
 npm install --legacy-peer-deps --package-lock=false
 npm run demo
 ```
 
-Wait for **three verified applications**, then open the printed HTTP URL and keep
-the terminal running. The command packs one archive, checks isolated Vue 2.6,
-Vue 2.7 and Vue 3 consumers, then serves their showcases; initial setup needs
-network access. Do not open the HTML build inputs as local files.
-Use `npm run demo -- --port 8001` if needed; it never stops an existing server.
-
-Try selection, replacement, details and reload; inspect IDs, events and errors
-in the live state panel. See the [demo guide](https://github.com/Artles777/vuetable-next/blob/main/demo/README.md) for
-[declarative columns](https://github.com/Artles777/vuetable-next/blob/main/demo/README.md#declarative-columns),
-[grouped layout](https://github.com/Artles777/vuetable-next/blob/main/demo/README.md#grouped-layout-playground),
-[pinned columns](https://github.com/Artles777/vuetable-next/blob/main/demo/README.md#pinned-columns-playground) and
-[Vue 3 factory controls](https://github.com/Artles777/vuetable-next/blob/main/demo/README.md#factory-playground).
-The theme playground also demonstrates unstyled, mixed-theme and Tailwind tables.
-**Vue runtime** selects the application version; **Feature demos** opens a
-separate example in the same browser tab. On the theme page, **All tables**
-controls fixed headers and row count; the raw-style and dark-mode switches sit
-beside the individual previews they affect. The Vite source playground is a
-separate development workflow, not another runtime in the packed demo.
-
-![Row selection in the Vue 3 documentation example](https://raw.githubusercontent.com/Artles777/vuetable-next/main/docs/images/vue3-table.jpg)
-
-<details>
-<summary>Same packed component on Vue 2.6 and Vue 2.7</summary>
-
-![Vue 2.6 + Composition API](https://raw.githubusercontent.com/Artles777/vuetable-next/main/docs/images/vue26-table.jpg)
-![Vue 2.7 native Composition API](https://raw.githubusercontent.com/Artles777/vuetable-next/main/docs/images/vue27-table.jpg)
-
-</details>
-
-The screenshots show the live documentation examples. The site layout and glass
-styling belong to the documentation, not the library. No live customer data is used.
+Open the printed URL once the three apps are verified. The
+[demo guide](https://github.com/Artles777/vuetable-next/blob/main/demo/README.md)
+describes each playground.
 
 ## Development
 
-Read [CONTRIBUTING](https://github.com/Artles777/vuetable-next/blob/main/CONTRIBUTING.md) for setup, runtime/type/browser checks and PRs
-against `main`. Include reproductions and actual validation results using the
-[pull request template](https://github.com/Artles777/vuetable-next/blob/main/.github/pull_request_template.md).
+Start with [CONTRIBUTING](https://github.com/Artles777/vuetable-next/blob/main/CONTRIBUTING.md),
+which covers setup, checks and pull requests. Bug reports are most useful with a
+small reproduction and your exact Vue version. The main checks are:
 
 ```sh
 npm run test -- --run
-npm run test:demo
 npm run lint
 npm run build
 npm run check:package
 ```
 
-`npm run dev` starts source-level Vue 3 development. `dev:2` is not the Vue 2
-compatibility gate: verify the packed package in each supported runtime.
-Do not edit generated framework render artifacts by hand.
-For a local archive, run `npm pack` (its `prepack` hook builds and checks), then
-install the printed filename in your app, e.g.
-`npm install /absolute/path/to/vuetable-next/vuetable-next-VERSION.tgz`.
-This uses the checkout's package version and does not publish anything.
-
-## Compatibility
-
-| Application runtime | Declared support | Tested runtime | Composition API plugin |
-| --- | --- | --- | --- |
-| Vue 2.6 | `^2.6.14` | `2.6.14` | Install `@vue/composition-api` |
-| Vue 2.7 | Included in the Vue 2 range | `2.7.16` | Not needed |
-| Vue 3 | `^3.5.3` | `3.5.46` | Not needed |
-
-Normal Vuetable-2 usage needs no rewrite of tables, default theme, fields, events,
-methods or pagination: change package/import paths and Vue-specific bootstrap.
-New features are opt-in; lean imports can reduce bundle size but are not
-required for migration. Your custom Vue 3 components, slots and render functions
-still need Vue's own migration; third-party extensions need application testing.
-See [migration and public exports](https://github.com/Artles777/vuetable-next/blob/main/docs/migration.md).
-
-`vue-demi` selects separately compiled builds without aliases or dependency
-patches. Consumer checks cover rendering, reactive data, custom fields/mixins,
-selection, events, details, methods, teardown, resolution and declarations;
-Vue 2.6 also has a webpack 4 consumer check. These checks do not cover every
-upstream example or application integration.
+The guides on GitHub follow the current source and may describe changes that are
+not on npm yet. The [changelog](https://github.com/Artles777/vuetable-next/blob/main/CHANGELOG.md)
+shows which version introduced each change.
 
 ## Limitations and security
 
-- Vue 2.6 requires Composition API; Vue 2.7 and Vue 3 do not.
-- No standalone UMD/CDN script build: use a supported bundler or module environment.
-- Vue 2 has a known low-severity [framework advisory](https://github.com/advisories/GHSA-5j4c-8p2g-v4jx); compatibility does not make an end-of-life runtime security-supported.
-- Validate application API responses and custom integrations; declarations intentionally retain some legacy `any` boundaries.
+- There is no UMD or CDN build. Use a bundler or another module environment.
+- Vue 2 has a known low-severity [framework advisory](https://github.com/advisories/GHSA-5j4c-8p2g-v4jx).
+  Supporting Vue 2 here does not make an end-of-life framework security-supported.
+- Validate API responses and custom integrations in your application.
 
 ## License and credits
 
 [MIT](https://github.com/Artles777/vuetable-next/blob/main/LICENSE) · Maintained by Artem Alesenko.
-Based on [Vuetable-2](https://github.com/ratiw/vuetable-2); thanks to its original authors and contributors.
+Based on [Vuetable-2](https://github.com/ratiw/vuetable-2), with thanks to its
+original authors and contributors.

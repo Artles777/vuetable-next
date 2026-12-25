@@ -1,5 +1,9 @@
 export type {
   VuetableAriaLabels,
+  VuetableFilterValue, VuetableColumnFilters, VuetableFilterParamValue, VuetableFilterParams,
+  VuetableFilterParamsMapper, VuetableFilterOption, VuetableColumnFilter, VuetableFilterChangeMeta,
+  VuetableFilterError, VuetableFilterLabels, VuetableFilterScope, VuetableFilteringScope,
+  VuetableDataManagerContext,
   VuetableFormatter,
   VuetableHeaderAttrs,
   VuetableSortOrder,
@@ -12,6 +16,7 @@ export type {
   VuetableSortIconScope
 } from "@/components/VuetablePublicTypes.js";
 import type {
+  VuetableColumnFilter, VuetableFilteringScope,
   VuetableAriaLabels,
   VuetableClassValue,
   VuetableCellClass,
@@ -22,10 +27,12 @@ import type {
 
 export { useVuetableField } from "@/components/useVuetableField.js";
 export { useVuetableFieldCheckbox } from "@/components/useVuetableFieldCheckbox.js";
+export { useVuetableFilter } from "@/components/useVuetableFilter.js";
 export { useVuetablePagination } from "@/components/useVuetablePagination.js";
 export { useVuetablePaginationInfo } from "@/components/useVuetablePaginationInfo.js";
 export type { VuetableFieldContext, VuetableFieldDefinition, VuetableFieldProps, VuetableFieldResult, VuetableFieldRow } from "@/components/useVuetableField.js";
 export type { VuetableFieldCheckboxContext, VuetableFieldCheckboxProps, VuetableFieldCheckboxResult } from "@/components/useVuetableFieldCheckbox.js";
+export type { VuetableFilterProps, VuetableFilterResult } from "@/components/useVuetableFilter.js";
 export type { VuetablePaginationOptions, VuetablePaginationResult, VuetablePaginationSlotScope } from "@/components/useVuetablePagination.js";
 export type { VuetablePaginationInfoOptions, VuetablePaginationInfoResult } from "@/components/useVuetablePaginationInfo.js";
 
@@ -74,6 +81,7 @@ export interface CreateVuetableOptions {
 export declare function createVuetable(options?: CreateVuetableOptions): VuetableComponent<VuetableInstance>;
 export declare const VuetableColGutter: VuetableComponent;
 export interface VuetableColumnProps {
+  filter?: VuetableColumnFilter<any, any> | false | null;
   headerAttrs?: VuetableHeaderAttrs | null;
   fixed?: VuetableFixedSide;
   fixedOrder?: number;
@@ -88,7 +96,7 @@ export interface VuetableColumnProps {
   cellClass?: VuetableCellClass;
   class?: VuetableClassValue;
 }
-export type VuetableCheckboxProps = Omit<VuetableColumnProps, "field" | "sortable" | "sortField">;
+export type VuetableCheckboxProps = Omit<VuetableColumnProps, "field" | "sortable" | "sortField" | "filter">;
 export interface VuetableColumnDefinition {
   headerAttrs?: VuetableHeaderAttrs | null;
   fixed?: VuetableFixedSide;
@@ -150,6 +158,7 @@ export interface VuetableColumnGroup<Field = VuetableColumnDefinition> {
   endIndex: number;
 }
 export interface VuetableTableSlotScope<Field = VuetableColumnDefinition> extends Record<string, unknown> {
+  filtering?: VuetableFilteringScope;
   fields: Field[];
   visibleFields: Field[];
   groups: VuetableColumnGroup<Field>[];
@@ -173,6 +182,7 @@ export declare const VuetablePaginationInfo: VuetableComponent<VuetablePaginatio
 export declare const VuetableRowHeader: VuetableComponent;
 export declare const VuetableFieldMixin: VuetableMixin;
 export declare const VuetableFieldCheckboxMixin: VuetableMixin;
+export declare const VuetableFilterMixin: VuetableMixin;
 export declare const VuetablePaginationInfoMixin: VuetableMixin;
 export declare const VuetablePaginationMixin: VuetableMixin;
 export default Vuetable;

@@ -72,6 +72,7 @@ For startup versus total download costs and bundler limitations, read
 | --- | --- |
 | Use familiar fields, sorting, pagination, events and detail rows | [Table basics](table-basics.md) |
 | Sort a local array automatically without a data manager | [Automatic local sorting](table-basics.md#automatic-local-sorting) |
+| Filter columns with your own controls for local, API or data-manager rows | [Column filters](filtering.md) |
 | Keep only one detail row open at a time | [Accordion detail rows](table-basics.md#accordion-detail-rows) |
 | Customize sort icons, cell classes and formatter context | [Table basics](table-basics.md#sort-icon-slots) |
 | Configure keyboard controls, ARIA and accessible labels | [Accessibility](accessibility.md) |

@@ -40,7 +40,7 @@ describe("declaration archive contract", () => {
       excludedDeclarations.map(path => `!${path}`)
     );
     expect(packageJson.files.filter(pattern => !pattern.startsWith("!"))).toEqual([
-      "dist/**/*.js", "dist/**/*.cjs", "dist/**/*.d.ts", "dist/**/*.css", "style.css", "vue2.js", "vue3.js", "vue2/table.js", "vue3/table.js"
+      "CHANGELOG.md", "dist/**/*.js", "dist/**/*.cjs", "dist/**/*.d.ts", "dist/**/*.css", "style.css", "vue2.js", "vue3.js", "vue2/table.js", "vue3/table.js"
     ]);
   });
 

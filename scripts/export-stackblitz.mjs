@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import semver from "semver";
 import { catalog } from "../website/.vitepress/theme/example-catalog.mjs";
+import { designSystemCss } from "./design-system.mjs";
 import { verifyPackageArchive } from "./package-archive.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -66,7 +67,7 @@ function archiveFiles (archivePath) {
     if (type === "5") continue;
     assert.ok(type === "0" || type === "", "Archive must contain only regular text files");
     const filename = path.slice("package/".length);
-    assert.ok(/^(?:package\.json|README(?:\.md)?|LICENSE(?:\.md)?|(?:style\.css|vue2\.js|vue3\.js|dnd\.js)|vue[23]\/table\.js|dist\/[A-Za-z0-9_./-]+\.(?:js|cjs|ts|css))$/i.test(filename), `Unowned archive file: ${filename}`);
+    assert.ok(/^(?:package\.json|README(?:\.md)?|LICENSE(?:\.md)?|CHANGELOG\.md|(?:style\.css|vue2\.js|vue3\.js|dnd\.js)|vue[23]\/table\.js|dist\/[A-Za-z0-9_./-]+\.(?:js|cjs|ts|css))$/i.test(filename), `Unowned archive file: ${filename}`);
     assert.ok(!Object.hasOwn(files, filename), `Duplicate archive file: ${filename}`);
     const body = new TextDecoder("utf-8", { fatal: true }).decode(content);
     assert.ok(!body.includes("\0"), "Archive contains a binary file");
@@ -97,7 +98,7 @@ function baseFiles (runtime, packedFiles, temporary, addonFiles) {
     ".stackblitzrc": JSON.stringify({ startCommand: "npm start" }),
     "build.mjs": readFileSync(join(root, "scripts/stackblitz/build.mjs"), "utf8"),
     "sfc-plugin.mjs": readFileSync(join(root, "scripts/stackblitz/sfc-plugin.mjs"), "utf8"),
-    "demo.css": readFileSync(join(root, "scripts/stackblitz/demo.css"), "utf8"),
+    "demo.css": `${designSystemCss()}\n\n${readFileSync(join(root, "scripts/stackblitz/demo.css"), "utf8")}`,
     "server.mjs": readFileSync(join(root, "scripts/stackblitz/server.mjs"), "utf8"),
     "README.md": readFileSync(join(root, "scripts/stackblitz/README.md"), "utf8")
   };

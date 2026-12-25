@@ -18,6 +18,119 @@ import * as vue2Dnd from "vuetable-dnd/vue2";
 import * as vue3Dnd from "vuetable-dnd/vue3";
 ` : ""}
 import { VuetableCheckbox, VuetableCheckboxProps } from "vuetable-next";
+import type { VuetableColumnFilters, VuetableColumnFilter, VuetableFilterScope, VuetableFilterParamsMapper, VuetableFilterLabels, VuetableProps as FilterProps, VuetableInstance as FilterInstance } from "vuetable-next";
+import type { VuetableColumnFilters as LeanColumnFilters } from "vuetable-next/vue2/table";
+interface FilterRecord { id: number; status: string; amount: number; }
+const columnFilters: VuetableColumnFilters = { status: Object.freeze(["new", "confirmed"]) };
+const leanColumnFilters: LeanColumnFilters = columnFilters;
+const amountFilter: VuetableColumnFilter<FilterRecord, number> = {
+  options: Object.freeze([{ value: 0, label: "Zero" }]),
+  predicate(value, selected, row, field) { return value === row.amount && selected.includes(value) && field.name === "amount"; }
+};
+const filterMapper: VuetableFilterParamsMapper = state => ({ statuses: state.status ?? [] });
+const filterProps: FilterProps<FilterRecord> = {
+  fields: [{ name: "amount", filter: amountFilter }], columnFilters,
+  initialColumnFilters: {}, filterParams: filterMapper, filterLabels: { unavailable: "Unavailable" },
+  dataManager: (_order, _pagination, context) => context?.columnFilters.status ? [] : []
+};
+const exactFilterLabels: keyof VuetableFilterLabels extends "unavailable" ? true : false = true;
+import type { VuetablePaginationData as LegacyPagination, VuetableSortOrder as LegacySortOrder, VuetableColumnProps as FilterColumnProps } from "vuetable-next";
+const legacyManager = (order: LegacySortOrder[], pagination: LegacyPagination): FilterRecord[] => order.length && pagination.total ? [] : [];
+const legacyRequestProps: FilterProps<FilterRecord> = {
+  dataManager: legacyManager,
+  appendParams: { range: { from: 1, to: undefined }, tags: ["a", null], skipped: undefined },
+  queryParams: (order: LegacySortOrder[], page: number) => ({ page, order: order.map(item => ({ field: item.field })) })
+};
+const nullableRequestProps: FilterProps = { appendParams: null, dataManager: null };
+interface LegacyFilterMetadata { type: string; }
+const legacyFilterRecord: LegacyFilterMetadata = { type: "text" };
+const legacyFilterFields: FilterProps<FilterRecord>["fields"] = [
+  { name: "status", filter: "text" }, { name: "status", filter: true }, { name: "status", filter: ["new"] },
+  { name: "status", filter: { type: "text" } }, { name: "status", filter: legacyFilterRecord }, { name: "status", filter: (value: string) => value },
+  { name: "status", filter: { options: "new" } }, { name: "status", filter: { options: ["a", "b"] } },
+  { name: "status", filter: { options: [{ id: 1, name: "A" }] } }, { name: "status", filter: null },
+  { name: "amount", filter: { options: [], predicate: (value, selected, row) => value === row.amount && selected.length > 0 } }
+];
+const filterColumnProps: FilterColumnProps = { field: "amount", filter: amountFilter };
+const strictMapperOutput: { nested: { value: number } } extends ReturnType<VuetableFilterParamsMapper> ? false : true = true;
+void [legacyFilterFields, legacyRequestProps, nullableRequestProps, filterColumnProps, strictMapperOutput, exactFilterLabels];
+const modelListener: FilterProps["onUpdate:columnFilters"] = next => {
+  const accepted: VuetableColumnFilters = next;
+  // @ts-expect-error Model snapshots are readonly.
+  next.status.push("confirmed");
+  void accepted;
+};
+const modelProps: FilterProps = { "onUpdate:columnFilters": modelListener };
+// @ts-expect-error Model callbacks receive filter snapshots, not strings.
+const invalidModelProps: FilterProps = { "onUpdate:columnFilters": (next: string) => next };
+void [modelProps, invalidModelProps];
+declare const filterTable: FilterInstance<FilterRecord>;
+const proposedFilter: boolean = filterTable.setColumnFilter("status", ["new"]);
+const clearedFilter: boolean = filterTable.clearColumnFilters();
+const acceptedFilter: VuetableColumnFilters = filterTable.columnFilters;
+declare const filterScope: VuetableFilterScope<FilterRecord>;
+const changedScopeFilter: boolean = filterScope.setValue([0, false, ""]);
+// @ts-expect-error Filter selections must contain scalars.
+const invalidFilterValues: VuetableColumnFilters = { status: [{}] };
+// @ts-expect-error Built-in filters require options, not a boolean switch.
+const invalidFilterConfiguration: VuetableColumnFilter = true;
+// @ts-expect-error Checkbox fields do not support filtering.
+const invalidCheckboxFilter: VuetableCheckboxProps = { filter: amountFilter };
+// @ts-expect-error Filter setters do not accept null selections.
+filterTable.setColumnFilter("status", null);
+void [leanColumnFilters, filterProps, proposedFilter, clearedFilter, acceptedFilter, changedScopeFilter, invalidFilterValues, invalidFilterConfiguration, invalidCheckboxFilter];
+import { VuetableFilterMixin, useVuetableFilter } from "vuetable-next";
+import type { VuetableFilterProps, VuetableFilterResult } from "vuetable-next";
+import { VuetableFilterMixin as Vue2FilterMixin, useVuetableFilter as useVue2Filter } from "vuetable-next/vue2";
+import type { VuetableFilterProps as Vue2FilterHelperProps, VuetableFilterResult as Vue2FilterHelperResult } from "vuetable-next/vue2";
+type HelperFiltering = NonNullable<VuetableFilterProps<FilterRecord>["filtering"]>;
+type HelperScope = NonNullable<ReturnType<HelperFiltering["getFilter"]>>;
+type HelperRow = HelperScope extends VuetableFilterScope<infer Row> ? Row : never;
+declare const helperFiltering: HelperFiltering;
+const helperRow: HelperRow = { id: 1, status: "new", amount: 2 };
+// @ts-expect-error Helper filtering scopes retain the declared row type.
+const invalidHelperRow: HelperRow = { id: "wrong", status: "new", amount: 2 };
+const helperProps: VuetableFilterProps<FilterRecord> = { fieldName: "status", filtering: helperFiltering };
+const helperNullProps: VuetableFilterProps = { fieldName: "status", filtering: null };
+const helperInjectedProps: VuetableFilterProps = { fieldName: "status" };
+const helperFilter: VuetableFilterResult = useVuetableFilter(helperProps);
+const helperInjectedFilter: VuetableFilterResult = useVuetableFilter({ fieldName: "status" });
+const helperAvailable: boolean = helperFilter.filterAvailable.value;
+const helperActive: boolean = helperFilter.filterActive.value;
+const helperValue: readonly (string | number | boolean)[] = helperFilter.filterValue.value;
+const helperOptions: readonly { readonly value: string | number | boolean; readonly label: string }[] = helperFilter.filterOptions.value;
+const helperDisabled: boolean = helperFilter.filterDisabled.value;
+const helperReason: string | null = helperFilter.filterDisabledReason.value;
+const helperChanged: boolean = helperFilter.setFilterValue([0, false, "", 1, "1"]);
+const helperReadonlyChanged: boolean = helperFilter.setFilterValue(helperValue);
+const helperCleared: boolean = helperFilter.clearFilter();
+// @ts-expect-error Filter helper props require a field name.
+const missingHelperField: VuetableFilterProps = { filtering: null };
+// @ts-expect-error Filter helper field names are strings.
+const invalidHelperField: VuetableFilterProps = { fieldName: 1 };
+// @ts-expect-error The composable requires a field name.
+useVuetableFilter({});
+// @ts-expect-error Helper selections must contain scalars.
+helperFilter.setFilterValue([{}]);
+// @ts-expect-error Helper selections exclude null.
+helperFilter.setFilterValue([null]);
+// @ts-expect-error Helper selection snapshots are readonly.
+helperFilter.filterValue.value.push("new");
+// @ts-expect-error Helper selection refs are readonly.
+helperFilter.filterValue.value = [];
+// @ts-expect-error Helper availability refs are readonly.
+helperFilter.filterAvailable.value = false;
+// @ts-expect-error Helper option arrays are readonly.
+helperFilter.filterOptions.value.push({ value: "new", label: "New" });
+// @ts-expect-error Helper option entries are readonly.
+helperFilter.filterOptions.value[0].label = "Changed";
+const vue2FilterHelperProps: Vue2FilterHelperProps<FilterRecord> = helperProps;
+const vue2FilterHelperResult: Vue2FilterHelperResult = helperFilter;
+const portableFilterHelper: typeof useVuetableFilter = useVue2Filter;
+const portableFilterMixin: typeof VuetableFilterMixin = Vue2FilterMixin;
+const leanVue2HasNoFilterHelpers: [Extract<keyof typeof leanVue2, "VuetableFilterMixin" | "useVuetableFilter">] extends [never] ? true : false = true;
+void [helperRow, invalidHelperRow, helperNullProps, helperInjectedProps, helperInjectedFilter, helperAvailable, helperActive, helperOptions, helperDisabled, helperReason, helperChanged, helperReadonlyChanged, helperCleared, missingHelperField, invalidHelperField];
+void [vue2FilterHelperProps, vue2FilterHelperResult, portableFilterHelper, portableFilterMixin, leanVue2HasNoFilterHelpers];
 import { VuetableCheckbox as ExplicitCheckbox, VuetableCheckboxProps as ExplicitCheckboxProps } from "vuetable-next/vue2";
 import { VuetableCheckbox as LeanCheckbox, VuetableCheckboxProps as LeanCheckboxProps } from "vuetable-next/vue2/table";
 const checkboxProps: VuetableCheckboxProps = { width: "48px", fixed: "left", fixedOrder: 1, visible: false, headerAttrs: { title: "Select" }, class: "selection", headerClass: "heading", cellClass: "cell", group: 0 };
@@ -407,12 +520,37 @@ import Vue from "vue";
 Vue.use(Vuetable);
 Vue.component("Vuetable", Vuetable);
 new Vue({ mixins: [VuetableFieldMixin], render: createElement => createElement(Vuetable, { props: { fields: ["id"] } }) });
+new Vue({ mixins: [VuetableFilterMixin], render: createElement => createElement("span") });
 ` : `
 import { createApp, defineComponent, h } from "vue";
 createApp({}).use(Vuetable).component("Vuetable", Vuetable);
 defineComponent({ mixins: [VuetableFieldMixin], render() { return h(Vuetable, { fields: ["id"] }); } });
+defineComponent({ mixins: [VuetableFilterMixin], setup() { return { ownBinding: "own" }; }, render() { return h("span"); } });
 import RichVue3, { createVuetable as createVue3, CreateVuetableOptions as NativeFactoryOptions } from "vuetable-next/vue3";
 import type { VuetableProps as NativeProps, VuetableInstance as NativeInstance, VuetableField as NativeField } from "vuetable-next/vue3";
+const nativeFilterProps: NativeProps<FilterRecord> = filterProps;
+const nativeLeanFilterProps: import("vuetable-next/vue3/table").VuetableProps<FilterRecord> = nativeFilterProps;
+const nativeFilterState: import("vuetable-next/vue3").VuetableColumnFilters = columnFilters;
+const nativeLeanFilterState: import("vuetable-next/vue3/table").VuetableColumnFilters = nativeFilterState;
+declare const nativeFilterTable: NativeInstance<FilterRecord, FilterRecord[]>;
+const nativeFilterProposal: boolean = nativeFilterTable.setColumnFilter("status", ["new"]);
+const nativeComponentFilterProps: InstanceType<typeof RichVue3>["$props"] = { fields: ["status"], columnFilters: nativeFilterState, filterLabels: { unavailable: "Unavailable" } };
+const nativeFilterColumnProps: import("vuetable-next/vue3").VuetableColumnProps = { field: "amount", filter: amountFilter };
+const nativeLegacyRequestProps: InstanceType<typeof RichVue3>["$props"] = { fields: ["amount"], dataManager: legacyManager, appendParams: { from: 1, status: "new" } };
+void [nativeFilterColumnProps, nativeLegacyRequestProps];
+const nativeModelProps: InstanceType<typeof RichVue3>["$props"] = { "onUpdate:columnFilters": next => { const accepted: VuetableColumnFilters = next; void accepted; } };
+// @ts-expect-error Native model callbacks reject incompatible parameter types.
+const invalidNativeModelProps: InstanceType<typeof RichVue3>["$props"] = { "onUpdate:columnFilters": (next: string) => next };
+const ModelFactory = createVue3();
+const nativeFactoryModelProps: InstanceType<typeof ModelFactory>["$props"] = nativeModelProps;
+// @ts-expect-error Factory model callbacks retain native parameter checking.
+const invalidFactoryModelProps: InstanceType<typeof ModelFactory>["$props"] = { "onUpdate:columnFilters": (next: number) => next };
+void [nativeFactoryModelProps, invalidNativeModelProps, invalidFactoryModelProps];
+// @ts-expect-error Native component filters also reject object values.
+const invalidNativeFilterProps: InstanceType<typeof RichVue3>["$props"] = { fields: ["status"], columnFilters: { status: [{}] } };
+// @ts-expect-error Native filter state excludes null selections.
+nativeFilterTable.setColumnFilter("status", [null]);
+void [nativeLeanFilterProps, nativeLeanFilterState, nativeFilterProposal, nativeComponentFilterProps, invalidNativeFilterProps];
 const nativeHeaderAttrs: import("vuetable-next/vue3").VuetableHeaderAttrs = headerAttrs;
 const nativeLeanHeaderAttrs: import("vuetable-next/vue3/table").VuetableHeaderAttrs = headerAttrs;
 const nativeHeaderField: NativeField = { name: "name", headerAttrs };
@@ -549,6 +687,24 @@ watch(nativePagination.tablePagination, value => { const page: number | undefine
 watch(nativeInfo.paginationInfo, value => { const watchedText: string = value; void watchedText; });
 void nativeWindow;
 void nativePrefix;
+import { VuetableFilterMixin as NativeFilterMixin, useVuetableFilter as useNativeFilter } from "vuetable-next/vue3";
+import type { VuetableFilterProps as NativeFilterHelperProps, VuetableFilterResult as NativeFilterHelperResult } from "vuetable-next/vue3";
+const nativeHelperProps: NativeFilterHelperProps<FilterRecord> = helperProps;
+const nativeHelper: NativeFilterHelperResult = useNativeFilter(nativeHelperProps);
+const portableNativeHelper: VuetableFilterResult = nativeHelper;
+const nativeHelperValue: ComputedRef<readonly (string | number | boolean)[]> = nativeHelper.filterValue;
+watch(nativeHelper.filterDisabledReason, value => { const watchedReason: string | null = value; void watchedReason; });
+defineComponent({ mixins: [NativeFilterMixin], setup() { return { ownBinding: "own" }; }, render() { return h("span"); } });
+// @ts-expect-error Native filter helpers require a field name.
+useNativeFilter({ filtering: null });
+// @ts-expect-error Native helper selections must contain scalars.
+nativeHelper.setFilterValue([{}]);
+// @ts-expect-error Native helper refs are readonly.
+nativeHelper.filterValue.value = [];
+// @ts-expect-error Native helper options are readonly.
+nativeHelper.filterOptions.value.push({ value: "new", label: "New" });
+const leanVue3HasNoFilterHelpers: [Extract<keyof typeof leanVue3, "VuetableFilterMixin" | "useVuetableFilter">] extends [never] ? true : false = true;
+void [portableNativeHelper, nativeHelperValue, leanVue3HasNoFilterHelpers];
 `}
 `);
   try {
@@ -596,6 +752,11 @@ declare const nodeTable: root.VuetableInstance<NodeRow, NodeRow[]>;
 // @ts-expect-error NodeNext consumers retain explicit payload checks.
 nodeTable.setData([{ id: "wrong", label: "Row" }]);
 void [nodeProps, sameNodeProps];
+const nodeFilterProps: root.VuetableFilterProps<NodeRow> = { fieldName: "label", filtering: null };
+const nodeVue2FilterProps: vue2.VuetableFilterProps<NodeRow> = nodeFilterProps;
+// @ts-expect-error NodeNext filter helpers require a field name.
+root.useVuetableFilter({ filtering: null });
+void [nodeVue2FilterProps, root.VuetableFilterMixin, vue2.VuetableFilterMixin];
 void [leanHasNoInstall, leanInstance];
 for (const entry of [root, vue2]) {
   const declaration: root.VuetableColumnProps = { field: "name", width: "180px" };
@@ -615,6 +776,12 @@ for (const entry of [root, vue2]) {
   const windowSize: number = entry.useVuetablePagination().windowSize.value;
   const text: string = entry.useVuetablePaginationInfo().paginationInfo.value;
   void [title, selected, header, windowSize, text];
+  const filterHelper: root.VuetableFilterResult = entry.useVuetableFilter({ fieldName: "label" });
+  const filterValues: readonly (string | number | boolean)[] = filterHelper.filterValue.value;
+  const filterProposed: boolean = filterHelper.setFilterValue([0, false, ""]);
+  // @ts-expect-error NodeNext helper selections are readonly snapshots.
+  filterHelper.filterValue.value.push("new");
+  void [filterValues, filterProposed];
 }
 `);
   try {

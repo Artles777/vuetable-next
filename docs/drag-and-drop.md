@@ -404,6 +404,8 @@ during the gesture. Keyboard moves remain immediate, one step per shortcut.
   silently reorder an unrelated full dataset.
 - Unique stable string/finite-number IDs from `track-by` (default `id`).
 - Include the existing `__handle` field for pointer/keyboard handles.
+- [Column filters](filtering.md) disable row dragging while they hide records.
+  Clear the filters to continue reordering.
 - Effective merged body cells pause both row and column dragging. Splitting a
   `rowspan` / `colspan` block is not inferred; disable merging to resume dragging.
 - Selection and open details belong to record IDs; moving a record must not
@@ -440,6 +442,9 @@ cannot be safely reordered by this controller.
   remain associated with their field identities.
 - Arbitrary custom/spanning leaf headers are not guessed into column mappings.
   Keep the standard leaf-header row and customize the contents of its cells.
+- The filter row that Vuetable renders below the leaf headers is supported from
+  `vuetable-dnd` 1.0.2. Its cells are not draggable headers; see
+  [filters and drag-and-drop](filtering.md#drag-and-drop).
 
 Changing data, visibility, grouping, pinning, sort state or target markup during
 a gesture can cancel that gesture rather than applying a stale order.
@@ -659,10 +664,11 @@ there is no separate `@types` requirement for these public interfaces.
 | Symptom | Check |
 | --- | --- |
 | No drag engine | Install `sortablejs` in the consuming app; inspect controller `error.value` |
-| Row handles disabled | Local mode, unique IDs, displayed/source order, sorting, disabled/loading |
+| Row handles disabled | Local mode, unique IDs, displayed/source order, sorting, active column filters, disabled/loading |
 | A column cannot cross another | Check group and fixed-column boundaries; this is intentional |
 | Order returns after drop | The owner did not accept the controlled update |
 | Column headers have no handles | Use standard leaf headers; controlled composables need a callback; check eligibility/error |
+| Column dragging stops when a filter row appears | Update `vuetable-dnd` to 1.0.2 or later |
 | Sortable headers trigger a sort | Drag from the injected handle, not the normal heading |
 
 In the playground, each example keeps its own sort state. Sorting Campaign in

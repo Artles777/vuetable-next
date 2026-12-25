@@ -62,14 +62,14 @@ test('hero reuses the documentation glass controls without a sliding pill or loc
   const hero = mountHero();
   try {
     const group = document.querySelector('.runtime-switch');
-    assert.ok(group.classList.contains('example-runtimes'));
+    assert.ok(group.classList.contains('ds-tabs'));
     assert.equal(group.getAttribute('role'), 'group');
     assert.equal(group.getAttribute('aria-label'), 'Vue version for the example');
     assert.equal(document.querySelector('.runtime-pill'), null);
     const buttons = [...group.querySelectorAll('button')];
     assert.equal(buttons.length, runtimes.length);
     for (const [index, button] of buttons.entries()) {
-      assert.ok(button.classList.contains('example-runtime'));
+      assert.ok(button.classList.contains('ds-tab'));
       assert.equal(button.type, 'button');
       assert.equal(button.textContent.trim(), runtimes[index].label);
       await hero.choose(index);
@@ -78,8 +78,8 @@ test('hero reuses the documentation glass controls without a sliding pill or loc
     const css = descriptor.styles[0].content;
     assert.doesNotMatch(css, /\.runtime-(?:pill|button)/);
     assert.match(css, /\.runtime-switch\s*\{ margin-bottom: 8px; \}/);
-    const shared = readFileSync(new URL('../.vitepress/theme/style.css', import.meta.url), 'utf8');
-    assert.match(shared, /\.example-runtimes\s*\{[^}]*display: flex;[^}]*flex-wrap: wrap;[^}]*border: 0;[^}]*background: transparent;[^}]*box-shadow: none;/);
+    const shared = readFileSync(new URL('../design-system/design-system.css', import.meta.url), 'utf8');
+    assert.match(shared, /\.ds-actions, \.ds-tabs\s*\{ display: flex; flex-wrap: wrap;/);
     assert.deepEqual(compileStyle({ source: shared, id: 'shared-runtime-test' }).errors, []);
   } finally { hero.app.unmount(); }
 });

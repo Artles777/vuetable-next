@@ -13,6 +13,7 @@ export const catalog = [
   { slug: 'themes', title: { en: 'Themes', ru: 'Темы' }, directory: 'themes/' },
   { slug: 'drag-and-drop', title: { en: 'Drag-and-drop', ru: 'Перетаскивание' }, directory: 'dnd/' },
   { slug: 'factory', title: { en: 'Vue 3 factory', ru: 'Фабрика Vue 3' }, directory: 'factory/', vue3Only: true },
+  { slug: 'filtering', title: { en: 'Column filters', ru: 'Фильтры колонок' }, directory: '' },
 ];
 
 const featureSources = {
@@ -28,6 +29,7 @@ const featureSources = {
   themes: ['test/consumers/themes.cjs', 'demo/themes.html', 'demo/tailwind-utilities.css'],
   'drag-and-drop': ['test/consumers/dnd-browser.cjs', 'demo/dnd.html'],
   factory: ['test/consumers/factory-showcase.cjs', 'demo/factory.html'],
+  filtering: ['test/consumers/filters-browser.cjs', 'test/consumers/filters-state.cjs', 'demo/showcase.html'],
 };
 
 for (const example of catalog) {

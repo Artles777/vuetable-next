@@ -10,7 +10,8 @@ export const tailwind = {
     ascendingClass: "text-blue-600 dark:text-blue-400",
     descendingClass: "text-blue-600 dark:text-blue-400",
     sortableIcon: "",
-    handleIcon: ""
+    handleIcon: "",
+    filterCellClass: "bg-slate-100 px-4 py-3 align-top dark:bg-slate-800"
   },
   pagination: {
     wrapperClass: "flex flex-wrap items-center justify-end gap-1",

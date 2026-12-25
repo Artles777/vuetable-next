@@ -4,6 +4,7 @@ describe("public mixin and composable API", () => {
   it.each([
     ["VuetableFieldMixin", "useVuetableField"],
     ["VuetableFieldCheckboxMixin", "useVuetableFieldCheckbox"],
+    ["VuetableFilterMixin", "useVuetableFilter"],
     ["VuetablePaginationMixin", "useVuetablePagination"],
     ["VuetablePaginationInfoMixin", "useVuetablePaginationInfo"]
   ])("keeps %s and exports its %s alternative", (mixin, composable) => {

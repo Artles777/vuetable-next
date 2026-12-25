@@ -85,16 +85,16 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section :aria-label="frameTitle" class="example-playground">
-    <div class="example-toolbar">
-      <div class="example-label">
-        <span class="example-orbit" aria-hidden="true">
+  <section :aria-label="frameTitle" class="example-playground ds-panel">
+    <div class="example-toolbar ds-band">
+      <div class="example-label ds-heading">
+        <span class="ds-heading-mark" aria-hidden="true">
           ✦
         </span>{{ title }}
       </div>
-      <div v-if="source" :aria-label="russian ? 'Версия Vue' : 'Vue version'" class="example-runtimes" role="group">
+      <div v-if="source" :aria-label="russian ? 'Версия Vue' : 'Vue version'" class="example-runtimes ds-tabs" role="group">
         <button :key="item.id" v-for="item in availableRuntimes" :aria-pressed="selectedRuntime?.id === item.id" type="button"
-                class="example-runtime" @click="runtime = item.id">
+                class="example-runtime ds-tab" @click="runtime = item.id">
           {{ item.label }}
         </button>
       </div>
@@ -114,7 +114,7 @@ onUnmounted(() => {
       <iframe v-if="mounted && source" :key="`${source}:${reloadSequence}`" ref="frame" :src="source" :title="frameTitle"
               :style="{ height: `${height}px` }" class="example-frame" loading="eager" @load="onFrameLoad" @error="onFrameError" ></iframe>
     </div>
-    <div :class="{ 'example-error': state === 'error' }" class="example-footer">
+    <div :class="{ 'example-error': state === 'error' }" class="example-footer ds-band">
       <p v-if="status" role="status" aria-live="polite">
         <span class="example-status-dot" aria-hidden="true" >
         </span>{{ status }}
@@ -126,7 +126,7 @@ onUnmounted(() => {
         {{ russian ? "Загрузить заново" : "Reload" }}
       </button>
     </div>
-    <div v-if="github" class="example-sources">
+    <div v-if="github" class="example-sources ds-band">
       <a v-if="sandbox" :href="sandbox" class="example-sandbox" target="_blank" rel="noopener">
         StackBlitz
       </a>
@@ -141,22 +141,7 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.example-playground {
-  --example-glass-surface: rgb(255 255 255 / .78);
-  margin: 28px 0;
-  overflow: hidden;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 18px;
-  background: var(--example-glass-surface);
-  box-shadow: 0 12px 40px var(--site-card-shadow, transparent);
-}
-.dark .example-playground {
-  --example-glass-surface: rgb(17 23 43 / .78);
-}
-.example-toolbar, .example-footer, .example-sources { background: linear-gradient(120deg, var(--vp-c-brand-soft), transparent 80%); }
-@supports ((backdrop-filter: blur(6px)) or (-webkit-backdrop-filter: blur(6px))) {
-  .example-toolbar, .example-footer, .example-sources { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-}
+.example-playground { margin: 28px 0; overflow: hidden; }
 .example-toolbar {
   display: flex;
   align-items: center;
@@ -165,8 +150,6 @@ onUnmounted(() => {
   gap: 14px;
   padding: 14px 20px;
 }
-.example-label { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 650; }
-.example-orbit { display: inline-block; flex-shrink: 0; width: 1em; height: 1em; line-height: 1; text-align: center; color: var(--vp-c-brand-1); font-size: 21px; animation: example-quarter-turn 16s cubic-bezier(.45, 0, .2, 1) infinite; }
 .example-reload:focus-visible, .example-sources a:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 3px; }
 .example-caption { padding: 14px 20px; border-bottom: 1px solid var(--vp-c-divider); }
 .example-caption p, .example-footer p, .example-note { margin: 0; color: var(--vp-c-text-2); font-size: 13px; line-height: 1.65; }
@@ -184,16 +167,6 @@ onUnmounted(() => {
 .example-note { padding: 0 20px 16px; font-size: 12px; }
 .example-sources { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 0 20px 16px; font-size: 12px; color: var(--vp-c-text-2); }
 .example-sources a { color: var(--vp-c-brand-1); text-decoration: underline; text-underline-offset: 3px; }
-@keyframes example-quarter-turn {
-  0%, 14% { transform: rotate(0deg); }
-  25%, 39% { transform: rotate(90deg); }
-  50%, 64% { transform: rotate(180deg); }
-  75%, 89% { transform: rotate(270deg); }
-  100% { transform: rotate(360deg); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .example-orbit { animation: none; transition: none; transform: none; }
-}
 @media (max-width: 480px) {
   .example-toolbar { padding: 14px 12px; }
   .example-caption, .example-footer { padding-right: 12px; padding-left: 12px; }

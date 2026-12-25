@@ -102,19 +102,19 @@ if (host && query.get("embed") === "docs" && ["basic", "sorting", "selection", "
       if (selecting) {
         const clear = () => { this.$refs.docsTable.clearSelectedValues(); this.updateSelection(); };
         children.push(element("div", { class: "actions" }, [
-          element("button", legacy ? { attrs: { type: "button" }, on: { click: clear } } : { type: "button", onClick: clear }, "Clear selection"),
+          element("button", legacy ? { class: "ds-button ds-compact", attrs: { type: "button" }, on: { click: clear } } : { class: "ds-button ds-compact", type: "button", onClick: clear }, "Clear selection"),
           element("span", legacy ? { attrs: { role: "status" } } : { role: "status" }, `Selected: ${this.selectedCount}`)
         ]));
       }
       if (sorting) {
         const reset = () => { this.$refs.docsTable.clearSortOrder(); Vue.nextTick(report); };
-        children.push(element("div", { class: "actions" }, [element("button", legacy ? { attrs: { type: "button" }, on: { click: reset } } : { type: "button", onClick: reset }, "Reset sorting")]));
+        children.push(element("div", { class: "actions" }, [element("button", legacy ? { class: "ds-button ds-compact", attrs: { type: "button" }, on: { click: reset } } : { class: "ds-button ds-compact", type: "button", onClick: reset }, "Reset sorting")]));
       }
       if (paging) {
         const changePage = page => this.$refs.docsTable.changePage(page);
         const toggle = () => { this.customButtons = !this.customButtons; };
-        children.push(element("button", legacy ? { class: "pagination-toggle", attrs: { type: "button", "aria-pressed": String(this.customButtons) }, on: { click: toggle } } : {
-          class: "pagination-toggle", type: "button", "aria-pressed": String(this.customButtons), onClick: toggle
+        children.push(element("button", legacy ? { class: "pagination-toggle ds-button ds-compact", attrs: { type: "button", "aria-pressed": String(this.customButtons) }, on: { click: toggle } } : {
+          class: "pagination-toggle ds-button ds-compact", type: "button", "aria-pressed": String(this.customButtons), onClick: toggle
         }, "Custom buttons"));
         const slots = this.customButtons ? Object.fromEntries(["first", "prev", "page", "next", "last"].map(name => [name, ({ page, active, disabled, onClick }) => {
           const label = { first: "First page", prev: "Previous page", page: `Page ${page}`, next: "Next page", last: "Last page" }[name];
@@ -126,7 +126,7 @@ if (host && query.get("embed") === "docs" && ["basic", "sorting", "selection", "
             })])]
             : String(name === "page" ? page : name === "first" ? "First" : "Last");
           const attrs = { type: "button", disabled, "aria-label": label, "aria-current": active ? "page" : undefined };
-          return element("button", legacy ? { class: "pagination-button", attrs, on: { click: onClick } } : { class: "pagination-button", ...attrs, onClick }, content);
+          return element("button", legacy ? { class: "pagination-button ds-button ds-compact", attrs, on: { click: onClick } } : { class: "pagination-button ds-button ds-compact", ...attrs, onClick }, content);
         }])) : {};
         children.push(element(library.VuetablePagination, legacy ? {
           ref: "docsPager", class: "demo-pagination", props: { unstyled: true, ariaLabels }, on: { "vuetable-pagination:change-page": changePage }, scopedSlots: slots

@@ -10,6 +10,7 @@
 - [2. Поле с флажком: миксин → composable-функция](#2-checkbox-field-mixin--composable)
 - [3. Элементы управления пагинацией: миксин → composable-функция](#3-pagination-controls-mixin--composable)
 - [4. Сводка пагинации: миксин → composable-функция](#4-pagination-summary-mixin--composable)
+- [5. Фильтр столбца: миксин → composable-функция](#5-column-filter-mixin--composable)
 - [Значения по умолчанию, реактивность и расширение](#defaults-reactivity-and-extension)
 - [Совместимость ref в TypeScript](#typescript-ref-interop)
 
@@ -27,6 +28,7 @@
 | `VuetableFieldCheckboxMixin` | `useVuetableFieldCheckbox(props)` | Привязки поля, выбор отдельных строк и всех строк текущей страницы, промежуточное состояние флажка |
 | `VuetablePaginationMixin` | `useVuetablePagination(options)` | Состояние страницы, расчёт окна страниц, CSS и обратные вызовы смены страницы |
 | `VuetablePaginationInfoMixin` | `useVuetablePaginationInfo(options)` | Текст сводки пагинации, текст пустого состояния, CSS и сброс |
+| `VuetableFilterMixin` | `useVuetableFilter(props)` | Состояние и действия фильтра столбца с явным или внедрённым контекстом таблицы |
 
 ```js
 import {
@@ -34,10 +36,12 @@ import {
   VuetableFieldCheckboxMixin,
   VuetablePaginationMixin,
   VuetablePaginationInfoMixin,
+  VuetableFilterMixin,
   useVuetableField,
   useVuetableFieldCheckbox,
   useVuetablePagination,
-  useVuetablePaginationInfo
+  useVuetablePaginationInfo,
+  useVuetableFilter
 } from "vuetable-next";
 ```
 
@@ -387,6 +391,124 @@ export default {
 Укажите адрес API, соответствующий [формату ответа API](data-and-requests.md#get-post-and-response-shape).
 Элементы управления используют `current_page` и `last_page`; сводка — `from`, `to`
 и `total`. Вызывайте `resetData()`, когда родитель сбрасывает отображаемые данные.
+
+## 5. Фильтр столбца: миксин → composable-функция
+
+Inline-слот и переиспользуемый компонент **без** помощника показаны в
+[сравнении элементов управления](filtering.md#reusable-controls-with-and-without-helpers).
+Оба помощника используют общую логику: не рисуют контролы и не создают вторую
+модель фильтров.
+
+### Миксин Options API
+
+**`StatusFilter.vue`**
+
+```vue
+<template>
+  <div v-if="filterAvailable">
+    <button v-for="option in filterOptions" :key="typeof option.value + ':' + String(option.value)"
+      type="button" :disabled="filterDisabled" :aria-pressed="String(filterValue.includes(option.value))"
+      @click="setFilterValue([option.value])">{{ option.label }}</button>
+    <button type="button" :disabled="!filterActive" @click="clearFilter()">Clear</button>
+    <p v-if="filterDisabledReason" role="status">{{ filterDisabledReason }}</p>
+  </div>
+</template>
+
+<script>
+import { VuetableFilterMixin } from "vuetable-next";
+
+export default {
+  mixins: [VuetableFilterMixin]
+};
+</script>
+```
+
+Миксин объявляет обязательный строковый `fieldName` и необязательный `filtering`
+типа `VuetableFilteringScope | null`. Он работает и с собственным `setup()`
+компонента; не перекрывайте его привязки `filter*` и методы.
+
+Попробуйте миксин в [интерактивном примере фильтров](../website/pages/examples/filtering.md).
+В селекторе **Control implementation** по умолчанию выбран **VuetableFilterMixin**;
+выберите **Filter slot**, чтобы сравнить те же контролы без миксина. Укажите Vue 2.6,
+2.7 или 3 и откройте **StackBlitz**, чтобы изменить компонент с миксином в `FilterChoices.vue`.
+
+### Альтернатива с composable-функцией
+
+Оставьте тот же шаблон и замените скрипт:
+
+```vue
+<script>
+import { useVuetableFilter } from "vuetable-next";
+
+export default {
+  props: {
+    fieldName: { type: String, required: true },
+    filtering: { type: Object, default: null }
+  },
+  setup (props) {
+    return useVuetableFilter(props);
+  }
+};
+</script>
+```
+
+Передавайте реактивный объект `props`, а не деструктурированный снимок.
+Возвращаемое состояние — refs: в JavaScript читайте `.value`, в шаблоне они
+разворачиваются автоматически.
+
+Зарегистрируйте `StatusFilter` в родителе и разместите внутри таблицы:
+
+```vue
+<Vuetable :fields="fields" :data="rows" :api-mode="false">
+  <template #filter-status>
+    <StatusFilter field-name="status" />
+  </template>
+</Vuetable>
+```
+
+В `fields` задайте `filter.options` столбца `status`, как в
+[руководстве по фильтрации](filtering.md). По умолчанию используется ближайшая
+таблица через injection; ненулевой prop `filtering` явно заменяет её контекст.
+`null` и `undefined` возвращают fallback к injection, а не отключают его.
+При вложенных таблицах выбирается ближайший provider. Контролам, которые выводятся
+внутри слота `filterSummary` или `tableHeader`, можно также явно передать filtering
+scope этого слота, как в
+[примере с явным scope](filtering.md#reusable-controls-with-and-without-helpers).
+
+Для компонента рядом с таблицей эти помощники не подходят: он не наследует контекст
+таблицы, scope слота не виден за пределами слота, а у table ref нет свойства
+`filtering`. Передавайте такому компоненту обычные props и события, связанные с
+вашей controlled-моделью `columnFilters`, или вызывайте публичные методы
+`setColumnFilter`/`clearColumnFilters` через table ref.
+
+| Привязка | Значение |
+| --- | --- |
+| `filterAvailable` | Текущий `getFilter(fieldName)` вернул scope |
+| `filterActive` | В этом scope есть выбранные значения |
+| `filterValue` | Readonly-массив текущих выбранных значений |
+| `filterOptions` | Readonly-массив текущих вариантов |
+| `filterDisabled` | Установка значений заблокирована |
+| `filterDisabledReason` | Причина из текущего scope или `null` |
+| `setFilterValue(values): boolean` | Вызывает `setValue(values)` текущего scope, если он не disabled |
+| `clearFilter(): boolean` | Вызывает `clear()` текущего доступного scope, даже если он disabled |
+
+Без подходящего столбца или контекста `filterAvailable` и `filterActive` равны
+`false`, оба массива пусты, `filterDisabled` равен `true`, а
+`filterDisabledReason` — `null`; оба действия возвращают `false`.
+Дополнительное локализованное сообщение не придумывается. Сброс доступного
+disabled-фильтра разрешён, чтобы удалить ранее принятые, но устаревшие условия.
+`true` означает только предложение изменения существующим контроллером, а не
+принятие controlled-родителем или успех запроса. Состояние всегда следует
+контроллеру: помощники не хранят оптимистичный локальный выбор. Привязок `field`
+и `labels` нет.
+
+Ключ с префиксом типа различает `0`, `false` и `""`; не используйте
+`option.value || index` или преобразование в строку без типа.
+`String(...)` в `aria-pressed` сохраняет состояние `"false"` во Vue 2, который
+удаляет атрибуты с boolean-значением `false`.
+Помощники импортируются из полных entry `vuetable-next`, `vuetable-next/vue2`
+или `vuetable-next/vue3`. Lean entry `vue2/table` и `vue3/table` не меняются:
+таблицу импортируйте оттуда, а помощник отдельно из `vuetable-next`.
 
 ## Значения по умолчанию, реактивность и расширение
 
